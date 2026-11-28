@@ -5,6 +5,7 @@ import com.github.melancholic.fintrace.core.dao.StatisticDAO
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.statistic.*
 import com.github.melancholic.fintrace.core.exception.ValidationError
+import com.github.melancholic.fintrace.core.service.conversion.CurrencyConversionService
 import com.github.melancholic.fintrace.core.util.TimestampProvider
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
@@ -14,8 +15,19 @@ import java.util.*
 
 sealed interface StatisticService {
 
-    fun getBalancesByAccounts(workspaceId: UUID, asOf: LocalDate, includeArchived: Boolean): List<AccountBalance>
-    fun getBalancesByCurrencies(workspaceId: UUID, asOf: LocalDate, includeArchived: Boolean): CurrencyAmounts
+    fun getBalancesByAccounts(
+        workspaceId: UUID,
+        asOf: LocalDate,
+        includeArchived: Boolean
+    ): List<AccountBalance>
+
+    fun getBalancesByCurrencies(
+        workspaceId: UUID,
+        asOf: LocalDate,
+        includeArchived: Boolean,
+        targetCurrency: String
+    ): CurrencyAmounts
+
     fun getBalancesSeries(
         workspaceId: UUID,
         granularity: Granularity,
@@ -61,7 +73,8 @@ sealed interface StatisticService {
 class StatisticServiceImpl(
     private val balanceDAO: BalanceDAO,
     private val statisticDAO: StatisticDAO,
-    private val timestampProvider: TimestampProvider
+    private val timestampProvider: TimestampProvider,
+    private val currencyConversionService: CurrencyConversionService
 ) : StatisticService {
 
     override fun getBalancesByAccounts(
@@ -74,9 +87,17 @@ class StatisticServiceImpl(
     override fun getBalancesByCurrencies(
         workspaceId: UUID,
         asOf: LocalDate,
-        includeArchived: Boolean
-    ): CurrencyAmounts =
-        CurrencyAmounts(byCurrency = balanceDAO.getBalancesByCurrencies(workspaceId, asOf, includeArchived))
+        includeArchived: Boolean,
+        targetCurrency: String
+    ): CurrencyAmounts {
+        val byCurrency = balanceDAO.getBalancesByCurrencies(workspaceId, asOf, includeArchived)
+
+        val converted = byCurrency
+            .map { currencyConversionService.convertTo(it, targetCurrency, asOf) }
+            .toConvertedAmount(targetCurrency)
+
+        return CurrencyAmounts(byCurrency, converted)
+    }
 
     override fun getBalancesSeries(
         workspaceId: UUID,

@@ -19,7 +19,16 @@ data class CurrencyAmountResponse(
 data class ConvertedAmountResponse(
     val currency: String,
     val total: BigDecimal,
-    val coveredCurrencies: List<String>
+    val coveredCurrencies: List<String>,
+    val ratesAsOf: LocalDate,
+    val byCurrency: List<ConvertedCurrencyResponse>
+)
+
+data class ConvertedCurrencyResponse(
+    val currency: String,
+    val rate: BigDecimal?,
+    val total: BigDecimal,
+    val share: BigDecimal?
 )
 
 data class BalancesByCurrenciesResponse(

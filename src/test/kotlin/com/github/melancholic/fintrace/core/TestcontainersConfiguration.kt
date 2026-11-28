@@ -3,7 +3,12 @@ package com.github.melancholic.fintrace.core
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import com.github.melancholic.fintrace.core.service.conversion.ConvertableCurrenciesProvider
+import com.github.melancholic.fintrace.core.service.conversion.ExchangeRatesProvider
+import com.github.melancholic.fintrace.core.service.conversion.FakeCurrenciesProvider
+import com.github.melancholic.fintrace.core.service.conversion.FakeRatesProvider
 import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Primary
 import org.springframework.security.oauth2.jwt.BadJwtException
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.testcontainers.postgresql.PostgreSQLContainer
@@ -34,5 +39,14 @@ class TestcontainersConfiguration {
 	@Bean
 	@ConditionalOnExpression("'\${spring.security.oauth2.resourceserver.jwt.issuer-uri:}' == ''")
 	fun jwtDecoder(): JwtDecoder = JwtDecoder { throw BadJwtException("Tests carry no real tokens") }
+
+	// No test reaches Frankfurter: these replace the adapter for every booted context.
+	@Bean
+	@Primary
+	fun testRatesProvider(): ExchangeRatesProvider = FakeRatesProvider(TestRates.RATES)
+
+	@Bean
+	@Primary
+	fun testCurrenciesProvider(): ConvertableCurrenciesProvider = FakeCurrenciesProvider(TestRates.CURRENCIES)
 
 }

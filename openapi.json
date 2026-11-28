@@ -2313,6 +2313,13 @@
             "type" : "boolean",
             "default" : true
           }
+        }, {
+          "name" : "targetCurrency",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -2841,7 +2848,7 @@
     "schemas" : {
       "CoreErrorCode" : {
         "type" : "string",
-        "enum" : [ "VALIDATION_FAILED", "MALFORMED_REQUEST", "NOT_AUTHENTICATED", "NOT_FOUND", "VERSION_CONFLICT", "WORKSPACE_STATUS_CONFLICT", "WORKSPACE_READ_ONLY", "WORKSPACE_NOT_IMPORTABLE", "IMPORT_LEASE_LOST", "ID_TAKEN", "ACCOUNT_ARCHIVED", "CATEGORY_ARCHIVED", "SYSTEM_CATEGORY", "CATEGORY_KIND_MISMATCH", "CATEGORY_PARENT_REFUSED", "OPERATION_CATEGORY_REFUSED", "TRANSFER_VIA_OPERATIONS", "ANCHOR_ORDER", "INTERNAL" ]
+        "enum" : [ "VALIDATION_FAILED", "MALFORMED_REQUEST", "NOT_AUTHENTICATED", "NOT_FOUND", "VERSION_CONFLICT", "WORKSPACE_STATUS_CONFLICT", "WORKSPACE_READ_ONLY", "WORKSPACE_NOT_IMPORTABLE", "IMPORT_LEASE_LOST", "ID_TAKEN", "ACCOUNT_ARCHIVED", "CATEGORY_ARCHIVED", "SYSTEM_CATEGORY", "CATEGORY_KIND_MISMATCH", "CATEGORY_PARENT_REFUSED", "OPERATION_CATEGORY_REFUSED", "TRANSFER_VIA_OPERATIONS", "ANCHOR_ORDER", "INTERNAL", "CONVERSION_CURRENCY_PROVIDER_NOT_AVAILABLE" ]
       },
       "FieldError" : {
         "type" : "object",
@@ -3820,9 +3827,37 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "ratesAsOf" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "byCurrency" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ConvertedCurrencyResponse"
+            }
           }
         },
-        "required" : [ "coveredCurrencies", "currency", "total" ]
+        "required" : [ "byCurrency", "coveredCurrencies", "currency", "ratesAsOf", "total" ]
+      },
+      "ConvertedCurrencyResponse" : {
+        "type" : "object",
+        "properties" : {
+          "currency" : {
+            "type" : "string"
+          },
+          "rate" : {
+            "type" : [ "number", "null" ]
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "share" : {
+            "type" : [ "number", "null" ]
+          }
+        },
+        "required" : [ "currency", "total" ]
       },
       "CurrencyAmountResponse" : {
         "type" : "object",

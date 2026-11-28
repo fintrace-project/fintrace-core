@@ -1,6 +1,7 @@
 package com.github.melancholic.fintrace.core.service.conversion
 
 import com.github.benmanes.caffeine.cache.CacheLoader
+import com.github.melancholic.fintrace.core.domain.statistic.CurrencyAmount
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -48,6 +49,34 @@ class CurrencyConversionServiceTest {
     @Test
     fun `without a date the amount converts at today's rate`() {
         assertEquals(0, BigDecimal("1172.00").compareTo(service.convertCurrency("EUR", "RSD", BigDecimal("10"))))
+    }
+
+    @Test
+    fun `convertTo carries the converted amount and its rate's date`() {
+        val result = service.convertTo(CurrencyAmount("EUR", BigDecimal("10")), "RSD", DAY)
+
+        assertEquals("EUR", result.currency)
+        assertEquals(BigDecimal("10"), result.total)
+        assertEquals(0, BigDecimal("1170.00").compareTo(result.converted))
+        assertEquals(DAY, result.rateDate)
+    }
+
+    @Test
+    fun `convertTo into the same currency is covered at the asked date`() {
+        val result = service.convertTo(CurrencyAmount("RSD", BigDecimal("10")), "RSD", DAY)
+
+        assertEquals(0, BigDecimal("10").compareTo(result.converted))
+        assertEquals(DAY, result.rateDate)
+        assertTrue(loads.isEmpty())
+    }
+
+    @Test
+    fun `convertTo without a rate leaves the amount uncovered`() {
+        val result = service.convertTo(CurrencyAmount("EUR", BigDecimal("10")), "GEL", DAY)
+
+        assertEquals(BigDecimal("10"), result.total)
+        assertNull(result.converted)
+        assertNull(result.rateDate)
     }
 
     private companion object {

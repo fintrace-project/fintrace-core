@@ -14,9 +14,18 @@ import java.time.LocalDate
 import java.util.*
 
 sealed interface StatisticFacade : RestFacade {
-    fun getBalancesByAccounts(workspaceId: UUID, asOf: LocalDate, includeArchived: Boolean): List<AccountBalance>
+    fun getBalancesByAccounts(
+        workspaceId: UUID,
+        asOf: LocalDate,
+        includeArchived: Boolean
+    ): List<AccountBalance>
 
-    fun getBalancesByCurrencies(workspaceId: UUID, asOf: LocalDate, includeArchived: Boolean): CurrencyAmounts
+    fun getBalancesByCurrencies(
+        workspaceId: UUID,
+        asOf: LocalDate,
+        includeArchived: Boolean,
+        targetCurrency: String?
+    ): CurrencyAmounts
 
     fun getBalancesSeries(
         workspaceId: UUID,
@@ -79,10 +88,14 @@ class StatisticFacadeImpl(
     override fun getBalancesByCurrencies(
         workspaceId: UUID,
         asOf: LocalDate,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        targetCurrency: String?
     ): CurrencyAmounts {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
-        return statisticService.getBalancesByCurrencies(workspace.id, asOf, includeArchived)
+        if (targetCurrency != null) {
+            CurrencyValidator.requireKnown(targetCurrency, "targetCurrency")
+        }
+        return statisticService.getBalancesByCurrencies(workspace.id, asOf, includeArchived, targetCurrency ?: workspace.defaultCurrency)
     }
 
     override fun getBalancesSeries(

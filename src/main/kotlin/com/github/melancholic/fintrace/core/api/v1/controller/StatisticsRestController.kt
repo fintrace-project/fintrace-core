@@ -7,6 +7,7 @@ import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.statistic.AccountBalance
 import com.github.melancholic.fintrace.core.domain.statistic.Granularity
 import com.github.melancholic.fintrace.core.facade.StatisticFacade
+import com.github.melancholic.fintrace.core.util.TimestampProvider
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
@@ -26,7 +27,8 @@ class StatisticsRestController(
     private val balanceSeriesMapper: BalanceSeriesMapper,
     private val cashflowMapper: CashflowMapper,
     private val categoryTotalsMapper: CategoryTotalsMapper,
-    private val topCategoriesMapper: TopCategoriesMapper
+    private val topCategoriesMapper: TopCategoriesMapper,
+    private val timestampProvider: TimestampProvider
 ) {
 
     @Operation(summary = "List account balances")
@@ -44,7 +46,7 @@ class StatisticsRestController(
         @RequestParam("asOf", required = false) asOfRequested: LocalDate?,
         @RequestParam(value = "includeArchived", required = false, defaultValue = "true") includeArchived: Boolean
     ): ResponseEntity<BalancesByAccountsResponse> {
-        val asOf = asOfRequested ?: LocalDate.now()
+        val asOf = asOfRequested ?: timestampProvider.today()
         val balancesList: List<AccountBalance> =
             statisticFacade.getBalancesByAccounts(workspaceId, asOf, includeArchived)
         return ResponseEntity
@@ -69,10 +71,11 @@ class StatisticsRestController(
     fun getBalancesByCurrencies(
         @PathVariable("workspaceId") workspaceId: UUID,
         @RequestParam("asOf", required = false) asOfRequested: LocalDate?,
-        @RequestParam(value = "includeArchived", required = false, defaultValue = "true") includeArchived: Boolean
+        @RequestParam(value = "includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
+        @RequestParam("targetCurrency", required = false) targetCurrency: String?
     ): ResponseEntity<BalancesByCurrenciesResponse> {
-        val asOf = asOfRequested ?: LocalDate.now()
-        val result = statisticFacade.getBalancesByCurrencies(workspaceId, asOf, includeArchived)
+        val asOf = asOfRequested ?: timestampProvider.today()
+        val result = statisticFacade.getBalancesByCurrencies(workspaceId, asOf, includeArchived, targetCurrency)
         return ResponseEntity
             .ok(
                 BalancesByCurrenciesResponse(
