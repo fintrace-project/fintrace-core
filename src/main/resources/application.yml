@@ -1,13 +1,28 @@
+fintrace:
+  core:
+    currency-conversion:
+      base-currency: EUR
+      history:
+        begin-date: 2000-01-01
+        startup-preload: ${CURRENCY_RATES_WARM_UP:false}
+
+
 spring:
   application:
     name: fintrace-core
+  http:
+    service-client:
+      fintrace-frankfurter:
+        base-url: ${CURRENCY_RATES_BASE_URL:https://api.frankfurter.dev}
+        connect-timeout: 5s
+        read-timeout: 1m
   security:
     oauth2:
-          resourceserver:
-            jwt:
-              # Empty when unset, which Boot treats as absent: a deployment without it fails at startup
-              issuer-uri: ${FINTRACE_OAUTH2_ISSUER_URI:}
-              audiences: fintrace-core
+      resourceserver:
+        jwt:
+          # Empty when unset, which Boot treats as absent: a deployment without it fails at startup
+          issuer-uri: ${FINTRACE_OAUTH2_ISSUER_URI:}
+          audiences: fintrace-core
 
 springdoc:
   default-flat-param-object: true
@@ -36,6 +51,11 @@ jobs:
       persistPeriod: 30d
   resetWorkspaceStatusBackgroundJob:
     cron: "0 */10 * * * *"
+  exchangeRatesSyncService:
+    current-year-refresh:
+      cron: "0 10 0 * * *"
+    today-refresh:
+      cron: "10 */10 * * * *"
 
 logging:
   level:
