@@ -2,7 +2,6 @@ package com.github.melancholic.fintrace.core.domain.event.payload
 
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
-import com.github.melancholic.fintrace.core.service.projection.ProjectionChange
 import java.math.BigDecimal
 import java.util.*
 

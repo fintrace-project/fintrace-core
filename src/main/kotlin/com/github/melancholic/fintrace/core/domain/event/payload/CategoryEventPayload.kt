@@ -3,7 +3,6 @@ package com.github.melancholic.fintrace.core.domain.event.payload
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.entity.CategorySystemCode
 import com.github.melancholic.fintrace.core.domain.projection.CategoryProjection
-import com.github.melancholic.fintrace.core.service.projection.ProjectionChange
 import java.util.*
 
 sealed interface CategoryEventPayload : ProjectionEventPayload {

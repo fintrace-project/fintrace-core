@@ -11,15 +11,15 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.oas.models.media.*
-import io.swagger.v3.oas.models.responses.ApiResponse as ResponseModel
 import io.swagger.v3.oas.models.security.*
 import org.springdoc.core.customizers.OpenApiCustomizer
 import org.springdoc.core.customizers.OperationCustomizer
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.core.annotation.AnnotatedElementUtils
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.core.annotation.AnnotatedElementUtils
 import kotlin.reflect.full.primaryConstructor
+import io.swagger.v3.oas.models.responses.ApiResponse as ResponseModel
 
 @Configuration
 class OpenApiConfiguration(

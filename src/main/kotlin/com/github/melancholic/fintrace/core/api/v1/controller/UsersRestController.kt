@@ -1,7 +1,7 @@
 package com.github.melancholic.fintrace.core.api.v1.controller
 
-import com.github.melancholic.fintrace.core.api.v1.dto.UserProfileResponse
 import com.github.melancholic.fintrace.core.api.v1.dto.UserIdResponse
+import com.github.melancholic.fintrace.core.api.v1.dto.UserProfileResponse
 import com.github.melancholic.fintrace.core.api.v1.mapper.UserMapper
 import com.github.melancholic.fintrace.core.config.USER_API_PATH
 import com.github.melancholic.fintrace.core.facade.UsersFacade

@@ -6,7 +6,6 @@ import com.github.melancholic.fintrace.core.domain.command.CreateCategoryCommand
 import com.github.melancholic.fintrace.core.domain.command.ReviseCategoryCommand
 import com.github.melancholic.fintrace.core.domain.command.SetCategoryArchivedCommand
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
-import com.github.melancholic.fintrace.core.domain.entity.CategorySystemCode
 import com.github.melancholic.fintrace.core.domain.projection.CategoryProjection
 import com.github.melancholic.fintrace.core.exception.ActionConflictException
 import com.github.melancholic.fintrace.core.exception.CoreErrorCode

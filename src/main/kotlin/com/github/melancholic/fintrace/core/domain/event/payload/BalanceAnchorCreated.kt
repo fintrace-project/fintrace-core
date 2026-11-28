@@ -1,7 +1,6 @@
 package com.github.melancholic.fintrace.core.domain.event.payload
 
 import com.github.melancholic.fintrace.core.domain.projection.BalanceAnchorProjection
-import com.github.melancholic.fintrace.core.service.projection.ProjectionChange
 import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.*

@@ -1,22 +1,7 @@
 package com.github.melancholic.fintrace.core.api.v1.mapper
 
-import com.github.melancholic.fintrace.core.api.v1.dto.AccountFeedItemDTO
-import com.github.melancholic.fintrace.core.api.v1.dto.AccountTransferFeedItemDTO
-import com.github.melancholic.fintrace.core.api.v1.dto.BalanceAnchorFeedItemDTO
-import com.github.melancholic.fintrace.core.api.v1.dto.DifferenceFeedItemDTO
-import com.github.melancholic.fintrace.core.api.v1.dto.OperationFeedItemDTO
-import com.github.melancholic.fintrace.core.api.v1.dto.PageCursors
-import com.github.melancholic.fintrace.core.api.v1.dto.PagedListResponse
-import com.github.melancholic.fintrace.core.api.v1.dto.TransferLegResponse
-import com.github.melancholic.fintrace.core.api.v1.dto.WorkspaceFeedItemDTO
-import com.github.melancholic.fintrace.core.api.v1.dto.WorkspaceTransferFeedItemDTO
-import com.github.melancholic.fintrace.core.domain.entity.AnchorFeedItem
-import com.github.melancholic.fintrace.core.domain.entity.DifferenceFeedItem
-import com.github.melancholic.fintrace.core.domain.entity.FeedItem
-import com.github.melancholic.fintrace.core.domain.entity.FeedPosition
-import com.github.melancholic.fintrace.core.domain.entity.OperationFeedItem
-import com.github.melancholic.fintrace.core.domain.entity.TransferFeedItem
-import com.github.melancholic.fintrace.core.domain.entity.TransferLeg
+import com.github.melancholic.fintrace.core.api.v1.dto.*
+import com.github.melancholic.fintrace.core.domain.entity.*
 import com.github.melancholic.fintrace.core.util.FeedPositionCodec
 import org.mapstruct.Mapper
 

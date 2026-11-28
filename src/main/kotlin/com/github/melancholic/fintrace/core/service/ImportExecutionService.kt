@@ -4,7 +4,9 @@ import com.github.melancholic.fintrace.core.api.v1.dto.ImportCategoryRequest
 import com.github.melancholic.fintrace.core.api.v1.dto.ImportEnvelopRequest
 import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
 import com.github.melancholic.fintrace.core.domain.command.*
-import com.github.melancholic.fintrace.core.domain.entity.*
+import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
+import com.github.melancholic.fintrace.core.domain.entity.CategorySystemCode
+import com.github.melancholic.fintrace.core.domain.entity.ImportJobStatistics
 import com.github.melancholic.fintrace.core.domain.event.EntityType
 import com.github.melancholic.fintrace.core.exception.ApplicationException
 import com.github.melancholic.fintrace.core.exception.ImportCommandFailedException

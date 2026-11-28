@@ -1,7 +1,7 @@
 package com.github.melancholic.fintrace.core.domain.statistic
 
 import java.math.BigDecimal
-import java.util.UUID
+import java.util.*
 
 data class AccountBalance(
     val accountId: UUID,
