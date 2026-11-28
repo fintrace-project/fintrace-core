@@ -65,6 +65,7 @@ class CommandFacadeIntegrationTest(
 		@Primary
 		fun fixedTimestampProvider() = object : TimestampProvider {
 			override fun now(): LocalDateTime = RECORDED_AT
+			override fun today() = now().toLocalDate()
 		}
 	}
 

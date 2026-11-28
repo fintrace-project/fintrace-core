@@ -106,6 +106,7 @@ internal class RecordingValidation(private val failure: RuntimeException? = null
 
 internal class FixedTimestampProvider(private val now: LocalDateTime) : TimestampProvider {
 	override fun now(): LocalDateTime = now
+	override fun today() = now().toLocalDate()
 }
 
 internal object HandlerFixtures {

@@ -182,6 +182,7 @@ class OperationValidationServiceTest {
         dao,
         object : TimestampProvider {
 			override fun now(): LocalDateTime = NOW
+			override fun today() = now().toLocalDate()
         },
         FakeAccountDAO(knownAccounts, accountArchived),
         FakeCategoryDAO(knownCategories, categoryArchived, categoryKind, categorySystemCode),
