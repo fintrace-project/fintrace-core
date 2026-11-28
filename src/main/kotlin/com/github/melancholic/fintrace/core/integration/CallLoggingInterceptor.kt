@@ -29,16 +29,18 @@ class CallLoggingInterceptor(private val target: String) : ClientHttpRequestInte
             logger.info { "$call failed after ${elapsedMillis(started)} ms: ${e.javaClass.simpleName}" }
             throw e
         }
-        val headersMs = elapsedMillis(started)
+        logger.info { "$call -> ${response.statusCode.value()} in ${elapsedMillis(started)} ms" }
 
         if (logger.isDebugEnabled()) {
             // Reading the body for the log consumes the stream, so the caller gets a buffered copy
-            response = BufferedResponse(response)
-            logger.debug { "$call response headers=${masked(response.headers)} body=${excerpt(response.bytes)}" }
+            val buffered = BufferedResponse(response)
+            logger.debug { "$call response headers=${masked(response.headers)} body=${excerpt(buffered.bytes)}" }
+            response = buffered
         }
 
-        return TimedResponse(response) { bytes ->
-            logger.info { "$call -> ${response.statusCode.value()} in ${elapsedMillis(started)} ms (headers ${headersMs} ms, $bytes bytes)" }
+        // Logged on close, so a caller that leaks the response still got the line above
+        return TimedResponse(response) { bytesRead ->
+            logger.info { "$call closed after ${elapsedMillis(started)} ms, $bytesRead body bytes read" }
         }
     }
 
@@ -73,6 +75,42 @@ class CallLoggingInterceptor(private val target: String) : ClientHttpRequestInte
         override fun close() = delegate.close()
     }
 
+    private class TimedResponse(
+        private val delegate: ClientHttpResponse,
+        private val onClose: (bytesRead: Long) -> Unit,
+    ) : ClientHttpResponse by delegate {
+
+        private var bytesRead = 0L
+        private var closed = false
+
+        private val countingBody: InputStream by lazy {
+            object : FilterInputStream(delegate.body) {
+
+                override fun markSupported() = false
+
+                override fun read(): Int = super.read().also { if (it >= 0) bytesRead++ }
+
+                override fun read(b: ByteArray, off: Int, len: Int): Int =
+                    super.read(b, off, len).also { if (it > 0) bytesRead += it }
+
+                override fun skip(n: Long): Long = super.skip(n).also { bytesRead += it }
+            }
+        }
+
+        override fun getBody(): InputStream = countingBody
+
+        override fun close() {
+            try {
+                delegate.close()
+            } finally {
+                if (!closed) {
+                    closed = true
+                    onClose(bytesRead)
+                }
+            }
+        }
+    }
+
     private companion object {
         private val logger = KotlinLogging.logger {}
 
@@ -85,33 +123,5 @@ class CallLoggingInterceptor(private val target: String) : ClientHttpRequestInte
         ).joinToString("|")
         val SECRET_FORM_FIELD = Regex("""(^|&)($SECRET_FIELDS)=[^&]*""")
         val SECRET_JSON_FIELD = Regex("""("(?:$SECRET_FIELDS)"\s*:\s*)"[^"]*"?""")
-    }
-
-    private class TimedResponse(
-        private val delegate: ClientHttpResponse,
-        private val onClose: (bytes: Long) -> Unit,
-    ) : ClientHttpResponse by delegate {
-
-        private var bytes = 0L
-        private var closed = false
-
-        private val countingBody: InputStream by lazy {
-            object : FilterInputStream(delegate.body) {
-                override fun markSupported() = false
-                override fun read(): Int = super.read().also { if (it >= 0) bytes++ }
-                override fun read(b: ByteArray, off: Int, len: Int): Int =
-                    super.read(b, off, len).also { if (it > 0) bytes += it }
-            }
-        }
-
-        override fun getBody(): InputStream = countingBody
-
-        override fun close() {
-            delegate.close()
-            if (!closed) {
-                closed = true
-                onClose(bytes)
-            }
-        }
     }
 }
