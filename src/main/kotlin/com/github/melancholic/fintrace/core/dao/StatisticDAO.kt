@@ -49,6 +49,8 @@ interface StatisticDAO {
         accountIds: Set<UUID>,
         includeArchived: Boolean
     ): List<CategoryTotalRow>
+
+    fun getUsedCurrencies(): Set<String>
 }
 
 @Repository
@@ -167,6 +169,12 @@ class StatisticDAOImpl(
             }.list()
     }
 
+    override fun getUsedCurrencies(): Set<String> = jdbc.sql(CALL_USED_CURRENCIES_FUNC)
+        .query(String::class.java)
+        .list()
+        .filterNotNull()
+        .toSet()
+
     private companion object {
         const val SELECT_FIRST_ACTIVITY_DATE = """
             WITH accounts AS (SELECT id
@@ -232,6 +240,10 @@ class StatisticDAOImpl(
                 CAST(:currency as char(3)),
                 :includeArchived
             )
+        """
+
+        const val CALL_USED_CURRENCIES_FUNC = """
+            SELECT fn_used_currencies()
         """
     }
 }
