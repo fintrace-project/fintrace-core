@@ -13,9 +13,11 @@ open class NotFoundEntityException(message: String = "Entity not found") : Fintr
     override val code = CoreErrorCode.NOT_FOUND
 }
 
-class ValidationError(message: String = "Validation error", val field: String? = null) : FintraceCoreException(message) {
+open class ValidationError(message: String = "Validation error", val field: String? = null) : FintraceCoreException(message) {
     override val code = CoreErrorCode.VALIDATION_FAILED
 }
+
+class UnknownCurrencyCodeException(currencyCode: String, field: String) : ValidationError("Unknown currency code '$currencyCode'", field)
 
 // Several reasons share the 409, so the throwing site names which one
 open class ActionConflictException(override val code: CoreErrorCode, message: String = "Conflict") :
@@ -46,4 +48,15 @@ class ImportCommandFailedException(val entityType: EntityType, val entityId: UUI
     ApplicationException("Import of $entityType '$entityId' failed: ${cause.message}", cause)
 
 class UserNotFoundException(message: String) : ApplicationException(message)
+
+// INFRASTRUCTURE EXCEPTION
+sealed class InfrastructureException(msg: String, cause: Throwable? = null)
+    : FintraceCoreException(msg, cause)
+
+
+open class FrankfurterUnavailableException(msg: String, cause: Throwable? = null) : InfrastructureException(msg, cause) {
+    constructor(cause: Throwable? = null) : this("fintrace-frankfurter failed or could not be reached", cause)
+
+    override val code = CoreErrorCode.CONVERSION_CURRENCY_PROVIDER_NOT_AVAILABLE
+}
 

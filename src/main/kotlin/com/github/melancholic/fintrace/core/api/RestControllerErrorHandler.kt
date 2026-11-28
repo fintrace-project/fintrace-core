@@ -3,11 +3,7 @@ package com.github.melancholic.fintrace.core.api
 import com.github.melancholic.fintrace.core.exception.*
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.slf4j.MDC
-import org.springframework.http.HttpHeaders
-import org.springframework.http.HttpStatus
-import org.springframework.http.HttpStatusCode
-import org.springframework.http.ProblemDetail
-import org.springframework.http.ResponseEntity
+import org.springframework.http.*
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
@@ -21,6 +17,10 @@ class RestControllerErrorHandler : ResponseEntityExceptionHandler() {
     @ExceptionHandler(FintraceCoreException::class)
     fun handleCoreException(e: FintraceCoreException): ProblemDetail {
         val status = statusOf(e)
+        when {
+            e is InfrastructureException -> log.warn(e) { "${status.value()} ${e.javaClass.simpleName}: ${e.message}" }
+            status.is5xxServerError -> log.error(e) { "${status.value()} ${e.javaClass.simpleName}: ${e.message}" }
+        }
         return problem(status, e.code, if (status.is5xxServerError) DEF_MESSAGE else e.message).apply {
             if (e is ValidationError && e.field != null) {
                 setProperty("errors", listOf(mapOf("field" to e.field, "message" to e.message)))
@@ -83,4 +83,5 @@ fun statusOf(e: FintraceCoreException): HttpStatus = when (e) {
     is ActionConflictException -> HttpStatus.CONFLICT
     is NotAuthenticatedException -> HttpStatus.UNAUTHORIZED
     is ApplicationException -> HttpStatus.INTERNAL_SERVER_ERROR
+    is InfrastructureException -> HttpStatus.SERVICE_UNAVAILABLE
 }
