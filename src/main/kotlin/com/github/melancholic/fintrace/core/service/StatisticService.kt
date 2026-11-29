@@ -34,7 +34,8 @@ sealed interface StatisticService {
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        targetCurrency: String
     ): BalancesSeries
 
     fun getCashflow(
@@ -43,7 +44,8 @@ sealed interface StatisticService {
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        targetCurrency: String
     ): Cashflow
 
     fun getCategoryTotals(
@@ -105,7 +107,8 @@ class StatisticServiceImpl(
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        targetCurrency: String
     ): BalancesSeries {
         val to = endDate ?: timestampProvider.now().toLocalDate()
         val from = startDate
@@ -132,7 +135,7 @@ class StatisticServiceImpl(
             granularity = granularity,
             from = buckets.firstStart,
             to = buckets.end,
-            buckets = rows.toSeriesBuckets()
+            buckets = rows.toSeriesBuckets(granularity, to, targetCurrency, converterTo(targetCurrency))
         )
     }
 
@@ -142,7 +145,8 @@ class StatisticServiceImpl(
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        targetCurrency: String
     ): Cashflow {
         val to = endDate ?: timestampProvider.now().toLocalDate()
         val from = startDate
@@ -165,13 +169,14 @@ class StatisticServiceImpl(
             accountIds,
             includeArchived
         )
+        val convert = converterTo(targetCurrency)
 
         return Cashflow(
             granularity = granularity,
             from = splits.firstStart,
             to = splits.end,
-            buckets = rows.toCashflowBuckets(),
-            totals = rows.toCashflowTotals(splits.firstStart, until)
+            buckets = rows.toCashflowBuckets(granularity, to, targetCurrency, convert),
+            totals = rows.toCashflowTotals(splits.firstStart, until, targetCurrency, convert)
         )
     }
 
@@ -279,6 +284,9 @@ class StatisticServiceImpl(
         kind: CategoryKind,
         to: LocalDate,
     ): CategoryTotals = CategoryTotals(from = to, to = to, kind = kind, rows = emptyList())
+
+    private fun converterTo(targetCurrency: String): Converter =
+        { amount, date -> currencyConversionService.convertTo(amount, targetCurrency, date) }
 
     private companion object {
         const val MAX_BUCKETS_LIMIT: Int = 2000

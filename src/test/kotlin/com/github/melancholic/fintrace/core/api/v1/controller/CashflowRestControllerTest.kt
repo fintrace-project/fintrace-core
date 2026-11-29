@@ -11,7 +11,6 @@ import com.github.melancholic.fintrace.core.dao.projection.OperationProjectionDA
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import com.github.melancholic.fintrace.core.domain.projection.BalanceAnchorProjection
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
-import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -110,12 +109,21 @@ class CashflowRestControllerTest(
     }
 
     @Test
-    fun `converted is present and null until conversion lands`() {
+    fun `an omitted targetCurrency converts buckets and totals into the workspace default`() {
         operation(wallet, "2026-01-10T09:00:00", "100.0000")
 
         mvc.perform(get("$cashflowPath?granularity=MONTH&from=2026-01-01&to=2026-01-31").with(user(USER)))
-            .andExpect(jsonPath("$.buckets[0].income.converted").value(nullValue()))
-            .andExpect(jsonPath("$.totals.net.converted").value(nullValue()))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.buckets[0].income.converted.currency").value("EUR"))
+            .andExpect(jsonPath("$.buckets[0].income.converted.total").value(100.00))
+            .andExpect(jsonPath("$.totals.net.converted.total").value(100.00))
+    }
+
+    @Test
+    fun `targetCurrency=usd is 400 naming targetCurrency`() {
+        mvc.perform(get("$cashflowPath?granularity=MONTH&targetCurrency=usd").with(user(USER)))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("targetCurrency"))
     }
 
     @Test

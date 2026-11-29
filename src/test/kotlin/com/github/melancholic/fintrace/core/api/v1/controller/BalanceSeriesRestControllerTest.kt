@@ -67,11 +67,20 @@ class BalanceSeriesRestControllerTest(
     }
 
     @Test
-    fun `converted is present and null in every bucket until conversion lands`() {
+    fun `an omitted targetCurrency converts into the workspace default`() {
         anchor(wallet, "2026-01-10T09:00:00", "100.0000")
 
         mvc.perform(get("$seriesPath?granularity=MONTH&from=2026-01-01&to=2026-01-31").with(user(USER)))
-            .andExpect(jsonPath("$.buckets[0].balance.converted").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.buckets[0].balance.converted.currency").value("EUR"))
+            .andExpect(jsonPath("$.buckets[0].balance.converted.total").value(100.00))
+    }
+
+    @Test
+    fun `targetCurrency=usd is 400 naming targetCurrency`() {
+        mvc.perform(get("$seriesPath?granularity=MONTH&targetCurrency=usd").with(user(USER)))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("targetCurrency"))
     }
 
     @Test

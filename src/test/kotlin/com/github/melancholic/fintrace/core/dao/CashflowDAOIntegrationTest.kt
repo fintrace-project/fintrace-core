@@ -244,6 +244,33 @@ class CashflowDAOIntegrationTest(
     }
 
     @Test
+    fun `each day with operations is its own row in its bucket, a quiet currency one row with no day`() {
+        TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "savings", currency = "GBP")
+        operation(wallet, "2026-01-10T09:00:00", "100.0000")
+        operation(wallet, "2026-01-10T18:00:00", "-4.0000")
+        operation(wallet, "2026-01-20T09:00:00", "-30.5000")
+
+        assertEquals(
+            listOf(
+                row("2026-01-01", "EUR", "100.0000", "4.0000", "96.0000", 2, day = "2026-01-10"),
+                row("2026-01-01", "EUR", "0.0000", "30.5000", "-30.5000", 1, day = "2026-01-20"),
+                row("2026-01-01", "GBP", "0.0000", "0.0000", "0.0000", 0),
+                row("2026-02-01", "EUR", "0.0000", "0.0000", "0.0000", 0),
+                row("2026-02-01", "GBP", "0.0000", "0.0000", "0.0000", 0),
+            ),
+            days(Granularity.MONTH, "2026-01-01", "2026-02-28"),
+        )
+    }
+
+    @Test
+    fun `a wide range of quiet buckets answers a row per bucket, not per day`() {
+        operation(wallet, "2026-01-10T09:00:00", "-10.0000")
+
+        // Ten years by year: ten buckets, one row each, rather than one per day
+        assertEquals(10, days(Granularity.YEAR, "2017-01-01", "2026-12-31").size)
+    }
+
+    @Test
     fun `Postgres truncates and steps by the same unit Kotlin counted, for every granularity`() {
         Granularity.entries.forEach { granularity ->
             val buckets =
@@ -261,7 +288,29 @@ class CashflowDAOIntegrationTest(
         }
     }
 
+    // Each bucket's days summed back per currency, for the checks that are about buckets
     private fun cashflow(
+        granularity: Granularity,
+        from: String,
+        to: String,
+        accountIds: Set<UUID> = emptySet(),
+        includeArchived: Boolean = true,
+    ): List<CashflowRow> =
+        days(granularity, from, to, accountIds, includeArchived)
+            .groupBy { it.start to it.currency }
+            .map { (key, days) ->
+                CashflowRow(
+                    key.first,
+                    null,
+                    key.second,
+                    days.sumOf { it.income },
+                    days.sumOf { it.expense },
+                    days.sumOf { it.net },
+                    days.sumOf { it.operations },
+                )
+            }
+
+    private fun days(
         granularity: Granularity,
         from: String,
         to: String,
@@ -274,8 +323,23 @@ class CashflowDAOIntegrationTest(
         )
     }
 
-    private fun row(start: String, currency: String, income: String, expense: String, net: String, operations: Long) =
-        CashflowRow(LocalDate.parse(start), currency, BigDecimal(income), BigDecimal(expense), BigDecimal(net), operations)
+    private fun row(
+        start: String,
+        currency: String,
+        income: String,
+        expense: String,
+        net: String,
+        operations: Long,
+        day: String? = null,
+    ) = CashflowRow(
+        LocalDate.parse(start),
+        day?.let { LocalDate.parse(it) },
+        currency,
+        BigDecimal(income),
+        BigDecimal(expense),
+        BigDecimal(net),
+        operations,
+    )
 
     private fun archive(account: UUID) {
         jdbc.sql("UPDATE t_accounts SET archived = true WHERE id = :id").param("id", account).update()

@@ -4,7 +4,9 @@ import com.github.melancholic.fintrace.core.domain.entity.CashflowRow
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** Cashflow's rows into buckets and the period's totals (3.6, 3.6b): no Spring, no database. */
 class CashflowFoldsTest {
@@ -39,8 +41,8 @@ class CashflowFoldsTest {
     @Test
     fun `a period with no account in the selection is kept, empty`() {
         val buckets = listOf(
-            CashflowRow(LocalDate.parse("2026-01-01"), null, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, 0),
-            CashflowRow(LocalDate.parse("2026-02-01"), null, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, 0),
+            CashflowRow(LocalDate.parse("2026-01-01"), null, null, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, 0),
+            CashflowRow(LocalDate.parse("2026-02-01"), null, null, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, 0),
         ).toCashflowBuckets()
 
         // D3: every bucket is present; it has nothing to show, not nothing to be
@@ -135,7 +137,7 @@ class CashflowFoldsTest {
     @Test
     fun `an empty selection totals nothing`() {
         val totals = listOf(
-            CashflowRow(LocalDate.parse("2026-01-01"), null, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, 0),
+            CashflowRow(LocalDate.parse("2026-01-01"), null, null, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, 0),
         ).toCashflowTotals(january().firstStart, until("2026-02-01"))
 
         assertEquals(emptyList(), totals.income.byCurrency)
@@ -145,6 +147,106 @@ class CashflowFoldsTest {
         assertEquals(emptyList(), totals.netRatio)
     }
 
+    @Test
+    fun `each day converts at its own rate before the bucket sums them`() {
+        val rates = ratesOn("2026-01-10" to "2", "2026-01-20" to "3")
+        val january = listOf(
+            row("2026-01-01", "USD", income = "10", net = "10", operations = 1, day = "2026-01-10"),
+            row("2026-01-01", "USD", income = "10", net = "10", operations = 1, day = "2026-01-20"),
+        ).toCashflowBuckets(Granularity.MONTH, LocalDate.parse("2026-01-31"), "EUR", rates).single()
+
+        // 10 × 2 + 10 × 3, not 20 at either day's rate
+        assertEquals(listOf(amount("USD", "20")), january.income.byCurrency)
+        val income = january.income.converted!!
+        assertEquals(BigDecimal("50.00"), income.total)
+        assertEquals(BigDecimal("2.5"), income.byCurrency.single().rate)
+        assertEquals(LocalDate.parse("2026-01-20"), income.ratesAsOf)
+        assertEquals(listOf(CurrencyCount("USD", 2)), january.count)
+    }
+
+    @Test
+    fun `a day without a rate leaves its currency uncovered in that bucket`() {
+        val rates = ratesOn("2026-01-10" to "2", "2026-02-10" to "2")
+        val buckets = listOf(
+            row("2026-01-01", "USD", income = "10", net = "10", operations = 1, day = "2026-01-10"),
+            row("2026-01-01", "USD", income = "10", net = "10", operations = 1, day = "2026-01-20"),
+            row("2026-02-01", "USD", income = "10", net = "10", operations = 1, day = "2026-02-10"),
+        ).toCashflowBuckets(Granularity.MONTH, LocalDate.parse("2026-02-28"), "EUR", rates)
+
+        // January is not undercounted at 10 × 2; February, every day rated, still converts
+        assertNull(buckets[0].income.converted)
+        assertEquals(BigDecimal("20.00"), buckets[1].income.converted!!.total)
+    }
+
+    @Test
+    fun `a day with nothing on it needs no rate`() {
+        // The 20th has no rate, but income is zero that day: only the expense figure needs it
+        val rates = ratesOn("2026-01-10" to "2", "2026-01-31" to "2")
+        val january = listOf(
+            row("2026-01-01", "USD", income = "10", net = "10", operations = 1, day = "2026-01-10"),
+            row("2026-01-01", "USD", expense = "5", net = "-5", operations = 1, day = "2026-01-20"),
+            row("2026-01-01", "GBP", day = null),
+        ).toCashflowBuckets(Granularity.MONTH, LocalDate.parse("2026-01-31"), "EUR", rates).single()
+
+        val income = january.income.converted!!
+        assertEquals(BigDecimal("20.00"), income.total)
+        assertEquals(listOf("GBP"), january.expense.converted!!.coveredCurrencies)
+        // A quiet currency converts its zero at the bucket's last day, so it is still covered
+        assertEquals(listOf("GBP", "USD"), income.coveredCurrencies)
+    }
+
+    @Test
+    fun `the last bucket's quiet currency converts at to, not at the month's end`() {
+        val rates = ratesOn("2026-01-15" to "2")
+        val january = listOf(row("2026-01-01", "USD", day = null))
+            .toCashflowBuckets(Granularity.MONTH, LocalDate.parse("2026-01-15"), "EUR", rates).single()
+
+        assertEquals(LocalDate.parse("2026-01-15"), january.income.converted!!.ratesAsOf)
+    }
+
+    @Test
+    fun `totals and perDay carry converted, rounded once after the days are summed`() {
+        val rates = ratesOn("2026-01-10" to "1.005", "2026-01-20" to "1.005")
+        val totals = listOf(
+            row("2026-01-01", "USD", income = "1", net = "1", operations = 1, day = "2026-01-10"),
+            row("2026-01-01", "USD", income = "1", net = "1", operations = 1, day = "2026-01-20"),
+        ).toCashflowTotals(january().firstStart, until("2026-02-01"), "EUR", rates)
+
+        // 1.005 + 1.005 = 2.01; rounding each day first would give 1.00 + 1.00
+        assertEquals(BigDecimal("2.01"), totals.income.converted!!.total)
+        assertEquals(BigDecimal("2.01"), totals.net.converted!!.total)
+        // 2.01 over January's 31 days
+        assertEquals(BigDecimal("0.06"), totals.perDay.income.converted!!.total)
+    }
+
+    @Test
+    fun `a missing rate anywhere in the period leaves the totals' currency uncovered`() {
+        val rates = ratesOn("2026-01-10" to "2")
+        val totals = listOf(
+            row("2026-01-01", "USD", income = "10", net = "10", operations = 1, day = "2026-01-10"),
+            row("2026-02-01", "USD", income = "10", net = "10", operations = 1, day = "2026-02-10"),
+        ).toCashflowTotals(february().firstStart, until("2026-03-01"), "EUR", rates)
+
+        assertNull(totals.income.converted)
+        assertNull(totals.perDay.income.converted)
+    }
+
+    private val noRates: Converter = { amount, _ -> ConvertibleAmount(amount.currency, amount.total, null, null) }
+
+    private fun ratesOn(vararg rates: Pair<String, String>): Converter {
+        val byDay = rates.associate { (day, rate) -> LocalDate.parse(day) to BigDecimal(rate) }
+        return { amount, date ->
+            val rate = byDay[date]
+            ConvertibleAmount(amount.currency, amount.total, rate?.let { amount.total * it }, rate?.let { date })
+        }
+    }
+
+    private fun List<CashflowRow>.toCashflowBuckets() =
+        toCashflowBuckets(Granularity.MONTH, LocalDate.parse("2026-12-31"), "EUR", noRates)
+
+    private fun List<CashflowRow>.toCashflowTotals(from: LocalDate, until: LocalDateTime) =
+        toCashflowTotals(from, until, "EUR", noRates)
+
     private fun row(
         start: String,
         currency: String,
@@ -152,8 +254,10 @@ class CashflowFoldsTest {
         expense: String = "0",
         net: String = "0",
         operations: Long = 0,
+        day: String? = start,
     ) = CashflowRow(
         LocalDate.parse(start),
+        day?.let { LocalDate.parse(it) },
         currency,
         BigDecimal(income).setScale(4),
         BigDecimal(expense).setScale(4),

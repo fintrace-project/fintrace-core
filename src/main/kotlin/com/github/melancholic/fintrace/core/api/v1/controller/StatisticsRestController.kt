@@ -104,10 +104,11 @@ class StatisticsRestController(
         @RequestParam("from", required = false) startDate: LocalDate?,
         @RequestParam("to", required = false) endDate: LocalDate?,
         @RequestParam("accountIds", required = false) accountIds: Set<UUID> = setOf(),
-        @RequestParam("includeArchived", required = false, defaultValue = "true") includeArchived: Boolean
+        @RequestParam("includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
+        @RequestParam("targetCurrency", required = false) targetCurrency: String?
     ): ResponseEntity<BalancesSeriesResponse> {
         val result =
-            statisticFacade.getBalancesSeries(workspaceId, granularity, startDate, endDate, accountIds, includeArchived)
+            statisticFacade.getBalancesSeries(workspaceId, granularity, startDate, endDate, accountIds, includeArchived, targetCurrency)
         return ResponseEntity.ok(balanceSeriesMapper.toResponse(result))
     }
 
@@ -130,7 +131,8 @@ class StatisticsRestController(
         @RequestParam("from", required = false) startDate: LocalDate?,
         @RequestParam("to", required = false) endDate: LocalDate?,
         @RequestParam("accountIds", required = false) accountIds: Set<UUID> = setOf(),
-        @RequestParam("includeArchived", required = false, defaultValue = "true") includeArchived: Boolean
+        @RequestParam("includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
+        @RequestParam("targetCurrency", required = false) targetCurrency: String?
     ): ResponseEntity<CashflowResponse> {
         val result = statisticFacade.getCashflow(
             workspaceId,
@@ -138,7 +140,8 @@ class StatisticsRestController(
             startDate,
             endDate,
             accountIds,
-            includeArchived
+            includeArchived,
+            targetCurrency
         )
         return ResponseEntity.ok(cashflowMapper.toResponse(result))
     }

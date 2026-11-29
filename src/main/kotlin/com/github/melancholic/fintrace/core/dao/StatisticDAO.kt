@@ -131,6 +131,7 @@ class StatisticDAOImpl(
             .query { rs, _ ->
                 CashflowRow(
                     rs.getObject("bucket_start", LocalDate::class.java),
+                    rs.getObject("day", LocalDate::class.java),
                     rs.getString("currency"),
                     rs.getBigDecimal("income"),
                     rs.getBigDecimal("expense"),
@@ -217,7 +218,7 @@ class StatisticDAOImpl(
         """
 
         const val SELECT_BALANCE_CASHFLOW = """
-            SELECT bucket_start, currency, income, expense, net, operations
+            SELECT bucket_start, day, currency, income, expense, net, operations
             FROM fn_cashflow_series(
                 :workspaceId,
                 :firstStart,

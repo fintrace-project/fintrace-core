@@ -33,7 +33,8 @@ sealed interface StatisticFacade : RestFacade {
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        targetCurrency: String?
     ): BalancesSeries
 
     fun getCashflow(
@@ -42,7 +43,8 @@ sealed interface StatisticFacade : RestFacade {
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        targetCurrency: String?
     ): Cashflow
 
     fun getCategoryTotals(
@@ -104,9 +106,13 @@ class StatisticFacadeImpl(
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        targetCurrency: String?
     ): BalancesSeries {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
+        if (targetCurrency != null) {
+            CurrencyValidator.requireKnown(targetCurrency, "targetCurrency")
+        }
         if (accountIds.isNotEmpty()) {
             accountValidationService.checkExists(workspace.id, accountIds, true, "accountIds")
         }
@@ -116,7 +122,8 @@ class StatisticFacadeImpl(
             startDate,
             endDate,
             accountIds,
-            includeArchived
+            includeArchived,
+            targetCurrency ?: workspace.defaultCurrency
         )
     }
 
@@ -126,13 +133,17 @@ class StatisticFacadeImpl(
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        targetCurrency: String?
     ): Cashflow {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
+        if (targetCurrency != null) {
+            CurrencyValidator.requireKnown(targetCurrency, "targetCurrency")
+        }
         if (accountIds.isNotEmpty()) {
             accountValidationService.checkExists(workspace.id, accountIds, true, "accountIds")
         }
-        return statisticService.getCashflow(workspace.id, granularity, startDate, endDate, accountIds, includeArchived)
+        return statisticService.getCashflow(workspace.id, granularity, startDate, endDate, accountIds, includeArchived, targetCurrency?: workspace.defaultCurrency)
     }
 
     override fun getCategoryTotals(
