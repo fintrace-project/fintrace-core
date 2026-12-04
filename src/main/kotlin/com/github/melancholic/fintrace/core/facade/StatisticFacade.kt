@@ -1,6 +1,7 @@
 package com.github.melancholic.fintrace.core.facade
 
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
+import com.github.melancholic.fintrace.core.domain.entity.Workspace
 import com.github.melancholic.fintrace.core.domain.statistic.*
 import com.github.melancholic.fintrace.core.exception.ValidationError
 import com.github.melancholic.fintrace.core.security.IdentityProvider
@@ -54,18 +55,20 @@ sealed interface StatisticFacade : RestFacade {
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        targetCurrency: String?
     ): CategoryTotals
 
     fun getTopCategories(
         workspaceId: UUID,
         limit: Int,
-        currency: String,
+        currency: String?,
         kind: CategoryKind,
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        targetCurrency: String?
     ): TopCategories
 }
 
@@ -94,10 +97,8 @@ class StatisticFacadeImpl(
         targetCurrency: String?
     ): CurrencyAmounts {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
-        if (targetCurrency != null) {
-            CurrencyValidator.requireKnown(targetCurrency, "targetCurrency")
-        }
-        return statisticService.getBalancesByCurrencies(workspace.id, asOf, includeArchived, targetCurrency ?: workspace.defaultCurrency)
+        val target = resolveTarget(targetCurrency, workspace)
+        return statisticService.getBalancesByCurrencies(workspace.id, asOf, includeArchived, target)
     }
 
     override fun getBalancesSeries(
@@ -110,9 +111,7 @@ class StatisticFacadeImpl(
         targetCurrency: String?
     ): BalancesSeries {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
-        if (targetCurrency != null) {
-            CurrencyValidator.requireKnown(targetCurrency, "targetCurrency")
-        }
+        val target = resolveTarget(targetCurrency, workspace)
         if (accountIds.isNotEmpty()) {
             accountValidationService.checkExists(workspace.id, accountIds, true, "accountIds")
         }
@@ -123,7 +122,7 @@ class StatisticFacadeImpl(
             endDate,
             accountIds,
             includeArchived,
-            targetCurrency ?: workspace.defaultCurrency
+            target
         )
     }
 
@@ -137,13 +136,11 @@ class StatisticFacadeImpl(
         targetCurrency: String?
     ): Cashflow {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
-        if (targetCurrency != null) {
-            CurrencyValidator.requireKnown(targetCurrency, "targetCurrency")
-        }
+        val target = resolveTarget(targetCurrency, workspace)
         if (accountIds.isNotEmpty()) {
             accountValidationService.checkExists(workspace.id, accountIds, true, "accountIds")
         }
-        return statisticService.getCashflow(workspace.id, granularity, startDate, endDate, accountIds, includeArchived, targetCurrency?: workspace.defaultCurrency)
+        return statisticService.getCashflow(workspace.id, granularity, startDate, endDate, accountIds, includeArchived, target)
     }
 
     override fun getCategoryTotals(
@@ -153,9 +150,11 @@ class StatisticFacadeImpl(
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        targetCurrency: String?
     ): CategoryTotals {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
+        val target = resolveTarget(targetCurrency, workspace)
         if (accountIds.isNotEmpty()) {
             accountValidationService.checkExists(workspace.id, accountIds, true, "accountIds")
         }
@@ -170,27 +169,31 @@ class StatisticFacadeImpl(
             startDate,
             endDate,
             accountIds,
-            includeArchived
+            includeArchived,
+            target
         )
     }
 
     override fun getTopCategories(
         workspaceId: UUID,
         limit: Int,
-        currency: String,
+        currency: String?,
         kind: CategoryKind,
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        targetCurrency: String?
     ): TopCategories {
         validateLimit(limit)
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
-
+        val target = resolveTarget(targetCurrency, workspace)
+        if (currency != null) {
+            CurrencyValidator.requireKnown(currency, "currency")
+        }
         if (accountIds.isNotEmpty()) {
             accountValidationService.checkExists(workspace.id, accountIds, true, "accountIds")
         }
-        CurrencyValidator.requireKnown(currency, "currency")
 
         return statisticService.getTopCategories(
             workspace.id,
@@ -200,8 +203,16 @@ class StatisticFacadeImpl(
             startDate,
             endDate,
             accountIds,
-            includeArchived
+            includeArchived,
+            target
         )
+    }
+
+    private fun resolveTarget(targetCurrency: String?, workspace: Workspace): String {
+        if (targetCurrency != null) {
+            CurrencyValidator.requireKnown(targetCurrency, "targetCurrency")
+        }
+        return targetCurrency ?: workspace.defaultCurrency
     }
 
     private fun validateLimit(limit: Int) {

@@ -3,6 +3,7 @@ package com.github.melancholic.fintrace.core.service
 import com.github.melancholic.fintrace.core.dao.BalanceDAO
 import com.github.melancholic.fintrace.core.dao.StatisticDAO
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
+import com.github.melancholic.fintrace.core.domain.entity.CategoryTotalRow
 import com.github.melancholic.fintrace.core.domain.statistic.*
 import com.github.melancholic.fintrace.core.exception.ValidationError
 import com.github.melancholic.fintrace.core.service.conversion.CurrencyConversionService
@@ -55,18 +56,20 @@ sealed interface StatisticService {
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        targetCurrency: String
     ): CategoryTotals
 
     fun getTopCategories(
         workspaceId: UUID,
         limit: Int,
-        currency: String,
+        currency: String?,
         kind: CategoryKind,
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        targetCurrency: String
     ): TopCategories
 }
 
@@ -95,7 +98,7 @@ class StatisticServiceImpl(
         val byCurrency = balanceDAO.getBalancesByCurrencies(workspaceId, asOf, includeArchived)
 
         val converted = byCurrency
-            .map { currencyConversionService.convertTo(it, targetCurrency, asOf) }
+            .map { converterTo(targetCurrency)(it, asOf) }
             .toConvertedAmount(targetCurrency)
 
         return CurrencyAmounts(byCurrency, converted)
@@ -187,17 +190,48 @@ class StatisticServiceImpl(
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        targetCurrency: String
     ): CategoryTotals {
+        val days = categoryDays(workspaceId, currency, kind, startDate, endDate, accountIds, includeArchived)
+        return days.toTotals(kind, targetCurrency)
+    }
+
+    override fun getTopCategories(
+        workspaceId: UUID,
+        limit: Int,
+        currency: String?,
+        kind: CategoryKind,
+        startDate: LocalDate?,
+        endDate: LocalDate?,
+        accountIds: Set<UUID>,
+        includeArchived: Boolean,
+        targetCurrency: String
+    ): TopCategories {
+        val days = categoryDays(workspaceId, currency, kind, startDate, endDate, accountIds, includeArchived)
+        return days.toTotals(kind, targetCurrency)
+            .toTop(limit, days.rows, targetCurrency, converterTo(targetCurrency))
+    }
+
+    // An empty period answers from = to and no rows, which folds to no category at all
+    private fun categoryDays(
+        workspaceId: UUID,
+        currency: String?,
+        kind: CategoryKind,
+        startDate: LocalDate?,
+        endDate: LocalDate?,
+        accountIds: Set<UUID>,
+        includeArchived: Boolean
+    ): CategoryDays {
         val to = endDate ?: timestampProvider.now().toLocalDate()
         val from = startDate
             ?: statisticDAO.firstOperationDate(workspaceId, accountIds, includeArchived)
-            ?: return emptyCategoryTotals(kind, to)
+            ?: return CategoryDays(to, to, emptyList())
         if (from.isAfter(to)) {
             if (startDate != null) {
                 throw ValidationError("'from' $from is after 'to' $to", "from")
             }
-            return emptyCategoryTotals(kind, to)
+            return CategoryDays(to, to, emptyList())
         }
 
         val rows = statisticDAO.getCategoryTotals(
@@ -209,34 +243,17 @@ class StatisticServiceImpl(
             accountIds,
             includeArchived
         )
-
-        return CategoryTotals(
-            from = from,
-            to = to,
-            kind = kind,
-            rows = rows.toCategoryTotals()
-        )
+        return CategoryDays(from, to, rows)
     }
 
-    override fun getTopCategories(
-        workspaceId: UUID,
-        limit: Int,
-        currency: String,
-        kind: CategoryKind,
-        startDate: LocalDate?,
-        endDate: LocalDate?,
-        accountIds: Set<UUID>,
-        includeArchived: Boolean
-    ): TopCategories =
-        getCategoryTotals(
-            workspaceId,
-            currency,
-            kind,
-            startDate,
-            endDate,
-            accountIds,
-            includeArchived
-        ).toTop(limit)
+    private fun CategoryDays.toTotals(kind: CategoryKind, targetCurrency: String) = CategoryTotals(
+        from = from,
+        to = to,
+        kind = kind,
+        rows = rows.toCategoryTotals(targetCurrency, converterTo(targetCurrency))
+    )
+
+    private data class CategoryDays(val from: LocalDate, val to: LocalDate, val rows: List<CategoryTotalRow>)
 
     private fun splitByBuckets(
         granularity: Granularity,
@@ -280,13 +297,10 @@ class StatisticServiceImpl(
         )
     }
 
-    private fun emptyCategoryTotals(
-        kind: CategoryKind,
-        to: LocalDate,
-    ): CategoryTotals = CategoryTotals(from = to, to = to, kind = kind, rows = emptyList())
-
-    private fun converterTo(targetCurrency: String): Converter =
-        { amount, date -> currencyConversionService.convertTo(amount, targetCurrency, date) }
+    private fun converterTo(targetCurrency: String): Converter {
+        val today = timestampProvider.today()
+        return { amount, date -> currencyConversionService.convertTo(amount, targetCurrency, minOf(date, today)) }
+    }
 
     private companion object {
         const val MAX_BUCKETS_LIMIT: Int = 2000

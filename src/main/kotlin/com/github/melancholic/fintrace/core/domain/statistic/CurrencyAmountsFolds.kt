@@ -67,22 +67,9 @@ private fun List<DatedAmount>.sumConverted(currency: String, convert: Converter)
         currency = currency,
         total = total,
         converted = converted.sumOf { it.converted ?: return uncovered },
-        rateDate = converted.maxOf { it.rateDate ?: return uncovered }
+        rateDate = converted.minOf { it.rateDate ?: return uncovered }
     )
 }
 
 internal fun List<ConvertibleAmount>.toAmounts(targetCurrency: String) =
     CurrencyAmounts(map { CurrencyAmount(it.currency, it.total) }, toConvertedAmount(targetCurrency))
-
-internal fun List<CurrencyAmounts>.sumByCurrency(): CurrencyAmounts {
-    val sums = sortedMapOf<String, BigDecimal>()
-    forEach { amounts ->
-        amounts.byCurrency.forEach {
-            sums.merge(it.currency, it.total, BigDecimal::add)
-        }
-    }
-    return sums.toCurrencyAmounts()
-}
-
-internal fun Map<String, BigDecimal>.toCurrencyAmounts() =
-    CurrencyAmounts(map { (currency, total) -> CurrencyAmount(currency, total) })

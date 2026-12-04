@@ -1,10 +1,13 @@
 package com.github.melancholic.fintrace.core.domain.statistic
 
+import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.entity.CategoryTotalRow
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.util.*
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** Category totals up the tree (3.8) and the root's children ranked (3.8c): no Spring, no database. */
 class CategoryFoldsTest {
@@ -74,7 +77,7 @@ class CategoryFoldsTest {
                 CategoryTotal(
                     GROCERIES, FOOD, amounts("EUR" to "10", "GBP" to "4"), amounts("EUR" to "10", "GBP" to "4"),
                 ),
-                CategoryTotal(CAFES, FOOD, amounts("EUR" to "5", "USD" to "3"), amounts("USD" to "3", "EUR" to "5")),
+                CategoryTotal(CAFES, FOOD, amounts("EUR" to "5", "USD" to "3"), amounts("EUR" to "5", "USD" to "3")),
             ),
             totals,
         )
@@ -133,27 +136,203 @@ class CategoryFoldsTest {
     }
 
     @Test
-    fun `the kept rows and the summed rest add up to the root's total`() {
-        val totals = listOf(
+    fun `the kept rows and other add up to the root's total`() {
+        val top = top(
+            limit = 2,
+            noRates,
             category(ROOT, null),
             category(FOOD, ROOT, "EUR", "8"),
             category(GROCERIES, FOOD, "EUR", "1.25"),
             category(TRANSPORT, ROOT, "EUR", "6"),
             category(CAFES, ROOT, "EUR", "2"),
             category(TAXI, ROOT, "EUR", "0.5"),
-        ).toCategoryTotals()
-        val root = totals.single { it.parentId == null }
+        )
 
-        val ranked = totals.childrenRanked(ROOT)
-        val kept = ranked.take(2).map { it.total }
-        val other = ranked.drop(2).map { it.total }.sumByCurrency()
-
-        assertEquals(amounts("EUR" to "2.5"), other)
-        assertEquals(root.total, (kept + other).sumByCurrency())
+        assertEquals(listOf(FOOD, TRANSPORT), top.rows.map { it.categoryId })
+        assertEquals(amounts("EUR" to "2.5"), top.other)
+        val kept = top.rows.sumOf { it.total.byCurrency.single().total }
+        assertEquals(top.total.byCurrency.single().total, kept + top.other.byCurrency.single().total)
     }
 
-    private fun category(id: UUID, parentId: UUID?, currency: String? = null, selfTotal: String? = null) =
-        CategoryTotalRow(id, parentId, currency, selfTotal?.let { BigDecimal(it).setScale(4) })
+    @Test
+    fun `a category's byCurrency is its days summed, its own and its subtree's`() {
+        val totals = listOf(
+            category(FOOD, null, "EUR", "5", day = "2026-01-10"),
+            category(GROCERIES, FOOD, "EUR", "10", day = "2026-01-10"),
+            category(GROCERIES, FOOD, "EUR", "2.5", day = "2026-01-20"),
+        ).toCategoryTotals()
+
+        assertEquals(
+            listOf(
+                CategoryTotal(FOOD, null, amounts("EUR" to "17.5"), amounts("EUR" to "5")),
+                CategoryTotal(GROCERIES, FOOD, amounts("EUR" to "12.5"), amounts("EUR" to "12.5")),
+            ),
+            totals,
+        )
+    }
+
+    @Test
+    fun `a parent's converted total is its children's plus its own, each day at its rate`() {
+        val rates = ratesOn("2026-01-10" to "2", "2026-01-20" to "3")
+        val totals = listOf(
+            category(FOOD, null, "USD", "1", day = "2026-01-10"),
+            category(GROCERIES, FOOD, "USD", "10", day = "2026-01-10"),
+            category(CAFES, FOOD, "USD", "10", day = "2026-01-20"),
+        ).toCategoryTotals("EUR", rates).associateBy { it.categoryId }
+
+        assertEquals(BigDecimal("20.00"), totals.getValue(GROCERIES).total.converted!!.total)
+        assertEquals(BigDecimal("30.00"), totals.getValue(CAFES).total.converted!!.total)
+        // 1 × 2 + 10 × 2 + 10 × 3, the parent's own included
+        assertEquals(BigDecimal("52.00"), totals.getValue(FOOD).total.converted!!.total)
+        assertEquals(BigDecimal("2.00"), totals.getValue(FOOD).selfTotal.converted!!.total)
+        // The oldest rate a figure used, as across currencies
+        assertEquals(LocalDate.parse("2026-01-10"), totals.getValue(FOOD).total.converted!!.ratesAsOf)
+    }
+
+    @Test
+    fun `a day without a rate anywhere in the subtree leaves the parent's currency uncovered`() {
+        val rates = ratesOn("2026-01-10" to "2")
+        val totals = listOf(
+            category(FOOD, null),
+            category(GROCERIES, FOOD, "USD", "10", day = "2026-01-10"),
+            category(CAFES, FOOD, "USD", "10", day = "2026-01-20"),
+        ).toCategoryTotals("EUR", rates).associateBy { it.categoryId }
+
+        assertEquals(BigDecimal("20.00"), totals.getValue(GROCERIES).total.converted!!.total)
+        assertNull(totals.getValue(CAFES).total.converted)
+        assertNull(totals.getValue(FOOD).total.converted)
+    }
+
+    @Test
+    fun `top ranks a small EUR row above a larger-looking RSD row by converted total`() {
+        val rates = byCurrency("EUR" to "1", "RSD" to "0.0085")
+        val top = top(
+            limit = 2,
+            rates,
+            category(ROOT, null),
+            category(TRANSPORT, ROOT, "RSD", "500"),
+            category(FOOD, ROOT, "EUR", "10"),
+        )
+
+        // 500 RSD is 4.25 EUR
+        assertEquals(listOf(FOOD, TRANSPORT), top.rows.map { it.categoryId })
+    }
+
+    @Test
+    fun `top ranks a row with nothing covered after every converted one, by its own amount`() {
+        val rates = byCurrency("EUR" to "1")
+        val top = top(
+            limit = 3,
+            rates,
+            category(ROOT, null),
+            category(TAXI, ROOT, "USD", "1000"),
+            category(CAFES, ROOT, "USD", "5000"),
+            category(FOOD, ROOT, "EUR", "10"),
+        )
+
+        assertEquals(listOf(FOOD, CAFES, TAXI), top.rows.map { it.categoryId })
+    }
+
+    @Test
+    fun `a partly covered row ranks after every fully covered one`() {
+        val rates = byCurrency("EUR" to "1")
+        val top = top(
+            limit = 2,
+            rates,
+            category(ROOT, null),
+            category(FOOD, ROOT, "EUR", "10"),
+            category(FOOD, ROOT, "USD", "1000"),
+            category(TRANSPORT, ROOT, "EUR", "5"),
+        )
+
+        // FOOD's converted 10 leaves its 1000 USD out, so it cannot outrank TRANSPORT's complete 5
+        assertEquals(listOf(TRANSPORT, FOOD), top.rows.map { it.categoryId })
+    }
+
+    @Test
+    fun `uncovered rows compare amounts only within one currency`() {
+        val top = top(
+            limit = 3,
+            noRates,
+            category(ROOT, null),
+            category(FOOD, ROOT, "JPY", "5000"),
+            category(TRANSPORT, ROOT, "GBP", "50"),
+            category(CAFES, ROOT, "GBP", "80"),
+        )
+
+        assertEquals(listOf(CAFES, TRANSPORT, FOOD), top.rows.map { it.categoryId })
+    }
+
+    @Test
+    fun `other converts the hidden rows' days, rounding once`() {
+        val rates = byCurrency("USD" to "1.005")
+        val top = top(
+            limit = 1,
+            rates,
+            category(ROOT, null),
+            category(FOOD, ROOT, "USD", "5"),
+            category(CAFES, ROOT, "USD", "1"),
+            category(TAXI, ROOT, "USD", "1"),
+        )
+
+        // Each hidden row rounds to 1.00 on its own; together they are 2.01, not 2.00
+        assertEquals(amounts("USD" to "2"), CurrencyAmounts(top.other.byCurrency))
+        assertEquals(BigDecimal("2.01"), top.other.converted!!.total)
+    }
+
+    @Test
+    fun `top with nothing hidden answers an empty other`() {
+        val top = top(limit = 5, noRates, category(ROOT, null), category(FOOD, ROOT, "EUR", "10"))
+
+        assertEquals(CurrencyAmounts.EMPTY, top.other)
+    }
+
+    private fun top(limit: Int, convert: Converter, vararg rows: CategoryTotalRow): TopCategories {
+        val days = rows.toList()
+        val totals = CategoryTotals(
+            from = LocalDate.parse("2026-01-01"),
+            to = LocalDate.parse("2026-01-31"),
+            kind = CategoryKind.EXPENSE,
+            rows = days.toCategoryTotals("EUR", convert),
+        )
+        return totals.toTop(limit, days, "EUR", convert)
+    }
+
+    // A fixed rate into EUR per currency, whatever the day; none for a currency not named
+    private fun byCurrency(vararg rates: Pair<String, String>): Converter {
+        val byCode = rates.associate { (currency, rate) -> currency to BigDecimal(rate) }
+        return { amount, date ->
+            val rate = byCode[amount.currency]
+            ConvertibleAmount(amount.currency, amount.total, rate?.let { amount.total * it }, rate?.let { date })
+        }
+    }
+
+    private val noRates: Converter ={ amount, _ -> ConvertibleAmount(amount.currency, amount.total, null, null) }
+
+    // A rate into EUR on each named day, none on any other
+    private fun ratesOn(vararg rates: Pair<String, String>): Converter {
+        val byDay = rates.associate { (day, rate) -> LocalDate.parse(day) to BigDecimal(rate) }
+        return { amount, date ->
+            val rate = byDay[date]
+            ConvertibleAmount(amount.currency, amount.total, rate?.let { amount.total * it }, rate?.let { date })
+        }
+    }
+
+    private fun List<CategoryTotalRow>.toCategoryTotals() = toCategoryTotals("EUR", noRates)
+
+    private fun category(
+        id: UUID,
+        parentId: UUID?,
+        currency: String? = null,
+        selfTotal: String? = null,
+        day: String = "2026-01-10",
+    ) = CategoryTotalRow(
+        id,
+        parentId,
+        currency,
+        selfTotal?.let { BigDecimal(it).setScale(4) },
+        selfTotal?.let { LocalDate.parse(day) },
+    )
 
     private fun amounts(vararg byCurrency: Pair<String, String>) =
         CurrencyAmounts(byCurrency.map { (currency, total) -> CurrencyAmount(currency, BigDecimal(total).setScale(4)) })

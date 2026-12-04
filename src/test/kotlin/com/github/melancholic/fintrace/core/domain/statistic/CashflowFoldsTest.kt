@@ -160,7 +160,7 @@ class CashflowFoldsTest {
         val income = january.income.converted!!
         assertEquals(BigDecimal("50.00"), income.total)
         assertEquals(BigDecimal("2.5"), income.byCurrency.single().rate)
-        assertEquals(LocalDate.parse("2026-01-20"), income.ratesAsOf)
+        assertEquals(LocalDate.parse("2026-01-10"), income.ratesAsOf)
         assertEquals(listOf(CurrencyCount("USD", 2)), january.count)
     }
 

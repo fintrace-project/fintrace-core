@@ -7,24 +7,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Sums across `CurrencyAmounts` (3.8c): no Spring, no database. */
+/** Converting a figure's per-currency sums (D7): no Spring, no database. */
 class CurrencyAmountsTest {
-
-    @Test
-    fun `amounts are summed per currency, ordered by code`() {
-        val sum = listOf(
-            amounts("USD" to "3", "EUR" to "10"),
-            amounts("EUR" to "2.5"),
-            amounts("GBP" to "1"),
-        ).sumByCurrency()
-
-        assertEquals(amounts("EUR" to "12.5", "GBP" to "1", "USD" to "3"), sum)
-    }
-
-    @Test
-    fun `nothing to sum is an empty amount`() {
-        assertEquals(CurrencyAmounts.EMPTY, emptyList<CurrencyAmounts>().sumByCurrency())
-    }
 
     @Test
     fun `only covered currencies are converted`() {
@@ -191,7 +175,4 @@ class CurrencyAmountsTest {
     private companion object {
         val DAY: LocalDate = LocalDate.of(2026, 3, 31)
     }
-
-    private fun amounts(vararg byCurrency: Pair<String, String>) =
-        CurrencyAmounts(byCurrency.map { (currency, total) -> CurrencyAmount(currency, BigDecimal(total).setScale(4)) })
 }

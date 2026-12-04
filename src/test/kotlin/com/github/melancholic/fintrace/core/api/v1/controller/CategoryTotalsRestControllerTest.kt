@@ -77,7 +77,28 @@ class CategoryTotalsRestControllerTest(
             .andExpect(jsonPath("$.rows[0].selfTotal.byCurrency[0].total").value(30.5000))
             .andExpect(jsonPath("$.rows[0].total.byCurrency[0].currency").value("EUR"))
             .andExpect(jsonPath("$.rows[0].total.byCurrency[0].total").value(30.5000))
-            .andExpect(jsonPath("$.rows[0].total.converted").value(nullValue()))
+            .andExpect(jsonPath("$.rows[0].total.converted.currency").value("EUR"))
+            .andExpect(jsonPath("$.rows[0].total.converted.total").value(30.50))
+    }
+
+    @Test
+    fun `targetCurrency converts a category's total and its selfTotal`() {
+        val groceries = childCategory(food, "groceries")
+        expense(food, "2026-03-31T09:00:00", "10.0000")
+        expense(groceries, "2026-03-31T09:00:00", "20.0000")
+
+        mvc.perform(get("$totalsPath?kind=EXPENSE&from=2026-03-01&to=2026-03-31&targetCurrency=USD").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.rows[?(@.categoryId == '$food')].total.converted.currency").value(contains("USD")))
+            .andExpect(jsonPath("$.rows[?(@.categoryId == '$food')].total.converted.total").value(contains(33.0)))
+            .andExpect(jsonPath("$.rows[?(@.categoryId == '$food')].selfTotal.converted.total").value(contains(11.0)))
+    }
+
+    @Test
+    fun `targetCurrency=usd is 400 naming targetCurrency`() {
+        mvc.perform(get("$totalsPath?kind=EXPENSE&targetCurrency=usd").with(user(USER)))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("targetCurrency"))
     }
 
     @Test

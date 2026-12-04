@@ -1927,6 +1927,13 @@
             "type" : "boolean",
             "default" : true
           }
+        }, {
+          "name" : "targetCurrency",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -1940,7 +1947,7 @@
             }
           },
           "400" : {
-            "description" : "Missing or unknown `kind` or `mode`, `from` after `to`, or an `accountIds` not in this workspace",
+            "description" : "Missing or unknown `kind` or `mode`, an unknown `currency` or `targetCurrency`, `from` after `to`, or an `accountIds` not in this workspace",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2002,7 +2009,7 @@
         }, {
           "name" : "currency",
           "in" : "query",
-          "required" : true,
+          "required" : false,
           "schema" : {
             "type" : "string"
           }
@@ -2049,6 +2056,13 @@
             "type" : "boolean",
             "default" : true
           }
+        }, {
+          "name" : "targetCurrency",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -2062,7 +2076,7 @@
             }
           },
           "400" : {
-            "description" : "Missing or unknown `kind`, missing or unknown `currency`, `limit` outside 1 to 100, `from` after `to`, or an `accountIds` not in this workspace",
+            "description" : "Missing or unknown `kind`, an unknown `currency` or `targetCurrency`, missing `limit` or outside 1 to 100, `from` after `to`, or an `accountIds` not in this workspace",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2166,7 +2180,7 @@
             }
           },
           "400" : {
-            "description" : "Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, or an `accountIds` not in this workspace",
+            "description" : "Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, or an `accountIds` not in this workspace",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2270,7 +2284,7 @@
             }
           },
           "400" : {
-            "description" : "Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, or an `accountIds` not in this workspace",
+            "description" : "Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, or an `accountIds` not in this workspace",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2347,7 +2361,7 @@
             }
           },
           "400" : {
-            "description" : "Malformed `asOf` or `includeArchived`",
+            "description" : "Malformed `asOf` or `includeArchived`, or an unknown `targetCurrency`",
             "content" : {
               "application/problem+json" : {
                 "schema" : {

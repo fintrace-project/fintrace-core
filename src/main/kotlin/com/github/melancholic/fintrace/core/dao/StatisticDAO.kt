@@ -165,7 +165,8 @@ class StatisticDAOImpl(
                     categoryId = rs.getObject("category_id", UUID::class.java),
                     parentId = rs.getObject("parent_id", UUID::class.java),
                     currency = rs.getString("currency"),
-                    selfTotal = rs.getBigDecimal("self_total")
+                    selfTotal = rs.getBigDecimal("self_total"),
+                    day = rs.getObject("day", LocalDate::class.java)
                 )
             }.list()
     }
@@ -231,7 +232,7 @@ class StatisticDAOImpl(
         """
 
         const val SELECT_CATEGORY_TOTALS = """
-            SELECT category_id, parent_id, currency, self_total
+            SELECT category_id, parent_id, currency, self_total, day
             FROM fn_category_totals(
                 :workspaceId,
                 :kind,

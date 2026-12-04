@@ -212,13 +212,51 @@ class CategoryTotalsSqlIntegrationTest(
         assertEquals(listOf(empty(food, null)), totals("EXPENSE", "2026-01-01", "2026-01-31"))
     }
 
+    @Test
+    fun `each day with operations is its own row, ordered by currency then day`() {
+        val savings = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "savings", currency = "GBP")
+        expense(food, "2026-01-20T09:00:00", "4.0000")
+        expense(food, "2026-01-10T09:00:00", "10.0000")
+        expense(food, "2026-01-10T18:00:00", "2.5000")
+        expense(food, "2026-01-15T09:00:00", "3.0000", account = savings)
+
+        assertEquals(
+            listOf(
+                dayRow(food, null, "2026-01-10", "EUR", "12.5000"),
+                dayRow(food, null, "2026-01-20", "EUR", "4.0000"),
+                dayRow(food, null, "2026-01-15", "GBP", "3.0000"),
+            ),
+            days("EXPENSE", "2026-01-01", "2026-01-31"),
+        )
+    }
+
+    @Test
+    fun `a category with nothing booked answers one row with no day`() {
+        assertEquals(
+            listOf(DayRow(food, null, null, null, null)),
+            days("EXPENSE", "2026-01-01", "2026-01-31"),
+        )
+    }
+
     private data class Row(val categoryId: UUID, val parentId: UUID?, val currency: String?, val selfTotal: BigDecimal?)
+
+    private data class DayRow(
+        val categoryId: UUID,
+        val parentId: UUID?,
+        val day: LocalDate?,
+        val currency: String?,
+        val selfTotal: BigDecimal?,
+    )
 
     private fun row(categoryId: UUID, parentId: UUID?, currency: String, selfTotal: String) =
         Row(categoryId, parentId, currency, BigDecimal(selfTotal))
 
     private fun empty(categoryId: UUID, parentId: UUID?) = Row(categoryId, parentId, null, null)
 
+    private fun dayRow(categoryId: UUID, parentId: UUID?, day: String, currency: String, selfTotal: String) =
+        DayRow(categoryId, parentId, LocalDate.parse(day), currency, BigDecimal(selfTotal))
+
+    // Each category's days summed back per currency, for the checks that are about the period
     private fun totals(
         kind: String,
         from: String,
@@ -226,9 +264,24 @@ class CategoryTotalsSqlIntegrationTest(
         accountIds: Set<UUID> = emptySet(),
         currency: String? = null,
         includeArchived: Boolean = true,
-    ): List<Row> = jdbc.sql(
+    ): List<Row> =
+        days(kind, from, to, accountIds, currency, includeArchived)
+            .groupBy { Triple(it.categoryId, it.parentId, it.currency) }
+            .map { (key, days) ->
+                val (categoryId, parentId, rowCurrency) = key
+                Row(categoryId, parentId, rowCurrency, days.mapNotNull { it.selfTotal }.reduceOrNull(BigDecimal::add))
+            }
+
+    private fun days(
+        kind: String,
+        from: String,
+        to: String,
+        accountIds: Set<UUID> = emptySet(),
+        currency: String? = null,
+        includeArchived: Boolean = true,
+    ): List<DayRow> = jdbc.sql(
         """
-        SELECT category_id, parent_id, currency, self_total
+        SELECT category_id, parent_id, day, currency, self_total
         FROM fn_category_totals(
             :workspaceId, :kind, :from, :until, CAST(:accountIds AS uuid[]), CAST(:currency AS char(3)), :includeArchived
         )
@@ -242,9 +295,10 @@ class CategoryTotalsSqlIntegrationTest(
         .param("currency", currency)
         .param("includeArchived", includeArchived)
         .query { rs, _ ->
-            Row(
+            DayRow(
                 rs.getObject("category_id", UUID::class.java),
                 rs.getObject("parent_id", UUID::class.java),
+                rs.getObject("day", LocalDate::class.java),
                 rs.getString("currency"),
                 rs.getBigDecimal("self_total"),
             )

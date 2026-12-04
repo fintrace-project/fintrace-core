@@ -81,7 +81,8 @@ class TopCategoriesRestControllerTest(
             .andExpect(jsonPath("$.kind").value("EXPENSE"))
             .andExpect(jsonPath("$.total.byCurrency[0].currency").value("EUR"))
             .andExpect(jsonPath("$.total.byCurrency[0].total").value(46.5000))
-            .andExpect(jsonPath("$.total.converted").value(nullValue()))
+            .andExpect(jsonPath("$.total.converted.currency").value("EUR"))
+            .andExpect(jsonPath("$.total.converted.total").value(46.50))
             .andExpect(jsonPath("$.rows.length()").value(2))
             .andExpect(jsonPath("$.rows[0].categoryId").value(food.toString()))
             .andExpect(jsonPath("$.rows[0].total.byCurrency[0].total").value(30.0000))
@@ -219,18 +220,53 @@ class TopCategoriesRestControllerTest(
     }
 
     @Test
-    fun `requires limit, currency and an income or expense kind`() {
+    fun `requires limit and an income or expense kind`() {
         mvc.perform(get("$topPath?kind=EXPENSE&currency=EUR").with(user(USER)))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.detail").value(containsString("limit")))
-        mvc.perform(get("$topPath?kind=EXPENSE&limit=3").with(user(USER)))
-            .andExpect(status().isBadRequest)
-            .andExpect(jsonPath("$.detail").value(containsString("currency")))
         mvc.perform(get("$topPath?currency=EUR&limit=3").with(user(USER)))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.detail").value(containsString("kind")))
         mvc.perform(get("$topPath?kind=TRANSFER&currency=EUR&limit=3").with(user(USER)))
             .andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `without currency it ranks every currency's rows by their converted total`() {
+        val dinars = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "dinars", currency = "RSD")
+        expense(food, "2026-03-31T09:00:00", "10.0000")
+        expense(transport, "2026-03-31T09:00:00", "500.0000", dinars)
+
+        // 500 RSD at 117 is about 4.27 EUR, so the smaller-looking EUR row ranks first
+        mvc.perform(get("$topPath?kind=EXPENSE&limit=1&from=2026-03-01&to=2026-03-31").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.rows[0].categoryId").value(food.toString()))
+            .andExpect(jsonPath("$.other.byCurrency[0].currency").value("RSD"))
+            .andExpect(jsonPath("$.other.converted.total").value(4.27))
+            .andExpect(jsonPath("$.total.converted.total").value(14.27))
+    }
+
+    @Test
+    fun `targetCurrency converts the total, the rows and other`() {
+        expense(food, "2026-03-31T09:00:00", "30.0000")
+        expense(transport, "2026-03-31T09:00:00", "12.5000")
+        expense(cafes, "2026-03-31T09:00:00", "4.0000")
+
+        mvc.perform(
+            get("$topPath?kind=EXPENSE&limit=2&from=2026-03-01&to=2026-03-31&targetCurrency=USD").with(user(USER))
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.total.converted.currency").value("USD"))
+            .andExpect(jsonPath("$.total.converted.total").value(51.15))
+            .andExpect(jsonPath("$.rows[0].total.converted.total").value(33.00))
+            .andExpect(jsonPath("$.other.converted.total").value(4.40))
+    }
+
+    @Test
+    fun `targetCurrency=usd is 400 naming targetCurrency`() {
+        mvc.perform(get("$topPath?kind=EXPENSE&limit=3&targetCurrency=usd").with(user(USER)))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("targetCurrency"))
     }
 
     @Test
