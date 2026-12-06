@@ -76,10 +76,18 @@ class FrankfurterAdapterTest {
     }
 
     @Test
-    fun `rates as of a date ask for that single day`() {
-        adapter.getExchangeRatesAsOfDate("EUR", setOf("USD"), TO)
+    fun `rates outside the requested span are never returned`() {
+        val from = LocalDate.of(2026, 1, 1)
+        val to = LocalDate.of(2026, 1, 2)
+        client.answer = listOf(
+            FrankfurterExchangeRateResponse(LocalDate.of(2025, 12, 31), "EUR", "USD", BigDecimal("1.1762")),
+            FrankfurterExchangeRateResponse(to, "EUR", "USD", BigDecimal("1.1745")),
+            FrankfurterExchangeRateResponse(to.plusDays(1), "EUR", "USD", BigDecimal("1.1730")),
+        )
 
-        assertEquals(Call("EUR", "USD", TO, TO), client.calls.single())
+        val rates = adapter.getExchangeRates("EUR", setOf("USD"), from, to)
+
+        assertEquals(listOf(ExchangeRate("USD", to, BigDecimal("1.1745"))), rates.rates)
     }
 
     @Test

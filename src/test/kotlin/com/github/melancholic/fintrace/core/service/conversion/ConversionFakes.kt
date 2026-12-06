@@ -51,9 +51,6 @@ internal class FakeRatesProvider(rates: List<ExchangeRate> = emptyList()) : Exch
             rates.filter { it.currency in currencies && !it.date.isBefore(from) && !it.date.isAfter(to) },
         )
     }
-
-    override fun getExchangeRatesAsOfDate(baseCurrency: String, currencies: Set<String>, at: LocalDate) =
-        getExchangeRates(baseCurrency, currencies, at, at)
 }
 
 internal class FakeCurrenciesProvider(var currencies: Set<ConvertableCurrency> = emptySet()) :

@@ -28,24 +28,30 @@ class FrankfurterAdapterImpl(
         val convertableCurrencies = convertableCurrenciesCacheManager.convertable(currencies)
 
         val response = if (convertableCurrencies.isNotEmpty()) {
-            doCall { frankfurterRestClient.getExchangeRates(baseCurrency, convertableCurrencies.joinToString(","), from, to) }
+            doCall {
+                frankfurterRestClient.getExchangeRates(
+                    baseCurrency,
+                    convertableCurrencies.joinToString(","),
+                    from,
+                    to
+                )
+            }
         } else {
             emptyList()
         }
+
+        // Frankfurter API may return a date with business day BEFORE `from`.
+        // We should exclude all rates out of `from .. to` to normalize our cache.
+        val rates = response.filter { it.date in from..to }
+            .map { ExchangeRate(it.quote, it.date, it.rate) }
 
         return ExchangeRates(
             baseCurrency = baseCurrency,
             from = from,
             to = to,
-            rates = response.map { ExchangeRate(it.quote, it.date, it.rate) }
+            rates = rates
         )
     }
-
-    override fun getExchangeRatesAsOfDate(
-        baseCurrency: String,
-        currencies: Set<String>,
-        at: LocalDate
-    ): ExchangeRates = getExchangeRates(baseCurrency, currencies, at, at)
 
     override fun getConvertableCurrencies(): Set<ConvertableCurrency> {
         val response = doCall { frankfurterRestClient.getSupportedCurrencies() }
