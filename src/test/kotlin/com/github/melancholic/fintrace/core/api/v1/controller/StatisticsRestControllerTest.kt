@@ -175,6 +175,39 @@ class StatisticsRestControllerTest(
             .andExpect(jsonPath("$.totals.byCurrency[1].total").value(0))
     }
 
+    // ------------------------------------------------------------------ change since a date (3.15)
+
+    @Test
+    fun `since adds each currency's change and its ratio, converted too`() {
+        anchor(MARCH_01, "200.0000")
+        operation(MARCH_20, "-50.0000")
+
+        mvc.perform(get("$currenciesPath?asOf=2026-03-31&since=2026-03-15&targetCurrency=EUR").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.totals.byCurrency[0].change").value(-50.0))
+            .andExpect(jsonPath("$.totals.byCurrency[0].changeRatio").value(-0.25))
+            .andExpect(jsonPath("$.totals.converted.change").value(closeTo(-50.0, EPSILON), Double::class.java))
+            .andExpect(jsonPath("$.totals.converted.changeRatio").value(closeTo(-0.25, EPSILON), Double::class.java))
+    }
+
+    @Test
+    fun `without since there is no change in the response`() {
+        anchor(MARCH_01, "200.0000")
+
+        mvc.perform(get("$currenciesPath?asOf=2026-03-31&targetCurrency=EUR").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.totals.byCurrency[0].change").doesNotExist())
+            .andExpect(jsonPath("$.totals.byCurrency[0].changeRatio").doesNotExist())
+            .andExpect(jsonPath("$.totals.converted.change").doesNotExist())
+            .andExpect(jsonPath("$.totals.converted.changeRatio").doesNotExist())
+    }
+
+    @Test
+    fun `since after asOf is 400`() {
+        mvc.perform(get("$currenciesPath?asOf=2026-03-15&since=2026-03-31").with(user(USER)))
+            .andExpect(status().isBadRequest)
+    }
+
     // ------------------------------------------------------------------ converted (3.10, 3.11)
 
     @Test

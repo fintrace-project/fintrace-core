@@ -2334,6 +2334,14 @@
             "format" : "date"
           }
         }, {
+          "name" : "since",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
           "name" : "includeArchived",
           "in" : "query",
           "required" : false,
@@ -2361,7 +2369,7 @@
             }
           },
           "400" : {
-            "description" : "Malformed `asOf` or `includeArchived`, or an unknown `targetCurrency`",
+            "description" : "Malformed `asOf`, `since` or `includeArchived`, `since` after `asOf`, or an unknown `targetCurrency`",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3865,6 +3873,12 @@
             "items" : {
               "$ref" : "#/components/schemas/ConvertedCurrencyResponse"
             }
+          },
+          "change" : {
+            "type" : [ "number", "null" ]
+          },
+          "changeRatio" : {
+            "type" : [ "number", "null" ]
           }
         },
         "required" : [ "byCurrency", "coveredCurrencies", "currency", "ratesAsOf", "total" ]
@@ -3895,6 +3909,12 @@
           },
           "total" : {
             "type" : "number"
+          },
+          "change" : {
+            "type" : [ "number", "null" ]
+          },
+          "changeRatio" : {
+            "type" : [ "number", "null" ]
           }
         },
         "required" : [ "currency", "total" ]

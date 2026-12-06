@@ -26,7 +26,8 @@ sealed interface StatisticService {
         workspaceId: UUID,
         asOf: LocalDate,
         includeArchived: Boolean,
-        targetCurrency: String
+        targetCurrency: String,
+        since: LocalDate?
     ): CurrencyAmounts
 
     fun getBalancesSeries(
@@ -93,15 +94,14 @@ class StatisticServiceImpl(
         workspaceId: UUID,
         asOf: LocalDate,
         includeArchived: Boolean,
-        targetCurrency: String
+        targetCurrency: String,
+        since: LocalDate?
     ): CurrencyAmounts {
-        val byCurrency = balanceDAO.getBalancesByCurrencies(workspaceId, asOf, includeArchived)
-
-        val converted = byCurrency
-            .map { converterTo(targetCurrency)(it, asOf) }
-            .toConvertedAmount(targetCurrency)
-
-        return CurrencyAmounts(byCurrency, converted)
+        if (since != null && since.isAfter(asOf)) {
+            throw ValidationError("'since' $since is after 'asOf' $asOf", "since")
+        }
+        return balanceDAO.getBalancesByCurrencies(workspaceId, asOf, includeArchived, since)
+            .toCurrencyAmounts(targetCurrency, asOf, since, converterTo(targetCurrency))
     }
 
     override fun getBalancesSeries(

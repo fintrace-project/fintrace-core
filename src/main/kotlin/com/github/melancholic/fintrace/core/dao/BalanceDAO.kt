@@ -1,11 +1,12 @@
 package com.github.melancholic.fintrace.core.dao
 
 import com.github.melancholic.fintrace.core.domain.statistic.AccountBalance
-import com.github.melancholic.fintrace.core.domain.statistic.CurrencyAmount
+import com.github.melancholic.fintrace.core.domain.statistic.CurrencyBalance
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import java.math.BigDecimal
+import java.sql.Types
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.*
@@ -13,20 +14,32 @@ import java.util.*
 interface BalanceDAO {
     fun getBalanceOf(workspaceId: UUID, accountId: UUID, asOf: LocalDate): BigDecimal
     fun getBalanceOf(workspaceId: UUID, accountId: UUID, asOf: LocalDateTime): BigDecimal
-    fun getBalancesByAccounts(workspaceId: UUID, asOf: LocalDate, includeArchived: Boolean): List<AccountBalance>
-    fun getBalancesByAccounts(workspaceId: UUID, asOf: LocalDateTime, includeArchived: Boolean): List<AccountBalance>
+
+    fun getBalancesByAccounts(
+        workspaceId: UUID,
+        asOf: LocalDate,
+        includeArchived: Boolean
+    ): List<AccountBalance>
+
+    fun getBalancesByAccounts(
+        workspaceId: UUID,
+        asOf: LocalDateTime,
+        includeArchived: Boolean
+    ): List<AccountBalance>
 
     fun getBalancesByCurrencies(
         workspaceId: UUID,
         asOf: LocalDate,
-        includeArchived: Boolean
-    ): List<CurrencyAmount>
+        includeArchived: Boolean,
+        since: LocalDate? = null
+    ): List<CurrencyBalance>
 
     fun getBalancesByCurrencies(
         workspaceId: UUID,
         asOf: LocalDateTime,
-        includeArchived: Boolean
-    ): List<CurrencyAmount>
+        includeArchived: Boolean,
+        since: LocalDateTime? = null
+    ): List<CurrencyBalance>
 
     fun getUnexplainedDifference(workspaceId: UUID, anchorId: UUID): BigDecimal?
     fun getUnexplainedDifference(workspaceId: UUID, anchorIds: Set<UUID>): Map<UUID, BigDecimal?>
@@ -96,19 +109,23 @@ class BalanceDAOImpl(
     override fun getBalancesByCurrencies(
         workspaceId: UUID,
         asOf: LocalDate,
-        includeArchived: Boolean
-    ): List<CurrencyAmount> = getBalancesByCurrencies(workspaceId, asOf.atBeginNextDay(), includeArchived)
+        includeArchived: Boolean,
+        since: LocalDate?
+    ): List<CurrencyBalance> =
+        getBalancesByCurrencies(workspaceId, asOf.atBeginNextDay(), includeArchived, since?.atStartOfDay())
 
     override fun getBalancesByCurrencies(
         workspaceId: UUID,
         asOf: LocalDateTime,
-        includeArchived: Boolean
-    ): List<CurrencyAmount> = jdbc.sql(CALL_BALANCE_OF_MULTI_CURRENCY_FUNC)
+        includeArchived: Boolean,
+        since: LocalDateTime?
+    ): List<CurrencyBalance> = jdbc.sql(CALL_BALANCE_OF_MULTI_CURRENCY_FUNC)
         .param("workspaceId", workspaceId)
         .param("until", asOf)
         .param("includeArchived", includeArchived)
-        .query(CurrencyAmount::class.java)
-        .list() as List<CurrencyAmount>
+        .param("since", since, Types.TIMESTAMP)
+        .query(CurrencyBalance::class.java)
+        .list() as List<CurrencyBalance>
 
     companion object {
         const val CALL_BALANCE_OF_FUNC = """
@@ -124,7 +141,10 @@ class BalanceDAOImpl(
         """
 
         const val CALL_BALANCE_OF_MULTI_CURRENCY_FUNC = """
-            SELECT a.currency, SUM(fn_balance_of(a.workspace_id, a.id, :until)) AS total
+            SELECT a.currency,
+                   SUM(fn_balance_of(a.workspace_id, a.id, :until)) AS total,
+                   SUM(CASE WHEN CAST(:since AS timestamp) IS NOT NULL
+                       THEN fn_balance_of(a.workspace_id, a.id, :since) END) AS start_total
             FROM t_accounts a
             WHERE a.workspace_id = :workspaceId
               AND (:includeArchived OR NOT a.archived)

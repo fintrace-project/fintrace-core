@@ -6,7 +6,7 @@ import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.BalanceAnchorProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.OperationProjectionDAO
-import com.github.melancholic.fintrace.core.domain.statistic.CurrencyAmount
+import com.github.melancholic.fintrace.core.domain.statistic.CurrencyBalance
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import com.github.melancholic.fintrace.core.domain.projection.BalanceAnchorProjection
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
@@ -276,7 +276,7 @@ class BalanceDAOIntegrationTest(
 
         val totals = balanceDAO.getBalancesByCurrencies(workspaceId, LocalDate.of(2026, 3, 31), true)
 
-        assertEquals(listOf(CurrencyAmount("EUR", BigDecimal("-200.0000"))), totals)
+        assertEquals(listOf(CurrencyBalance("EUR", BigDecimal("-200.0000"), null)), totals)
     }
 
     @Test
@@ -359,7 +359,7 @@ class BalanceDAOIntegrationTest(
         anchor(MARCH_05, "999.0000", account = theirs, workspace = other)
 
         assertEquals(
-            listOf(CurrencyAmount("EUR", BigDecimal("0.0000"))),
+            listOf(CurrencyBalance("EUR", BigDecimal("0.0000"), null)),
             balanceDAO.getBalancesByCurrencies(workspaceId, LocalDate.of(2026, 3, 31), true),
         )
     }
@@ -369,6 +369,68 @@ class BalanceDAOIntegrationTest(
         val empty = TestWorkspaces.create(workspaceDAO, usersDAO, name = "empty-workspace")
 
         assertEquals(emptyList(), balanceDAO.getBalancesByCurrencies(empty, LocalDate.of(2026, 3, 31), true))
+    }
+
+    // ------------------------------------------------------------------ totals per currency, since a date
+
+    @Test
+    fun `has no start total without since`() {
+        operation(MARCH_01, "-300.0000")
+
+        assertNull(balanceDAO.getBalancesByCurrencies(workspaceId, LocalDate.of(2026, 3, 31), true).single().startTotal)
+    }
+
+    @Test
+    fun `the start total is the balance as the since day begins`() {
+        operation(MARCH_01, "-300.0000")
+        operation(LocalDateTime.parse("2026-03-15T00:00:00"), "-20.0000")
+        operation(MARCH_20, "-50.0000")
+
+        val row = balanceDAO.getBalancesByCurrencies(
+            workspaceId, LocalDate.of(2026, 3, 31), true, since = LocalDate.of(2026, 3, 15)
+        ).single()
+
+        assertEquals(BigDecimal("-370.0000"), row.total)
+        assertEquals(BigDecimal("-300.0000"), row.startTotal)
+    }
+
+    @Test
+    fun `an anchor after since moves the total, not the start total`() {
+        operation(MARCH_01, "-300.0000")
+        anchor(MARCH_20, "1000.0000")
+
+        val row = balanceDAO.getBalancesByCurrencies(
+            workspaceId, LocalDate.of(2026, 3, 31), true, since = LocalDate.of(2026, 3, 15)
+        ).single()
+
+        assertEquals(BigDecimal("1000.0000"), row.total)
+        assertEquals(BigDecimal("-300.0000"), row.startTotal)
+    }
+
+    @Test
+    fun `a currency first held after since starts from zero`() {
+        val pounds = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "pounds", currency = "GBP")
+        anchor(MARCH_20, "80.0000", account = pounds)
+
+        val row = balanceDAO.getBalancesByCurrencies(
+            workspaceId, LocalDate.of(2026, 3, 31), true, since = LocalDate.of(2026, 3, 15)
+        ).single { it.currency == "GBP" }
+
+        assertEquals(BigDecimal("80.0000"), row.total)
+        assertEquals(BigDecimal("0.0000"), row.startTotal)
+    }
+
+    @Test
+    fun `a currency emptied since still has its start total`() {
+        anchor(MARCH_05, "500.0000")
+        anchor(MARCH_20, "0.0000")
+
+        val row = balanceDAO.getBalancesByCurrencies(
+            workspaceId, LocalDate.of(2026, 3, 31), true, since = LocalDate.of(2026, 3, 15)
+        ).single()
+
+        assertEquals(BigDecimal("0.0000"), row.total)
+        assertEquals(BigDecimal("500.0000"), row.startTotal)
     }
 
     @Test

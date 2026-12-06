@@ -1,5 +1,6 @@
 package com.github.melancholic.fintrace.core.api.v1.dto
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.statistic.Granularity
 import java.math.BigDecimal
@@ -13,7 +14,11 @@ data class CurrencyAmountsResponse(
 
 data class CurrencyAmountResponse(
     val currency: String,
-    val total: BigDecimal
+    val total: BigDecimal,
+    @field:JsonInclude(JsonInclude.Include.NON_NULL)
+    val change: BigDecimal? = null,
+    @field:JsonInclude(JsonInclude.Include.NON_NULL)
+    val changeRatio: BigDecimal? = null
 )
 
 data class ConvertedAmountResponse(
@@ -21,7 +26,11 @@ data class ConvertedAmountResponse(
     val total: BigDecimal,
     val coveredCurrencies: List<String>,
     val ratesAsOf: LocalDate,
-    val byCurrency: List<ConvertedCurrencyResponse>
+    val byCurrency: List<ConvertedCurrencyResponse>,
+    @field:JsonInclude(JsonInclude.Include.NON_NULL)
+    val change: BigDecimal? = null,
+    @field:JsonInclude(JsonInclude.Include.NON_NULL)
+    val changeRatio: BigDecimal? = null
 )
 
 data class ConvertedCurrencyResponse(

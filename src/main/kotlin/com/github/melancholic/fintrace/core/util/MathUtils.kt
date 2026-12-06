@@ -28,6 +28,9 @@ object MathUtils {
         return floored.mapIndexed { i, share -> if (i in bumped) share + unit else share }
     }
 
+    fun changeRatioOf(change: BigDecimal, base: BigDecimal): BigDecimal? =
+        base.takeIf { it.signum() != 0 }?.let { change.divideWithDefaultPrecision(it.abs()) }
+
     fun roundToMinorUnits(amount: BigDecimal, currency: String): BigDecimal =
         amount.setScale(minorUnits(currency), RoundingMode.HALF_EVEN)
 

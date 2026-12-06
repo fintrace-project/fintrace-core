@@ -25,7 +25,8 @@ sealed interface StatisticFacade : RestFacade {
         workspaceId: UUID,
         asOf: LocalDate,
         includeArchived: Boolean,
-        targetCurrency: String?
+        targetCurrency: String?,
+        since: LocalDate?
     ): CurrencyAmounts
 
     fun getBalancesSeries(
@@ -94,11 +95,12 @@ class StatisticFacadeImpl(
         workspaceId: UUID,
         asOf: LocalDate,
         includeArchived: Boolean,
-        targetCurrency: String?
+        targetCurrency: String?,
+        since: LocalDate?
     ): CurrencyAmounts {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
         val target = resolveTarget(targetCurrency, workspace)
-        return statisticService.getBalancesByCurrencies(workspace.id, asOf, includeArchived, target)
+        return statisticService.getBalancesByCurrencies(workspace.id, asOf, includeArchived, target, since)
     }
 
     override fun getBalancesSeries(

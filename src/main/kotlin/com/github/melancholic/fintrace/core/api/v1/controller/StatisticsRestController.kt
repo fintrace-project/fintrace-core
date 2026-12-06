@@ -64,18 +64,19 @@ class StatisticsRestController(
             responseCode = "200",
             description = "One total per currency the accounts hold, ordered by code, as of the end of `asOf`"
         ),
-        ApiResponse(responseCode = "400", description = "Malformed `asOf` or `includeArchived`, or an unknown `targetCurrency`"),
+        ApiResponse(responseCode = "400", description = "Malformed `asOf`, `since` or `includeArchived`, `since` after `asOf`, or an unknown `targetCurrency`"),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
     @GetMapping("/balances/currencies")
     fun getBalancesByCurrencies(
         @PathVariable("workspaceId") workspaceId: UUID,
         @RequestParam("asOf", required = false) asOfRequested: LocalDate?,
+        @RequestParam("since", required = false) since: LocalDate?,
         @RequestParam(value = "includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
         @RequestParam("targetCurrency", required = false) targetCurrency: String?
     ): ResponseEntity<BalancesByCurrenciesResponse> {
         val asOf = asOfRequested ?: timestampProvider.today()
-        val result = statisticFacade.getBalancesByCurrencies(workspaceId, asOf, includeArchived, targetCurrency)
+        val result = statisticFacade.getBalancesByCurrencies(workspaceId, asOf, includeArchived, targetCurrency, since)
         return ResponseEntity
             .ok(
                 BalancesByCurrenciesResponse(
