@@ -2266,6 +2266,14 @@
             "default" : true
           }
         }, {
+          "name" : "includeTransfers",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
           "name" : "targetCurrency",
           "in" : "query",
           "required" : false,

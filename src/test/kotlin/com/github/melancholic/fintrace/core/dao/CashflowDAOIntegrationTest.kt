@@ -58,21 +58,28 @@ class CashflowDAOIntegrationTest(
 
     @Test
     fun `a workspace with nothing recorded has no first operation`() {
-        assertNull(statisticDAO.firstOperationDate(workspaceId, emptySet(), true))
+        assertNull(statisticDAO.firstOperationDate(workspaceId, emptySet(), true, false))
     }
 
     @Test
     fun `an anchor alone is no first operation, having no cashflow`() {
         anchor(wallet, "2021-01-01T09:00:00", "100.0000")
 
-        assertNull(statisticDAO.firstOperationDate(workspaceId, emptySet(), true))
+        assertNull(statisticDAO.firstOperationDate(workspaceId, emptySet(), true, false))
     }
 
     @Test
     fun `a transfer alone is no first operation, being neither income nor expense`() {
         transfer(wallet, "2022-01-01T09:00:00", "-40.0000")
 
-        assertNull(statisticDAO.firstOperationDate(workspaceId, emptySet(), true))
+        assertNull(statisticDAO.firstOperationDate(workspaceId, emptySet(), true, false))
+    }
+
+    @Test
+    fun `with includeTransfers a transfer alone is the first operation`() {
+        transfer(wallet, "2022-01-01T09:00:00", "-40.0000")
+
+        assertEquals(LocalDate.parse("2022-01-01"), statisticDAO.firstOperationDate(workspaceId, setOf(wallet), true, true))
     }
 
     @Test
@@ -81,7 +88,12 @@ class CashflowDAOIntegrationTest(
         transfer(wallet, "2022-01-01T09:00:00", "-40.0000")
         operation(wallet, "2023-05-01T09:00:00", "-5.0000")
 
-        assertEquals(LocalDate.parse("2023-05-01"), statisticDAO.firstOperationDate(workspaceId, emptySet(), true))
+        assertEquals(LocalDate.parse("2023-05-01"), statisticDAO.firstOperationDate(
+            workspaceId,
+            emptySet(),
+            true,
+            false
+        ))
     }
 
     @Test
@@ -90,7 +102,12 @@ class CashflowDAOIntegrationTest(
         operation(wallet, "2023-05-01T09:00:00", "-5.0000")
         operation(card, "2024-02-01T09:00:00", "-5.0000")
 
-        assertEquals(LocalDate.parse("2024-02-01"), statisticDAO.firstOperationDate(workspaceId, setOf(card), true))
+        assertEquals(LocalDate.parse("2024-02-01"), statisticDAO.firstOperationDate(
+            workspaceId,
+            setOf(card),
+            true,
+            false
+        ))
     }
 
     @Test
@@ -100,8 +117,18 @@ class CashflowDAOIntegrationTest(
         operation(wallet, "2025-06-01T09:00:00", "-5.0000")
         archive(closed)
 
-        assertEquals(LocalDate.parse("2021-03-01"), statisticDAO.firstOperationDate(workspaceId, emptySet(), true))
-        assertEquals(LocalDate.parse("2025-06-01"), statisticDAO.firstOperationDate(workspaceId, emptySet(), false))
+        assertEquals(LocalDate.parse("2021-03-01"), statisticDAO.firstOperationDate(
+            workspaceId,
+            emptySet(),
+            true,
+            false
+        ))
+        assertEquals(LocalDate.parse("2025-06-01"), statisticDAO.firstOperationDate(
+            workspaceId,
+            emptySet(),
+            false,
+            false
+        ))
     }
 
     @Test
@@ -112,7 +139,12 @@ class CashflowDAOIntegrationTest(
         operation(theirs, "2020-01-01T09:00:00", "-5.0000", workspace = other, category = theirCategory)
         operation(wallet, "2026-01-10T09:00:00", "-5.0000")
 
-        assertEquals(LocalDate.parse("2026-01-10"), statisticDAO.firstOperationDate(workspaceId, emptySet(), true))
+        assertEquals(LocalDate.parse("2026-01-10"), statisticDAO.firstOperationDate(
+            workspaceId,
+            emptySet(),
+            true,
+            false
+        ))
     }
 
     // ------------------------------------------------------------------ the series
@@ -136,6 +168,18 @@ class CashflowDAOIntegrationTest(
         assertEquals(
             listOf(row("2026-01-01", "EUR", "0.0000", "10.0000", "-10.0000", 1)),
             cashflow(Granularity.MONTH, "2026-01-01", "2026-01-31"),
+        )
+    }
+
+    @Test
+    fun `with includeTransfers an incoming leg is income and an outgoing one expense, both counted`() {
+        transfer(wallet, "2026-01-10T09:00:00", "40.0000")
+        transfer(wallet, "2026-01-12T09:00:00", "-15.0000")
+        operation(wallet, "2026-01-20T09:00:00", "-10.0000")
+
+        assertEquals(
+            listOf(row("2026-01-01", "EUR", "40.0000", "25.0000", "15.0000", 3)),
+            cashflow(Granularity.MONTH, "2026-01-01", "2026-01-31", setOf(wallet), includeTransfers = true),
         )
     }
 
@@ -295,8 +339,9 @@ class CashflowDAOIntegrationTest(
         to: String,
         accountIds: Set<UUID> = emptySet(),
         includeArchived: Boolean = true,
+        includeTransfers: Boolean = false,
     ): List<CashflowRow> =
-        days(granularity, from, to, accountIds, includeArchived)
+        days(granularity, from, to, accountIds, includeArchived, includeTransfers)
             .groupBy { it.start to it.currency }
             .map { (key, days) ->
                 CashflowRow(
@@ -316,10 +361,12 @@ class CashflowDAOIntegrationTest(
         to: String,
         accountIds: Set<UUID> = emptySet(),
         includeArchived: Boolean = true,
+        includeTransfers: Boolean = false,
     ): List<CashflowRow> {
         val buckets = StatisticBuckets.splitByBuckets(granularity, LocalDate.parse(from), LocalDate.parse(to))
         return statisticDAO.getCashflow(
             workspaceId, buckets, LocalDate.parse(to).plusDays(1).atStartOfDay(), accountIds, includeArchived,
+            includeTransfers,
         )
     }
 

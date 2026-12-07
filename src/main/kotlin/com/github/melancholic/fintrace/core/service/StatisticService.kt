@@ -47,6 +47,7 @@ sealed interface StatisticService {
         endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
+        includeTransfers: Boolean,
         targetCurrency: String
     ): Cashflow
 
@@ -159,11 +160,15 @@ class StatisticServiceImpl(
         endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
+        includeTransfers: Boolean,
         targetCurrency: String
     ): Cashflow {
+        if (includeTransfers && accountIds.size != 1) {
+            throw ValidationError("'includeTransfers' needs exactly one account in 'accountIds'", "includeTransfers")
+        }
         val to = endDate ?: timestampProvider.today()
         val from = startDate
-            ?: statisticDAO.firstOperationDate(workspaceId, accountIds, includeArchived)
+            ?: statisticDAO.firstOperationDate(workspaceId, accountIds, includeArchived, includeTransfers)
             ?: return emptyCashflow(granularity, to)
         if (from.isAfter(to)) {
             if (startDate != null) {
@@ -180,7 +185,8 @@ class StatisticServiceImpl(
             splits,
             until,
             accountIds,
-            includeArchived
+            includeArchived,
+            includeTransfers
         )
         val convert = converterTo(targetCurrency)
 
@@ -244,7 +250,7 @@ class StatisticServiceImpl(
             return Weekdays.empty(startDate, requestedTo)
         }
         val from = startDate
-            ?: statisticDAO.firstOperationDate(workspaceId, accountIds, includeArchived)?.takeIf { !it.isAfter(to) }
+            ?: statisticDAO.firstOperationDate(workspaceId, accountIds, includeArchived, false)?.takeIf { !it.isAfter(to) }
             ?: to
 
         if (day != null && (day !in from..to)) {
@@ -256,7 +262,8 @@ class StatisticServiceImpl(
             StatisticBuckets.splitByBuckets(Granularity.YEAR, from, to),
             to.plusDays(1).atStartOfDay(),
             accountIds,
-            includeArchived
+            includeArchived,
+            false
         )
         return rows.toWeekdays(from, to, day, targetCurrency, converterTo(targetCurrency))
     }
@@ -273,7 +280,7 @@ class StatisticServiceImpl(
     ): CategoryDays {
         val to = endDate ?: timestampProvider.today()
         val from = startDate
-            ?: statisticDAO.firstOperationDate(workspaceId, accountIds, includeArchived)
+            ?: statisticDAO.firstOperationDate(workspaceId, accountIds, includeArchived, false)
             ?: return CategoryDays(to, to, emptyList())
         if (from.isAfter(to)) {
             if (startDate != null) {

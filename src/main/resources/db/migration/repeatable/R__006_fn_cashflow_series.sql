@@ -1,9 +1,6 @@
--- One row per (bucket, currency, day with operations): the income, expense and net of that day's operations, and how
--- many - days rather than buckets, so each converts at its own rate (M3 D6). A currency quiet in a bucket answers one
--- row, its day NULL and its figures zero; a bucket with no account in the selection still answers one row, its
--- currency NULL.
+-- One row per (bucket, currency, day), so each day converts at its own rate (M3 D6); a quiet bucket answers one zero
+-- row. p_include_transfers counts transfer legs by their sign.
 DROP FUNCTION IF EXISTS fn_cashflow_series(uuid, timestamp, timestamp, text, timestamp, uuid[], boolean);
-
 CREATE
 OR REPLACE FUNCTION fn_cashflow_series(
     p_workspace_id uuid,
@@ -12,7 +9,8 @@ OR REPLACE FUNCTION fn_cashflow_series(
     p_unit text,                    -- 'day' | 'week' | 'month' | 'year': the step, and date_trunc's field
     p_until timestamp,              -- the requested `to` + 1 day
     p_account_ids uuid[],           -- NULL for all accounts
-    p_include_archived boolean
+    p_include_archived boolean,
+    p_include_transfers boolean
 ) RETURNS TABLE (bucket_start date, day date, currency char(3), income numeric(19, 4), expense numeric(19, 4),
                  net numeric(19, 4), operations bigint)
     LANGUAGE sql
@@ -32,14 +30,16 @@ WITH accounts AS (SELECT id, currency
      flows AS (SELECT date_trunc(p_unit, o.occurred_at)                AS starts,
                       date_trunc('day', o.occurred_at)                 AS day,
                       a.currency,
-                      SUM(o.amount) FILTER (WHERE o.kind = 'INCOME')   AS income,
-                      -SUM(o.amount) FILTER (WHERE o.kind = 'EXPENSE') AS expense,
+                      SUM(o.amount) FILTER (WHERE o.kind = 'INCOME'
+                          OR (o.kind = 'TRANSFER' AND o.amount > 0))   AS income,
+                      -SUM(o.amount) FILTER (WHERE o.kind = 'EXPENSE'
+                          OR (o.kind = 'TRANSFER' AND o.amount < 0))   AS expense,
                       SUM(o.amount)                                    AS net,
                       COUNT(*)                                         AS operations
                FROM t_operations o
                         JOIN accounts a ON a.id = o.account_id
                WHERE o.workspace_id = p_workspace_id
-                 AND o.kind <> 'TRANSFER'
+                 AND (p_include_transfers OR o.kind <> 'TRANSFER')
                  AND o.occurred_at >= p_first_start
                  AND o.occurred_at < p_until
                GROUP BY 1, 2, 3)

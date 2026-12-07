@@ -169,6 +169,34 @@ class CashflowRestControllerTest(
     }
 
     @Test
+    fun `includeTransfers counts one account's incoming transfer as its income, and is off by default`() {
+        transfer(wallet, "2026-01-10T09:00:00", "40.0000")
+        val path = "$cashflowPath?granularity=MONTH&from=2026-01-01&to=2026-01-31&accountIds=$wallet"
+
+        mvc.perform(get("$path&includeTransfers=true").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.totals.income.byCurrency[0].total").value(40.0000))
+            .andExpect(jsonPath("$.totals.count[0].count").value(1))
+        mvc.perform(get(path).with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.totals.income.byCurrency[0].total").value(0))
+            .andExpect(jsonPath("$.totals.count[0].count").value(0))
+    }
+
+    @Test
+    fun `includeTransfers without exactly one account is 400 naming includeTransfers`() {
+        val savings = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "savings", currency = "EUR")
+        val path = "$cashflowPath?granularity=MONTH&from=2026-01-01&to=2026-01-31&includeTransfers=true"
+
+        mvc.perform(get(path).with(user(USER)))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("includeTransfers"))
+        mvc.perform(get("$path&accountIds=$wallet&accountIds=$savings").with(user(USER)))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("includeTransfers"))
+    }
+
+    @Test
     fun `refuses an account that is not this workspace's`() {
         mvc.perform(
             get("$cashflowPath?granularity=MONTH&from=2026-01-01&to=2026-01-31&accountIds=${UUID.randomUUID()}")
@@ -221,6 +249,23 @@ class CashflowRestControllerTest(
             categoryId = categoryId,
             transferId = null,
             counterpartId = null,
+            comment = null,
+            externalRef = null,
+            occurredAt = LocalDateTime.parse(occurredAt),
+            recordedAt = LocalDateTime.parse(occurredAt),
+        )
+    )
+
+    private fun transfer(account: UUID, occurredAt: String, amount: String) = operationDAO.create(
+        OperationProjection(
+            id = UUID.randomUUID(),
+            workspaceId = workspaceId,
+            amount = BigDecimal(amount),
+            kind = OperationKind.TRANSFER,
+            accountId = account,
+            categoryId = null,
+            transferId = UUID.randomUUID(),
+            counterpartId = UUID.randomUUID(),
             comment = null,
             externalRef = null,
             occurredAt = LocalDateTime.parse(occurredAt),

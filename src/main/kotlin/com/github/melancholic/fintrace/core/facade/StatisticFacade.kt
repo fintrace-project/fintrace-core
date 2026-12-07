@@ -46,6 +46,7 @@ sealed interface StatisticFacade : RestFacade {
         endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
+        includeTransfers: Boolean,
         targetCurrency: String?
     ): Cashflow
 
@@ -145,6 +146,7 @@ class StatisticFacadeImpl(
         endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
+        includeTransfers: Boolean,
         targetCurrency: String?
     ): Cashflow {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
@@ -152,7 +154,7 @@ class StatisticFacadeImpl(
         if (accountIds.isNotEmpty()) {
             accountValidationService.checkExists(workspace.id, accountIds, true, "accountIds")
         }
-        return statisticService.getCashflow(workspace.id, granularity, startDate, endDate, accountIds, includeArchived, target)
+        return statisticService.getCashflow(workspace.id, granularity, startDate, endDate, accountIds, includeArchived, includeTransfers, target)
     }
 
     override fun getCategoryTotals(

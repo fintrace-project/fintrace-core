@@ -21,7 +21,8 @@ interface StatisticDAO {
     fun firstOperationDate(
         workspaceId: UUID,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        includeTransfers: Boolean
     ): LocalDate?
 
     fun getBalanceSeries(
@@ -37,7 +38,8 @@ interface StatisticDAO {
         buckets: StatisticBuckets,
         until: LocalDateTime,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        includeTransfers: Boolean
     ): List<CashflowRow>
 
     fun getCategoryTotals(
@@ -75,12 +77,14 @@ class StatisticDAOImpl(
     override fun firstOperationDate(
         workspaceId: UUID,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        includeTransfers: Boolean
     ): LocalDate? =
         jdbc.sql(SELECT_FIRST_OPERATION_DATE)
             .param("workspaceId", workspaceId)
             .param("accountIds", accountIds.takeIf { it.isNotEmpty() }?.toTypedArray())
             .param("includeArchived", includeArchived)
+            .param("includeTransfers", includeTransfers)
             .query(LocalDate::class.java)
             .optional()
             .orElse(null)
@@ -116,7 +120,8 @@ class StatisticDAOImpl(
         buckets: StatisticBuckets,
         until: LocalDateTime,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        includeTransfers: Boolean
     ): List<CashflowRow> {
         val builder = jdbc.sql(SELECT_BALANCE_CASHFLOW)
             .param("workspaceId", workspaceId)
@@ -126,6 +131,7 @@ class StatisticDAOImpl(
             .param("until", until)
             .param("accountIds", accountIds.takeIf { it.isNotEmpty() }?.toTypedArray())
             .param("includeArchived", includeArchived)
+            .param("includeTransfers", includeTransfers)
 
         return builder
             .query { rs, _ ->
@@ -200,8 +206,8 @@ class StatisticDAOImpl(
             FROM t_operations o
                 JOIN t_accounts a ON a.workspace_id = o.workspace_id AND a.id = o.account_id
             WHERE o.workspace_id = :workspaceId
-              AND o.kind <> 'TRANSFER'
               AND (:includeArchived OR NOT a.archived)
+              AND (:includeTransfers OR o.kind <> 'TRANSFER')
               AND (CAST(:accountIds AS uuid[]) IS NULL OR a.id = ANY (CAST(:accountIds AS uuid[])))
         """
 
@@ -227,7 +233,8 @@ class StatisticDAOImpl(
                 :unit,
                 :until,
                 CAST(:accountIds AS uuid[]),
-                :includeArchived
+                :includeArchived,
+                :includeTransfers
             )
         """
 

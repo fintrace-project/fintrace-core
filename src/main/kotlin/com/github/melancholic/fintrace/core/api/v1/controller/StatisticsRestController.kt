@@ -134,6 +134,7 @@ class StatisticsRestController(
         @RequestParam("to", required = false) endDate: LocalDate?,
         @RequestParam("accountIds", required = false) accountIds: Set<UUID> = setOf(),
         @RequestParam("includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
+        @RequestParam("includeTransfers", required = false, defaultValue = "false") includeTransfers: Boolean,
         @RequestParam("targetCurrency", required = false) targetCurrency: String?
     ): ResponseEntity<CashflowResponse> {
         val result = statisticFacade.getCashflow(
@@ -143,6 +144,7 @@ class StatisticsRestController(
             endDate,
             accountIds,
             includeArchived,
+            includeTransfers,
             targetCurrency
         )
         return ResponseEntity.ok(cashflowMapper.toResponse(result))
