@@ -17,6 +17,7 @@ interface EventsDAO {
         entityType: EntityType,
         eventType: EventType,
         payload: EventPayload,
+        importJobId: UUID?,
         recordedBy: UUID
     ): Event
 
@@ -37,6 +38,7 @@ class EventsDAOImpl(
         entityType: EntityType,
         eventType: EventType,
         payload: EventPayload,
+        importJobId: UUID?,
         recordedBy: UUID
     ): Event {
 
@@ -46,6 +48,7 @@ class EventsDAOImpl(
             .param("aggregateId", payload.id)
             .param("eventType", eventType.name)
             .param("payload", mapper.writeValueAsString(payload))
+            .param("importJobId", importJobId)
             .param("occurredAt", if (payload is TemporalEventPayload) payload.occurredAt else payload.recordedAt)
             .param("recordedAt", payload.recordedAt)
             .param("recordedBy", recordedBy)
@@ -61,7 +64,8 @@ class EventsDAOImpl(
             payload = payload,
             occurredAt = if (payload is TemporalEventPayload) payload.occurredAt else payload.recordedAt,
             recordedAt = payload.recordedAt,
-            recordedBy = recordedBy
+            recordedBy = recordedBy,
+            importJobId = importJobId
         )
     }
 
@@ -82,9 +86,9 @@ class EventsDAOImpl(
     private companion object {
         const val INSERT = """
             INSERT INTO t_events (workspace_id, aggregate_type, aggregate_id, event_type,
-                                payload, occurred_at, recorded_at, recorded_by)
+                                payload, import_job_id, occurred_at, recorded_at, recorded_by)
             VALUES (:workspaceId, :aggregateType, :aggregateId, :eventType,
-                    CAST(:payload AS jsonb), :occurredAt, :recordedAt, :recordedBy)
+                    CAST(:payload AS jsonb), :importJobId, :occurredAt, :recordedAt, :recordedBy)
             RETURNING id
         """
 
@@ -97,7 +101,7 @@ class EventsDAOImpl(
 
         const val SELECT_BY_WORKSPACE = """
             SELECT id, workspace_id, aggregate_type, aggregate_id, 
-                   event_type, payload, occurred_at, recorded_at, recorded_by
+                   event_type, payload, import_job_id, occurred_at, recorded_at, recorded_by
             FROM t_events
             WHERE workspace_id=:workspaceId
             ORDER BY id ASC

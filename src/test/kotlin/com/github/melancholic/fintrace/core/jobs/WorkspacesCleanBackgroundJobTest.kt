@@ -5,13 +5,18 @@ import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
+import com.github.melancholic.fintrace.core.api.v1.dto.ImportAccountRequest
+import com.github.melancholic.fintrace.core.api.v1.dto.ImportEnvelopRequest
+import com.github.melancholic.fintrace.core.api.v1.dto.ImportPayloadRequest
 import com.github.melancholic.fintrace.core.dao.UsersDAO
 import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.BalanceAnchorProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.OperationProjectionDAO
+import com.github.melancholic.fintrace.core.domain.entity.ImportJobStatus
 import com.github.melancholic.fintrace.core.domain.projection.BalanceAnchorProjection
+import com.github.melancholic.fintrace.core.facade.ImportFacade
 import com.github.melancholic.fintrace.core.service.WorkspaceRetentionService
 import com.github.melancholic.fintrace.core.service.WorkspaceService
 import com.github.melancholic.fintrace.core.util.TimestampProvider
@@ -22,6 +27,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
@@ -53,6 +59,7 @@ class WorkspacesCleanBackgroundJobTest(
     @Autowired private val timestampProvider: TimestampProvider,
     @Autowired private val transactionManager: PlatformTransactionManager,
     @Autowired private val retentionService: WorkspaceRetentionService,
+    @Autowired private val importFacade: ImportFacade,
 ) {
 
     private val appender = ListAppender<ILoggingEvent>()
@@ -80,6 +87,21 @@ class WorkspacesCleanBackgroundJobTest(
 
         assertEquals(TABLES.associateWith { 0 }, TABLES.associateWith { rowsIn(it, expired) })
         assertEquals(0, workspaceRows(expired))
+    }
+
+    @Test
+    @WithMockUser(username = TestWorkspaces.TEST_SUBJECT)
+    fun `purges a workspace that was imported into`() {
+        // One DELETE cascades into t_events and t_import_jobs, with fk_t_events_import_job_id between them
+        val imported = importedWorkspace()
+        markDeleted(imported, at = expiredAt())
+        assertTrue(rowsIn("t_import_jobs", imported) > 0, "sanity: the import left its job row")
+
+        job.execute()
+
+        assertEquals(0, workspaceRows(imported))
+        assertEquals(0, rowsIn("t_events", imported))
+        assertEquals(0, rowsIn("t_import_jobs", imported))
     }
 
     @Test
@@ -171,6 +193,32 @@ class WorkspacesCleanBackgroundJobTest(
         return id
     }
 
+    private fun importedWorkspace(): UUID {
+        val id = TestWorkspaces.createWithCategories(transactions, workspaceService, usersDAO, name = "imported")
+        val job = importFacade.importWorkspaceData(
+            id,
+            ImportEnvelopRequest(
+                importerName = "mok",
+                importerVersion = "1.2.3",
+                payload = ImportPayloadRequest(
+                    accounts = listOf(
+                        ImportAccountRequest(
+                            id = IMPORTED_ACCOUNT,
+                            externalRef = null,
+                            name = "imported",
+                            currency = "EUR",
+                            icon = null,
+                            initialBalance = BigDecimal("10.0000"),
+                            initialBalanceAt = LocalDateTime.now().minusDays(1),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        assertEquals(ImportJobStatus.SUCCEEDED, job.status, "sanity: the import succeeded")
+        return id
+    }
+
     private fun markDeleted(workspaceId: UUID, at: LocalDateTime) =
         jdbc.sql("UPDATE t_workspaces SET status = 'DELETED', deleted_at = :at WHERE id = :id")
             .param("at", at)
@@ -189,5 +237,6 @@ class WorkspacesCleanBackgroundJobTest(
 
     companion object {
         private val TABLES = listOf("t_events", "t_accounts", "t_categories", "t_operations", "t_balance_anchors")
+        private val IMPORTED_ACCOUNT: UUID = UUID.fromString("01930000-0000-7000-8000-0000000c1ea1")
     }
 }

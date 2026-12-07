@@ -65,7 +65,7 @@ class ImportExecutionServiceImpl(
                     initialBalanceAt = it.initialBalanceAt,
                 )
             }
-            .map { dispatch(it, EntityType.ACCOUNT, it.id, userId, request) }
+            .map { dispatch(it, EntityType.ACCOUNT, it.id, userId, jobId, request) }
             .count()
         logger.info { "[importId=$jobId] Imported $imported accounts into workspace" }
         return imported
@@ -73,8 +73,14 @@ class ImportExecutionServiceImpl(
 
     private fun importCategories(workspaceId: UUID, jobId: UUID, userId: UUID, request: ImportEnvelopRequest): Int {
         val roots = mapOf(
-            CategoryKind.INCOME to categoryProjectionDAO.getBySystemCode(workspaceId, CategorySystemCode.INCOME_ROOT).id,
-            CategoryKind.EXPENSE to categoryProjectionDAO.getBySystemCode(workspaceId, CategorySystemCode.EXPENSE_ROOT).id
+            CategoryKind.INCOME to categoryProjectionDAO.getBySystemCode(
+                workspaceId,
+                CategorySystemCode.INCOME_ROOT
+            ).id,
+            CategoryKind.EXPENSE to categoryProjectionDAO.getBySystemCode(
+                workspaceId,
+                CategorySystemCode.EXPENSE_ROOT
+            ).id
         )
 
         val imported = CategoriesTreeTraverser.parentsFirstOrdering(
@@ -82,20 +88,20 @@ class ImportExecutionServiceImpl(
             ImportCategoryRequest::id,
             ImportCategoryRequest::parentId
         ).asSequence()
-        .map {
-            CreateCategoryCommand.custom(
-                id = it.id,
-                externalRef = it.externalRef,
-                workspaceId = workspaceId,
-                parentId = it.parentId ?: roots[it.kind]
-                ?: throw ApplicationException("Couldn't perform category import: parent category couldn't be resolved"),
-                name = it.name,
-                kind = it.kind,
-                icon = it.icon
-            )
-        }
-        .map { dispatch(it, EntityType.CATEGORY, it.id, userId, request) }
-        .count()
+            .map {
+                CreateCategoryCommand.custom(
+                    id = it.id,
+                    externalRef = it.externalRef,
+                    workspaceId = workspaceId,
+                    parentId = it.parentId ?: roots[it.kind]
+                    ?: throw ApplicationException("Couldn't perform category import: parent category couldn't be resolved"),
+                    name = it.name,
+                    kind = it.kind,
+                    icon = it.icon
+                )
+            }
+            .map { dispatch(it, EntityType.CATEGORY, it.id, userId, jobId, request) }
+            .count()
 
         logger.info { "[importId=$jobId] Imported $imported categories into workspace" }
         return imported
@@ -116,7 +122,7 @@ class ImportExecutionServiceImpl(
                     comment = it.comment
                 )
             }
-            .map { dispatch(it, EntityType.OPERATION, it.id, userId, request) }
+            .map { dispatch(it, EntityType.OPERATION, it.id, userId, jobId, request) }
             .count()
         logger.info { "[importId=$jobId] Imported $imported operations into workspace" }
         return imported
@@ -137,7 +143,16 @@ class ImportExecutionServiceImpl(
                     comment = it.comment,
                 )
             }
-            .map { dispatch(it, EntityType.TRANSFER, it.id, userId, request) }
+            .map {
+                dispatch(
+                    it,
+                    EntityType.TRANSFER,
+                    it.id,
+                    userId,
+                    jobId,
+                    request
+                )
+            }
             .count()
         logger.info { "[importId=$jobId] Imported $imported transfers into workspace" }
         return imported
@@ -155,7 +170,7 @@ class ImportExecutionServiceImpl(
                     occurredAt = it.occurredAt
                 )
             }
-            .map { dispatch(it, EntityType.BALANCE_ANCHOR, it.id, userId, request) }
+            .map { dispatch(it, EntityType.BALANCE_ANCHOR, it.id, userId, jobId, request) }
             .count()
         logger.info { "[importId=$jobId] Imported $imported balance anchors into workspace" }
         return imported
@@ -171,7 +186,7 @@ class ImportExecutionServiceImpl(
                     archived = true,
                 )
             }
-            .map { dispatch(it, EntityType.ACCOUNT, it.accountId, userId, request) }
+            .map { dispatch(it, EntityType.ACCOUNT, it.accountId, userId, jobId, request) }
             .count()
         logger.info { "[importId=$jobId] Archived $archived accounts" }
     }
@@ -181,9 +196,13 @@ class ImportExecutionServiceImpl(
         entityType: EntityType,
         entityId: UUID?,
         userId: UUID,
+        importJobId: UUID,
         request: ImportEnvelopRequest
     ): R = try {
-        commandDispatcher.dispatch(command, CommandContext(initiator = userId, importer = request.importer()))
+        commandDispatcher.dispatch(
+            command,
+            CommandContext(initiator = userId, importer = request.importer(), importJobId = importJobId)
+        )
     } catch (e: Exception) {
         throw ImportCommandFailedException(entityType, entityId, e)
     }

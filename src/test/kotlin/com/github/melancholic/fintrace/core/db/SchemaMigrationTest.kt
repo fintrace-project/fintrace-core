@@ -184,6 +184,39 @@ class SchemaMigrationTest(@Autowired private val jdbc: JdbcClient) {
 		)
 	}
 
+	@Test
+	fun `touched_at is a nullable timestamp on workspaces, accounts and categories`() {
+		// §4.13: null means nothing has written to it since an import, which sorts it last.
+		listOf("t_workspaces", "t_accounts", "t_categories").forEach { table ->
+			assertEquals("timestamp without time zone", dataType(table, "touched_at"), "$table.touched_at")
+			assertEquals("YES", isNullable(table, "touched_at"), "$table.touched_at")
+		}
+	}
+
+	@Test
+	fun `an event's import job is optional and must exist`() {
+		assertEquals("uuid", dataType("t_events", "import_job_id"))
+		assertEquals("YES", isNullable("t_events", "import_job_id"))
+
+		val referenced = jdbc.sql(
+			"""
+			SELECT confrelid::regclass::text FROM pg_constraint
+			WHERE conname = 'fk_t_events_import_job_id' AND conrelid = 't_events'::regclass AND contype = 'f'
+			"""
+		).query(String::class.java).optional()
+
+		assertTrue(referenced.isPresent, "fk_t_events_import_job_id is missing")
+		assertEquals("t_import_jobs", referenced.get())
+	}
+
+	private fun isNullable(table: String, column: String): String =
+		jdbc.sql(
+			"""
+			SELECT is_nullable FROM information_schema.columns
+			WHERE table_name = :table AND column_name = :column
+			"""
+		).param("table", table).param("column", column).query(String::class.java).single()
+
 	private fun dataType(table: String, column: String): String =
 		requireNotNull(
 			jdbc.sql(

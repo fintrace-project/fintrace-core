@@ -19,7 +19,8 @@ abstract class AbstractCommandHandler<C : Command<R>, R, P : EventPayload>(
         payload = payload,
         eventType = payload.eventType(),
         entityType = entityType,
-        recordedBy = context.initiator
+        recordedBy = context.initiator,
+        importJobId = context.importJobId
     )
 
     protected fun currentPayload(workspaceId: UUID, aggregateId: UUID): EventPayload =

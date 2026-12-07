@@ -196,6 +196,7 @@ class ReviseOperationCommandHandlerTest {
             externalRef = externalRef,
             comment = null,
         ),
-        RECORDER,
+        importJobId = null,
+        recordedBy = RECORDER,
 	)
 }

@@ -34,6 +34,7 @@ internal class RecordingEventsDAO : EventsDAO {
 		entityType: EntityType,
 		eventType: EventType,
 		payload: EventPayload,
+		importJobId: UUID?,
         recordedBy: UUID,
 	): Event = Event(
 		id = registered.size + 1L,
@@ -46,6 +47,7 @@ internal class RecordingEventsDAO : EventsDAO {
 		occurredAt = (payload as? TemporalEventPayload)?.occurredAt ?: payload.recordedAt,
 		recordedAt = payload.recordedAt,
         recordedBy = recordedBy,
+		importJobId = importJobId,
 	).also { registered += it }
 
 	override fun loadAll(workspaceId: UUID): List<Event> = registered

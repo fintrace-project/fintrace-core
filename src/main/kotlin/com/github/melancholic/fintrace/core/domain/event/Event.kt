@@ -14,7 +14,8 @@ data class Event(
     val payload: EventPayload,
     val occurredAt: LocalDateTime,
     val recordedAt: LocalDateTime,
-    val recordedBy: UUID
+    val recordedBy: UUID,
+    val importJobId: UUID?
 )
 
 enum class EntityType {

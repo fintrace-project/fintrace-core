@@ -27,6 +27,7 @@ class EventRowMapper(
         payload = mapper.readValue(rs.getString("payload"), EventPayload::class.java),
         occurredAt = rs.getObject("occurred_at", LocalDateTime::class.java),
         recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
-        recordedBy = rs.getObject("recorded_by", UUID::class.java)
+        recordedBy = rs.getObject("recorded_by", UUID::class.java),
+        importJobId = rs.getObject("import_job_id", UUID::class.java),
     )
 }

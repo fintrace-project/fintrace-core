@@ -111,6 +111,38 @@ class ImportFacadeIntegrationTest(
         assertEquals("mok-account:1", row, "the payload's id is the row's id, and the ref survives")
     }
 
+    // ---------------------------------------------------------------- the import marker
+
+    @Test
+    fun `every imported event names its import job, nested anchors included`() {
+        // §4.13: a rebuild has no CommandContext, so only the marker tells it an event came from an import
+        val job = importFacade.importWorkspaceData(workspaceId, fullPayload())
+        val seeded = seededCategoryIds()
+
+        val imported = eventMarkers().filter { it.aggregateId !in seeded }
+
+        assertEquals(2, imported.count { it.aggregateType == "BALANCE_ANCHOR" }, "the opening anchor and the closing one")
+        assertEquals(setOf<UUID?>(job.id), imported.map { it.importJobId }.toSet())
+    }
+
+    @Test
+    fun `a command's events name no import job`() {
+        commandFacade.processCommand(
+            CreateAccountCommand(
+                workspaceId = workspaceId,
+                name = "manual",
+                currency = "EUR",
+                icon = null,
+                initialBalance = BigDecimal("10.0000"),
+            )
+        )
+
+        val markers = eventMarkers()
+
+        assertEquals(2, markers.count { it.aggregateType in setOf("ACCOUNT", "BALANCE_ANCHOR") })
+        assertEquals(setOf<UUID?>(null), markers.map { it.importJobId }.toSet(), "the seed's events and the command's alike")
+    }
+
     // ---------------------------------------------------------------- the balance trap
 
     @Test
@@ -759,6 +791,28 @@ class ImportFacadeIntegrationTest(
             .param("code", code)
             .query(UUID::class.java)
             .single()
+
+    private data class EventMarker(val aggregateType: String, val aggregateId: UUID, val importJobId: UUID?)
+
+    private fun eventMarkers(): List<EventMarker> = jdbc.sql(
+        "SELECT aggregate_type, aggregate_id, import_job_id FROM t_events WHERE workspace_id = :ws"
+    ).param("ws", workspaceId)
+        .query { rs, _ ->
+            EventMarker(
+                aggregateType = rs.getString("aggregate_type"),
+                aggregateId = rs.getObject("aggregate_id", UUID::class.java),
+                importJobId = rs.getObject("import_job_id", UUID::class.java),
+            )
+        }
+        .list()
+
+    private fun seededCategoryIds(): Set<UUID> =
+        jdbc.sql("SELECT id FROM t_categories WHERE workspace_id = :ws AND system_code IS NOT NULL")
+            .param("ws", workspaceId)
+            .query(UUID::class.java)
+            .list()
+            .filterNotNull()
+            .toSet()
 
     private fun envelope(payload: ImportPayloadRequest) =
         ImportEnvelopRequest(importerName = IMPORTER_NAME, importerVersion = IMPORTER_VERSION, payload = payload)
