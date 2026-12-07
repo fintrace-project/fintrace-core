@@ -71,6 +71,16 @@ sealed interface StatisticFacade : RestFacade {
         includeArchived: Boolean,
         targetCurrency: String?
     ): TopCategories
+
+    fun getWeekdays(
+        workspaceId: UUID,
+        startDate: LocalDate?,
+        endDate: LocalDate?,
+        accountIds: Set<UUID>,
+        includeArchived: Boolean,
+        targetCurrency: String?,
+        day: LocalDate?
+    ): Weekdays
 }
 
 @Service
@@ -207,6 +217,32 @@ class StatisticFacadeImpl(
             accountIds,
             includeArchived,
             target
+        )
+    }
+
+    override fun getWeekdays(
+        workspaceId: UUID,
+        startDate: LocalDate?,
+        endDate: LocalDate?,
+        accountIds: Set<UUID>,
+        includeArchived: Boolean,
+        targetCurrency: String?,
+        day: LocalDate?
+    ): Weekdays {
+        val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
+        val target = resolveTarget(targetCurrency, workspace)
+        if (accountIds.isNotEmpty()) {
+            accountValidationService.checkExists(workspace.id, accountIds, true, "accountIds")
+        }
+
+        return statisticService.getWeekdays(
+            workspace.id,
+            startDate,
+            endDate,
+            accountIds,
+            includeArchived,
+            target,
+            day
         )
     }
 

@@ -21,7 +21,7 @@ data class StatisticBuckets(
                 granularity = granularity,
                 firstStart = firstStart,
                 lastStart = lastStart,
-                end = granularity.next(lastStart).minusDays(1),
+                end = granularity.lastDate(lastStart),
                 count = granularity.between(firstStart, lastStart)
             )
         }

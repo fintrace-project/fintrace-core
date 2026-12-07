@@ -16,7 +16,7 @@ fun List<CashflowRow>.toCashflowBuckets(
     convert: Converter
 ): List<CashflowBucket> =
     groupBy { it.start }.map { (start, days) ->
-        val lastDay = minOf(granularity.next(start).minusDays(1), to)
+        val lastDay = minOf(granularity.lastDate(start), to)
         fun amounts(pick: (CashflowRow) -> BigDecimal) = days.sums(pick, lastDay, convert).toAmounts(targetCurrency)
 
         CashflowBucket(

@@ -24,6 +24,8 @@ enum class Granularity(val unit: ChronoUnit, val postgresUnit: String) {
         YEAR -> date.withDayOfYear(1)
     }
 
+    fun lastDate(date: LocalDate): LocalDate = next(date).minusDays(1)
+
     fun next(date: LocalDate): LocalDate = date.plus(1, unit)
 
     fun between(start: LocalDate, end: LocalDate): Long = unit.between(start, end) + 1

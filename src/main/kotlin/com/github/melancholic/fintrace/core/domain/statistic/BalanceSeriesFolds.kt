@@ -15,7 +15,7 @@ fun List<BalanceSeriesRow>.toSeriesBuckets(
             balance = rows.convertedSums(
                 currency = BalanceSeriesRow::currency,
                 total = BalanceSeriesRow::total,
-                dateOf = { minOf(granularity.next(it.start).minusDays(1), to) },
+                dateOf = { minOf(granularity.lastDate(it.start), to) },
                 convert = convert
             ).toAmounts(targetCurrency),
         )

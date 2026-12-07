@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.statistic.Granularity
 import java.math.BigDecimal
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.util.*
 
@@ -18,7 +19,9 @@ data class CurrencyAmountResponse(
     @field:JsonInclude(JsonInclude.Include.NON_NULL)
     val change: BigDecimal? = null,
     @field:JsonInclude(JsonInclude.Include.NON_NULL)
-    val changeRatio: BigDecimal? = null
+    val changeRatio: BigDecimal? = null,
+    @field:JsonInclude(JsonInclude.Include.NON_NULL)
+    val ratio: BigDecimal? = null
 )
 
 data class ConvertedAmountResponse(
@@ -30,7 +33,9 @@ data class ConvertedAmountResponse(
     @field:JsonInclude(JsonInclude.Include.NON_NULL)
     val change: BigDecimal? = null,
     @field:JsonInclude(JsonInclude.Include.NON_NULL)
-    val changeRatio: BigDecimal? = null
+    val changeRatio: BigDecimal? = null,
+    @field:JsonInclude(JsonInclude.Include.NON_NULL)
+    val ratio: BigDecimal? = null
 )
 
 data class ConvertedCurrencyResponse(
@@ -125,4 +130,24 @@ data class TopCategoriesResponse(
 data class TopCategoryResponse(
     val categoryId: UUID,
     val total: CurrencyAmountsResponse,
+)
+
+data class WeekdaysResponse(
+    val from: LocalDate,
+    val to: LocalDate,
+    val weekdays: List<WeekdayResponse>,
+    @field:JsonInclude(JsonInclude.Include.NON_NULL)
+    val day: WeekdayDayResponse? = null,
+)
+
+data class WeekdayResponse(
+    val weekday: DayOfWeek,
+    val days: Int,
+    val average: CurrencyAmountsResponse,
+)
+
+data class WeekdayDayResponse(
+    val date: LocalDate,
+    val weekday: DayOfWeek,
+    val expense: CurrencyAmountsResponse,
 )

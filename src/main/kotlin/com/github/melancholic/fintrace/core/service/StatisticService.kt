@@ -72,6 +72,16 @@ sealed interface StatisticService {
         includeArchived: Boolean,
         targetCurrency: String
     ): TopCategories
+
+    fun getWeekdays(
+        workspaceId: UUID,
+        startDate: LocalDate?,
+        endDate: LocalDate?,
+        accountIds: Set<UUID>,
+        includeArchived: Boolean,
+        targetCurrency: String,
+        day: LocalDate?
+    ): Weekdays
 }
 
 @Service
@@ -113,7 +123,7 @@ class StatisticServiceImpl(
         includeArchived: Boolean,
         targetCurrency: String
     ): BalancesSeries {
-        val to = endDate ?: timestampProvider.now().toLocalDate()
+        val to = endDate ?: timestampProvider.today()
         val from = startDate
             ?: statisticDAO.firstActivityDate(workspaceId, accountIds, includeArchived)
             ?: return emptySeries(granularity, to)
@@ -151,7 +161,7 @@ class StatisticServiceImpl(
         includeArchived: Boolean,
         targetCurrency: String
     ): Cashflow {
-        val to = endDate ?: timestampProvider.now().toLocalDate()
+        val to = endDate ?: timestampProvider.today()
         val from = startDate
             ?: statisticDAO.firstOperationDate(workspaceId, accountIds, includeArchived)
             ?: return emptyCashflow(granularity, to)
@@ -213,6 +223,44 @@ class StatisticServiceImpl(
             .toTop(limit, days.rows, targetCurrency, converterTo(targetCurrency))
     }
 
+    override fun getWeekdays(
+        workspaceId: UUID,
+        startDate: LocalDate?,
+        endDate: LocalDate?,
+        accountIds: Set<UUID>,
+        includeArchived: Boolean,
+        targetCurrency: String,
+        day: LocalDate?
+    ): Weekdays {
+        val today = timestampProvider.today()
+        val requestedTo = endDate ?: today
+        if (startDate != null && startDate.isAfter(requestedTo)) {
+            throw ValidationError("'from' $startDate is after 'to' $requestedTo", "from")
+        }
+
+        val to = minOf(requestedTo, today)
+        if (startDate != null && startDate.isAfter(to)) {
+            if (day != null) throw ValidationError("'day' $day is after today $today", "day")
+            return Weekdays.empty(startDate, requestedTo)
+        }
+        val from = startDate
+            ?: statisticDAO.firstOperationDate(workspaceId, accountIds, includeArchived)?.takeIf { !it.isAfter(to) }
+            ?: to
+
+        if (day != null && (day !in from..to)) {
+            throw ValidationError("'day' $day is outside $from to $to", "day")
+        }
+
+        val rows = statisticDAO.getCashflow(
+            workspaceId,
+            StatisticBuckets.splitByBuckets(Granularity.YEAR, from, to),
+            to.plusDays(1).atStartOfDay(),
+            accountIds,
+            includeArchived
+        )
+        return rows.toWeekdays(from, to, day, targetCurrency, converterTo(targetCurrency))
+    }
+
     // An empty period answers from = to and no rows, which folds to no category at all
     private fun categoryDays(
         workspaceId: UUID,
@@ -223,7 +271,7 @@ class StatisticServiceImpl(
         accountIds: Set<UUID>,
         includeArchived: Boolean
     ): CategoryDays {
-        val to = endDate ?: timestampProvider.now().toLocalDate()
+        val to = endDate ?: timestampProvider.today()
         val from = startDate
             ?: statisticDAO.firstOperationDate(workspaceId, accountIds, includeArchived)
             ?: return CategoryDays(to, to, emptyList())

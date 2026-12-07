@@ -14,6 +14,8 @@ object MathUtils {
     fun BigDecimal.divideWithDefaultPrecision(divisor: BigDecimal): BigDecimal =
         divide(divisor, 4, RoundingMode.HALF_EVEN)
 
+    fun BigDecimal.divideAs128Decimal(divisor: BigDecimal): BigDecimal = divide(divisor, MathContext.DECIMAL128)
+
     // largest remainder: floor every share, then hand the units left over to the largest remainders, so they sum to 1
     fun sharesOf(amounts: List<BigDecimal>, total: BigDecimal): List<BigDecimal>? {
         if (total.signum() == 0) return null

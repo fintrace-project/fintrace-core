@@ -1864,6 +1864,111 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspaceId}/statistics/weekdays" : {
+      "get" : {
+        "tags" : [ "Statistics" ],
+        "summary" : "Spending by weekday",
+        "operationId" : "getWeekdays",
+        "parameters" : [ {
+          "name" : "workspaceId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "accountIds",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "uniqueItems" : true
+          }
+        }, {
+          "name" : "includeArchived",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : true
+          }
+        }, {
+          "name" : "targetCurrency",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "day",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Seven rows, Monday first: each weekday's average spending up to today, quiet days at zero, and its ratio to the daily mean; with `day`, that day's spending against its weekday's average",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WeekdaysResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "`from` after `to`, `day` outside the period or after today, an unknown `targetCurrency`, or an `accountIds` not in this workspace",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoreProblem"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "No such workspace for this caller",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoreProblem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "description" : "Not authorized"
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/statistics/categories/totals" : {
       "get" : {
         "tags" : [ "Statistics" ],
@@ -3806,6 +3911,164 @@
         },
         "required" : [ "items" ]
       },
+      "ConvertedAmountResponse" : {
+        "type" : "object",
+        "properties" : {
+          "currency" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "coveredCurrencies" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "ratesAsOf" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "byCurrency" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ConvertedCurrencyResponse"
+            }
+          },
+          "change" : {
+            "type" : [ "number", "null" ]
+          },
+          "changeRatio" : {
+            "type" : [ "number", "null" ]
+          },
+          "ratio" : {
+            "type" : [ "number", "null" ]
+          }
+        },
+        "required" : [ "byCurrency", "coveredCurrencies", "currency", "ratesAsOf", "total" ]
+      },
+      "ConvertedCurrencyResponse" : {
+        "type" : "object",
+        "properties" : {
+          "currency" : {
+            "type" : "string"
+          },
+          "rate" : {
+            "type" : [ "number", "null" ]
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "share" : {
+            "type" : [ "number", "null" ]
+          }
+        },
+        "required" : [ "currency", "total" ]
+      },
+      "CurrencyAmountResponse" : {
+        "type" : "object",
+        "properties" : {
+          "currency" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "change" : {
+            "type" : [ "number", "null" ]
+          },
+          "changeRatio" : {
+            "type" : [ "number", "null" ]
+          },
+          "ratio" : {
+            "type" : [ "number", "null" ]
+          }
+        },
+        "required" : [ "currency", "total" ]
+      },
+      "CurrencyAmountsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "byCurrency" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CurrencyAmountResponse"
+            }
+          },
+          "converted" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ConvertedAmountResponse"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "byCurrency" ]
+      },
+      "DayOfWeek" : {
+        "type" : "string",
+        "enum" : [ "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY" ]
+      },
+      "WeekdayDayResponse" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "weekday" : {
+            "$ref" : "#/components/schemas/DayOfWeek"
+          },
+          "expense" : {
+            "$ref" : "#/components/schemas/CurrencyAmountsResponse"
+          }
+        },
+        "required" : [ "date", "expense", "weekday" ]
+      },
+      "WeekdayResponse" : {
+        "type" : "object",
+        "properties" : {
+          "weekday" : {
+            "$ref" : "#/components/schemas/DayOfWeek"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "average" : {
+            "$ref" : "#/components/schemas/CurrencyAmountsResponse"
+          }
+        },
+        "required" : [ "average", "days", "weekday" ]
+      },
+      "WeekdaysResponse" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "weekdays" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WeekdayResponse"
+            }
+          },
+          "day" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/WeekdayDayResponse"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "from", "to", "weekdays" ]
+      },
       "CategoryTotalResponse" : {
         "type" : "object",
         "properties" : {
@@ -3848,95 +4111,6 @@
           }
         },
         "required" : [ "from", "kind", "rows", "to" ]
-      },
-      "ConvertedAmountResponse" : {
-        "type" : "object",
-        "properties" : {
-          "currency" : {
-            "type" : "string"
-          },
-          "total" : {
-            "type" : "number"
-          },
-          "coveredCurrencies" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
-          },
-          "ratesAsOf" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "byCurrency" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/ConvertedCurrencyResponse"
-            }
-          },
-          "change" : {
-            "type" : [ "number", "null" ]
-          },
-          "changeRatio" : {
-            "type" : [ "number", "null" ]
-          }
-        },
-        "required" : [ "byCurrency", "coveredCurrencies", "currency", "ratesAsOf", "total" ]
-      },
-      "ConvertedCurrencyResponse" : {
-        "type" : "object",
-        "properties" : {
-          "currency" : {
-            "type" : "string"
-          },
-          "rate" : {
-            "type" : [ "number", "null" ]
-          },
-          "total" : {
-            "type" : "number"
-          },
-          "share" : {
-            "type" : [ "number", "null" ]
-          }
-        },
-        "required" : [ "currency", "total" ]
-      },
-      "CurrencyAmountResponse" : {
-        "type" : "object",
-        "properties" : {
-          "currency" : {
-            "type" : "string"
-          },
-          "total" : {
-            "type" : "number"
-          },
-          "change" : {
-            "type" : [ "number", "null" ]
-          },
-          "changeRatio" : {
-            "type" : [ "number", "null" ]
-          }
-        },
-        "required" : [ "currency", "total" ]
-      },
-      "CurrencyAmountsResponse" : {
-        "type" : "object",
-        "properties" : {
-          "byCurrency" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/CurrencyAmountResponse"
-            }
-          },
-          "converted" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/ConvertedAmountResponse"
-            }, {
-              "type" : "null"
-            } ]
-          }
-        },
-        "required" : [ "byCurrency" ]
       },
       "TopCategoriesResponse" : {
         "type" : "object",

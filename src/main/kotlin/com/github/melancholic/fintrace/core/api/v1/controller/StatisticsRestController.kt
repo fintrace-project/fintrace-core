@@ -28,6 +28,7 @@ class StatisticsRestController(
     private val cashflowMapper: CashflowMapper,
     private val categoryTotalsMapper: CategoryTotalsMapper,
     private val topCategoriesMapper: TopCategoriesMapper,
+    private val weekdaysMapper: WeekdaysMapper,
     private val timestampProvider: TimestampProvider
 ) {
 
@@ -220,5 +221,39 @@ class StatisticsRestController(
             targetCurrency
         )
         return ResponseEntity.ok(topCategoriesMapper.toResponse(result))
+    }
+
+    @Operation(summary = "Spending by weekday")
+    @ApiResponses(
+        ApiResponse(
+            responseCode = "200",
+            description = "Seven rows, Monday first: each weekday's average spending up to today, quiet days at zero, and its ratio to the daily mean; with `day`, that day's spending against its weekday's average"
+        ),
+        ApiResponse(
+            responseCode = "400",
+            description = "`from` after `to`, `day` outside the period or after today, an unknown `targetCurrency`, or an `accountIds` not in this workspace"
+        ),
+        ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
+    )
+    @GetMapping("/weekdays")
+    fun getWeekdays(
+        @PathVariable("workspaceId") workspaceId: UUID,
+        @RequestParam("from", required = false) startDate: LocalDate?,
+        @RequestParam("to", required = false) endDate: LocalDate?,
+        @RequestParam("accountIds", required = false) accountIds: Set<UUID> = setOf(),
+        @RequestParam("includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
+        @RequestParam("targetCurrency", required = false) targetCurrency: String?,
+        @RequestParam("day", required = false) day: LocalDate?
+    ): ResponseEntity<WeekdaysResponse> {
+        val result = statisticFacade.getWeekdays(
+            workspaceId,
+            startDate,
+            endDate,
+            accountIds,
+            includeArchived,
+            targetCurrency,
+            day
+        )
+        return ResponseEntity.ok(weekdaysMapper.toResponse(result))
     }
 }

@@ -18,7 +18,8 @@ data class CurrencyAmount(
     val currency: String,
     val total: BigDecimal,
     val change: BigDecimal? = null,
-    val changeRatio: BigDecimal? = null
+    val changeRatio: BigDecimal? = null,
+    val ratio: BigDecimal? = null
 )
 
 data class ConvertedAmount(
@@ -28,7 +29,8 @@ data class ConvertedAmount(
     val ratesAsOf: LocalDate,
     val byCurrency: List<ConvertedCurrency>,
     val change: BigDecimal? = null,
-    val changeRatio: BigDecimal? = null
+    val changeRatio: BigDecimal? = null,
+    val ratio: BigDecimal? = null
 )
 
 data class ConvertedCurrency(
