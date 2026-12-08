@@ -3,6 +3,7 @@ package com.github.melancholic.fintrace.core.domain.event.payload
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.entity.CategorySystemCode
 import com.github.melancholic.fintrace.core.domain.projection.CategoryProjection
+import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
 import java.util.*
 
 sealed interface CategoryEventPayload : ProjectionEventPayload {
@@ -26,4 +27,7 @@ sealed interface CategoryEventPayload : ProjectionEventPayload {
         externalRef = externalRef,
         recordedAt = recordedAt
     ))
+
+    override fun touchedIds(): Map<ProjectionTarget, Set<UUID>>
+            = mapOf(ProjectionTarget.CATEGORY to setOf(id))
 }

@@ -1,6 +1,8 @@
 package com.github.melancholic.fintrace.core.domain.event.payload
 
 import com.github.melancholic.fintrace.core.domain.projection.AccountProjection
+import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
+import java.util.UUID
 
 sealed interface AccountEventPayload : ProjectionEventPayload {
     val name: String
@@ -21,4 +23,7 @@ sealed interface AccountEventPayload : ProjectionEventPayload {
             recordedAt = recordedAt
         )
     )
+
+    override fun touchedIds(): Map<ProjectionTarget, Set<UUID>>
+        = mapOf(ProjectionTarget.ACCOUNT to setOf(id))
 }

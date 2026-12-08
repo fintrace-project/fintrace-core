@@ -2,6 +2,7 @@ package com.github.melancholic.fintrace.core.domain.event.payload
 
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
+import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
 import java.math.BigDecimal
 import java.util.*
 
@@ -31,6 +32,10 @@ sealed interface TransferStateEventPayload : TransferEventPayload, ProjectionEve
         externalRef = externalRef,
         occurredAt = occurredAt,
         recordedAt = recordedAt
+    )
+
+    override fun touchedIds(): Map<ProjectionTarget, Set<UUID>> = mapOf(
+        ProjectionTarget.ACCOUNT to setOf(source.accountId, target.accountId)
     )
 }
 

@@ -222,6 +222,61 @@ class CategoryCommandIntegrationTest(
         assertEquals(after, events().size, "an already-archived node must not append a second event")
     }
 
+    // ---------------------------------------------------------------- touched_at (4.15a)
+
+    @Test
+    fun `creating and revising a category answer with the touched_at they stored`() {
+        val created = create(parent = expenseRoot().id, name = "Food")
+        assertEquals(TestWorkspaces.latestRecordedAt(jdbc, created.id), created.touchedAt)
+        assertEquals(stored(created.id), created.touchedAt)
+
+        val revised = facade.processCommand(
+            ReviseCategoryCommand(workspaceId = workspaceId, categoryId = created.id, parentId = expenseRoot().id, name = "Eating", icon = null)
+        )
+        assertEquals(TestWorkspaces.latestRecordedAt(jdbc, created.id), revised.touchedAt)
+        assertEquals(stored(created.id), revised.touchedAt)
+    }
+
+    @Test
+    fun `archiving a subtree touches each node it archives, and not one already archived`() {
+        val food = create(parent = expenseRoot().id, name = "Food")
+        val groceries = create(parent = food.id, name = "Groceries")
+        val sweets = create(parent = food.id, name = "Sweets")
+        facade.processCommand(SetCategoryArchivedCommand(workspaceId, sweets.id, archived = true))
+        val sweetsArchivedAt = stored(sweets.id)
+
+        val archived = facade.processCommand(SetCategoryArchivedCommand(workspaceId, food.id, archived = true))
+
+        assertEquals(TestWorkspaces.latestRecordedAt(jdbc, food.id), stored(food.id))
+        assertEquals(TestWorkspaces.latestRecordedAt(jdbc, groceries.id), stored(groceries.id))
+        assertEquals(sweetsArchivedAt, stored(sweets.id), "an already archived child gets no event, so no touch")
+        assertEquals(stored(food.id), archived.touchedAt)
+    }
+
+    @Test
+    fun `archiving an archived category again answers with its stored touched_at`() {
+        val food = create(parent = expenseRoot().id, name = "Food")
+        facade.processCommand(SetCategoryArchivedCommand(workspaceId, food.id, archived = true))
+
+        val again = facade.processCommand(SetCategoryArchivedCommand(workspaceId, food.id, archived = true))
+
+        assertNotNull(again.touchedAt)
+        assertEquals(stored(food.id), again.touchedAt)
+    }
+
+    @Test
+    fun `restoring a category answers with the touched_at it stored`() {
+        val food = create(parent = expenseRoot().id, name = "Food")
+        facade.processCommand(SetCategoryArchivedCommand(workspaceId, food.id, archived = true))
+
+        val restored = facade.processCommand(SetCategoryArchivedCommand(workspaceId, food.id, archived = false))
+
+        assertEquals(TestWorkspaces.latestRecordedAt(jdbc, food.id), restored.touchedAt)
+        assertEquals(stored(food.id), restored.touchedAt)
+    }
+
+    private fun stored(id: UUID) = TestWorkspaces.touchedAt(jdbc, "t_categories", id)
+
     // ------------------------------------------------- pending: tree invariants (1.14)
 
     @Test
@@ -364,7 +419,7 @@ class CategoryCommandIntegrationTest(
     private fun categories(): List<CategoryProjection> = jdbc
         .sql(
             """
-            SELECT id, workspace_id, parent_id, name, kind, icon, archived, system_code, external_ref, recorded_at
+            SELECT id, workspace_id, parent_id, name, kind, icon, archived, system_code, external_ref, recorded_at, touched_at
             FROM t_categories WHERE workspace_id = :ws ORDER BY recorded_at, id
             """
         )

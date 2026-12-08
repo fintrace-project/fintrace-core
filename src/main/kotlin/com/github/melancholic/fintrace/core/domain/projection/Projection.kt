@@ -12,3 +12,7 @@ sealed interface Projection {
 sealed interface TemporalProjection : Projection {
     val occurredAt: LocalDateTime
 }
+
+sealed interface TouchableProjection : Projection {
+    val touchedAt: LocalDateTime?
+}

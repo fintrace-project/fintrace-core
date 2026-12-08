@@ -11,6 +11,7 @@ data class Workspace(
     val defaultCurrency: String,
     val createdAt: LocalDateTime,
     val updatedAt: LocalDateTime,
+    val touchedAt: LocalDateTime? = null,
     val version: Long,
     val deletedAt: LocalDateTime?,
     val importStartedAt: LocalDateTime? = null

@@ -230,10 +230,12 @@ class WorkspaceDAOImpl(
         const val TABLE = "t_workspaces"
 
         const val ALL_FIELDS =
-            "id, name, status, owner_id, default_currency, created_at, updated_at, import_started_at, deleted_at, version"
+            "id, name, status, owner_id, default_currency, created_at, updated_at, import_started_at, deleted_at, version, touched_at"
+        const val INSERTABLE_COLUMNS =
+            "id, name, status, owner_id, default_currency, created_at, updated_at, version"
 
         const val CREATE_WORKSPACE = """
-            INSERT INTO $TABLE (id, name, status, owner_id, default_currency, created_at, updated_at, version)
+            INSERT INTO $TABLE ($INSERTABLE_COLUMNS)
             VALUES (:id, :name, :status, :ownerId, :defaultCurrency, :createdAt, :createdAt, 0)
             RETURNING id       
         """

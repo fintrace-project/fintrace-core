@@ -13,6 +13,7 @@ import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.*
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /**
  * Uses the mapper Boot configures, since that is the one that will write `jsonb` in production —
@@ -72,6 +73,16 @@ class EventPayloadSerializationTest(@Autowired private val mapper: ObjectMapper)
 	fun `round-trips every payload kind`() {
 		listOf<EventPayload>(payload, revised, canceled).forEach {
 			assertEquals(it, mapper.readValue(mapper.writeValueAsString(it), EventPayload::class.java))
+		}
+	}
+
+	@Test
+	fun `no payload serialises its touches`() {
+		// touchedIds() is derived from the payload; as a property it would be written into every stored row
+		SamplePayloads.all.forEach {
+			val json = mapper.readTree(mapper.writeValueAsString(it))
+
+			assertFalse(json.has("touchedIds"), "${it::class.simpleName} serialised touchedIds: $json")
 		}
 	}
 

@@ -7,7 +7,7 @@ import com.github.melancholic.fintrace.core.domain.entity.Transfer
 import com.github.melancholic.fintrace.core.domain.event.payload.TransferCreated
 import com.github.melancholic.fintrace.core.domain.event.payload.TransferCreatedV1
 import com.github.melancholic.fintrace.core.domain.event.payload.TransferLegPayload
-import com.github.melancholic.fintrace.core.domain.event.projectionChange
+import com.github.melancholic.fintrace.core.domain.event.projectionChanges
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
 import com.github.melancholic.fintrace.core.service.transfer.TransferLoader
 import com.github.melancholic.fintrace.core.util.TimestampProvider
@@ -52,7 +52,7 @@ class CreateTransferCommandHandler(
         )
 
         val event = registerEvent(command, context, payload)
-        projectionApplier.apply(event.projectionChange())
+        projectionApplier.apply(event)
 
         return transferLoader.loadTransfer(event.workspaceId, transferId)
     }

@@ -113,6 +113,7 @@ class OperationValidationServiceTest {
             unsupported()
 
         override fun removeAll(workspaceId: UUID): Unit = unsupported()
+        override fun touch(workspaceId: UUID, ids: Set<UUID>, touchedAt: LocalDateTime): Unit = unsupported()
         override fun remove(workspaceId: UUID, accountId: UUID): Unit = unsupported()
         override fun remove(workspaceId: UUID, ids: Set<UUID>): Unit = unsupported()
 
@@ -162,6 +163,7 @@ class OperationValidationServiceTest {
             unsupported()
 
         override fun removeAll(workspaceId: UUID): Unit = unsupported()
+        override fun touch(workspaceId: UUID, ids: Set<UUID>, touchedAt: LocalDateTime): Unit = unsupported()
         override fun remove(workspaceId: UUID, categoryId: UUID): Unit = unsupported()
         override fun remove(workspaceId: UUID, ids: Set<UUID>): Unit = unsupported()
 

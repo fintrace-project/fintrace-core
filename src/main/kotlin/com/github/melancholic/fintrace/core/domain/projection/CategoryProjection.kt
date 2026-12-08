@@ -15,8 +15,9 @@ data class CategoryProjection(
     val systemCode: CategorySystemCode?,
     val icon: String?,
     val externalRef: String?,
-    override val recordedAt: LocalDateTime
-) : Projection {
+    override val recordedAt: LocalDateTime,
+    override val touchedAt: LocalDateTime? = null
+) : Projection, TouchableProjection {
 
     fun isRootCategory(): Boolean = systemCode?.isRootCategory() ?: false
 

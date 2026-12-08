@@ -1,6 +1,7 @@
 package com.github.melancholic.fintrace.core.domain.event.payload
 
 import com.github.melancholic.fintrace.core.domain.projection.BalanceAnchorProjection
+import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
 import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.*
@@ -19,7 +20,11 @@ sealed interface BalanceAnchorCreated : BalanceAnchorEventPayload, CreateEventPa
             externalRef = externalRef,
             recordedAt = recordedAt
         )
-    )}
+    )
+
+    override fun touchedIds(): Map<ProjectionTarget, Set<UUID>>
+        = mapOf(ProjectionTarget.ACCOUNT to setOf(accountId))
+}
 
 /**
  * WARNING: Shouldn't be changed ever. 

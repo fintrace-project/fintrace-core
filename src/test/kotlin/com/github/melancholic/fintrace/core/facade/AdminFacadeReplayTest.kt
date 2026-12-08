@@ -446,6 +446,32 @@ class AdminFacadeReplayTest(
         assertTrue(rebuilt.getValue(groceries).archived, "the child's own event carries its archived state")
     }
 
+    @Test
+    fun `rebuild reproduces touched_at on accounts and categories`() {
+        val seeded = TestWorkspaces.createWithCategories(transactions, workspaceService, usersDAO, name = "seeded")
+        val cash = commandFacade.processCommand(
+            CreateAccountCommand(workspaceId = seeded, name = "cash", currency = "EUR", icon = null)
+        ).id
+        val food = createCategory(seeded, parent = expenseRoot(seeded), name = "Food")
+        create(workspaceId = seeded, accountId = cash, categoryId = food)
+        val latest = create(workspaceId = seeded, accountId = cash, categoryId = food)
+        val accountsBefore = accounts(seeded)
+        val categoriesBefore = categories(seeded)
+
+        // A snapshot of nulls equals itself, so pin a real value first: the last operation's own event time
+        val latestRecordedAt = jdbc.sql("SELECT recorded_at FROM t_events WHERE aggregate_id = :id")
+            .param("id", latest)
+            .query(LocalDateTime::class.java)
+            .single()
+        assertEquals(latestRecordedAt, accountsBefore.single { it.id == cash }.touchedAt)
+        assertEquals(latestRecordedAt, categoriesBefore.single { it.id == food }.touchedAt)
+
+        adminFacade.replayWorkspace(seeded)
+
+        assertEquals(accountsBefore, accounts(seeded))
+        assertEquals(categoriesBefore, categories(seeded))
+    }
+
 	@Test
 	fun `preserves amount and timestamps exactly`() {
         create(amount = "1234.5600", occurredAt = BACK_DATED)
@@ -496,7 +522,7 @@ class AdminFacadeReplayTest(
     private fun categories(workspaceId: UUID): List<CategoryRow> = jdbc
         .sql(
             """
-			SELECT id, workspace_id, parent_id, name, kind, icon, archived, system_code, external_ref, recorded_at
+			SELECT id, workspace_id, parent_id, name, kind, icon, archived, system_code, external_ref, recorded_at, touched_at
 			FROM t_categories WHERE workspace_id = :ws ORDER BY id
 			"""
         )
@@ -513,6 +539,7 @@ class AdminFacadeReplayTest(
 				systemCode = rs.getString("system_code"),
                 externalRef = rs.getString("external_ref"),
                 recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
+                touchedAt = rs.getObject("touched_at", LocalDateTime::class.java),
             )
         }
         .list()
@@ -521,7 +548,7 @@ class AdminFacadeReplayTest(
 	private fun accounts(workspaceId: UUID): List<AccountRow> = jdbc
 		.sql(
 			"""
-			SELECT id, workspace_id, name, currency, icon, archived, external_ref, recorded_at
+			SELECT id, workspace_id, name, currency, icon, archived, external_ref, recorded_at, touched_at
 			FROM t_accounts WHERE workspace_id = :ws ORDER BY id
 			"""
 		)
@@ -536,6 +563,7 @@ class AdminFacadeReplayTest(
 				archived = rs.getBoolean("archived"),
 				externalRef = rs.getString("external_ref"),
 				recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
+				touchedAt = rs.getObject("touched_at", LocalDateTime::class.java),
 			)
 		}
 		.list()
@@ -611,6 +639,7 @@ class AdminFacadeReplayTest(
 		val archived: Boolean,
 		val externalRef: String?,
 		val recordedAt: LocalDateTime,
+		val touchedAt: LocalDateTime?,
 	)
 
     private data class CategoryRow(
@@ -624,6 +653,7 @@ class AdminFacadeReplayTest(
         val systemCode: String?,
         val externalRef: String?,
         val recordedAt: LocalDateTime,
+        val touchedAt: LocalDateTime?,
     )
 
 	private data class Row(

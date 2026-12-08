@@ -183,6 +183,21 @@ internal object TestWorkspaces {
         return sourceId to targetId
     }
 
+	/** `touched_at` as stored, `null` for a row nothing has touched; [table] is `t_accounts` or `t_categories`. */
+	fun touchedAt(jdbc: JdbcClient, table: String, id: UUID): LocalDateTime? = jdbc
+		.sql("SELECT touched_at FROM $table WHERE id = :id")
+		.param("id", id)
+		.query(LocalDateTime::class.java)
+		.optional()
+		.orElse(null)
+
+	/** The `recorded_at` of the newest event about [aggregateId], the time its touch carries. */
+	fun latestRecordedAt(jdbc: JdbcClient, aggregateId: UUID): LocalDateTime = jdbc
+		.sql("SELECT recorded_at FROM t_events WHERE aggregate_id = :id ORDER BY id DESC LIMIT 1")
+		.param("id", aggregateId)
+		.query(LocalDateTime::class.java)
+		.single()!!
+
 	/** The test user's id, created by the same insert a caller's first request runs. */
 	fun ownerId(usersDAO: UsersDAO): UUID {
 		usersDAO.createIfAbsent(TEST_SUBJECT, "testuser")

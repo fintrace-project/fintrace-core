@@ -40,10 +40,12 @@ sealed interface EventPayload {
 	val id: UUID
 	val workspaceId: UUID
 	val recordedAt: LocalDateTime
-	
+
 	fun eventType(): EventType
 
 	fun projectionChange(): ProjectionChange
+
+    fun touchedIds(): Map<ProjectionTarget, Set<UUID>> = emptyMap()
 }
 
 sealed interface TemporalEventPayload : EventPayload {

@@ -6,7 +6,7 @@ import com.github.melancholic.fintrace.core.domain.command.CreateBalanceAnchorCo
 import com.github.melancholic.fintrace.core.domain.entity.BalanceAnchorContainer
 import com.github.melancholic.fintrace.core.domain.event.payload.BalanceAnchorCreated
 import com.github.melancholic.fintrace.core.domain.event.payload.BalanceAnchorCreatedV1
-import com.github.melancholic.fintrace.core.domain.event.projectionChange
+import com.github.melancholic.fintrace.core.domain.event.projectionChanges
 import com.github.melancholic.fintrace.core.service.BalanceAnchorContainerFactory
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
 import com.github.melancholic.fintrace.core.util.TimestampProvider
@@ -31,7 +31,7 @@ class CreateBalanceAnchorCommandHandler(
     override fun handle(command: CreateBalanceAnchorCommand, context: CommandContext): BalanceAnchorContainer {
         validationService.validate(command)
         val event = registerEvent(command, context, buildEventPayload(command))
-        projectionApplier.apply(event.projectionChange())
+        projectionApplier.apply(event)
         return anchorContainerFactory.buildBalanceAnchorContainer((event.payload as BalanceAnchorCreated).projections().single())
     }
 

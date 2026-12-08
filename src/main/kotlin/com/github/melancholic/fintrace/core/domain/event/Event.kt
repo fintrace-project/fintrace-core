@@ -32,4 +32,19 @@ enum class EventType {
     CANCELLED,
 }
 
-fun Event.projectionChange(): ProjectionChange = payload.projectionChange()
+fun Event.projectionChanges(): List<ProjectionChange> {
+    val projections = mutableListOf(payload.projectionChange())
+    touchedAt()?.let { at ->
+        payload.touchedIds().forEach { (target, ids) ->
+            projections.add(ProjectionChange.Touch(
+                target = target,
+                workspaceId = workspaceId,
+                ids = ids,
+                touchedAt = at
+            ))
+        }
+    }
+    return projections
+}
+
+fun Event.touchedAt(): LocalDateTime? = if (importJobId == null) recordedAt else null

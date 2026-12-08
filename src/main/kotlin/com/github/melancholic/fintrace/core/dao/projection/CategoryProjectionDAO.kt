@@ -11,16 +11,19 @@ import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
+import java.time.LocalDateTime
 import java.util.*
 
 
-interface CategoryProjectionDAO : ProjectionDAO<CategoryProjection> {
+interface CategoryProjectionDAO : TouchableProjectionDAO<CategoryProjection> {
     override fun projectionTarget() = ProjectionTarget.CATEGORY
     override fun supportedClass() = CategoryProjection::class.java
 
     override fun create(projection: CategoryProjection): UUID
     override fun update(projection: CategoryProjection): CategoryProjection
     override fun getById(workspaceId: UUID, id: UUID): CategoryProjection
+    override fun touch(workspaceId: UUID, ids: Set<UUID>, touchedAt: LocalDateTime)
+
     fun getByIdAsOptional(workspaceId: UUID, categoryId: UUID): Optional<CategoryProjection>
     fun remove(workspaceId: UUID, categoryId: UUID)
     fun getAllCategories(workspaceId: UUID, includeArchived: Boolean): List<CategoryProjection>
@@ -50,7 +53,10 @@ class CategoryProjectionDAOImpl(
             .query(UUID::class.java)
             .single()
     } catch (_: DuplicateKeyException) {
-        throw ActionConflictException(CoreErrorCode.ID_TAKEN, "Couldn't create category '${projection.id}': that id is already taken")
+        throw ActionConflictException(
+            CoreErrorCode.ID_TAKEN,
+            "Couldn't create category '${projection.id}': that id is already taken"
+        )
     }
 
     override fun update(projection: CategoryProjection): CategoryProjection = jdbc.sql(UPDATE)
@@ -70,6 +76,18 @@ class CategoryProjectionDAOImpl(
 
     override fun getById(workspaceId: UUID, id: UUID): CategoryProjection = getByIdAsOptional(workspaceId, id)
         .orElseThrow { NotFoundEntityException("Category not found into workspace (workspaceId='$workspaceId', categoryId='$id')") }
+
+    override fun touch(
+        workspaceId: UUID,
+        ids: Set<UUID>,
+        touchedAt: LocalDateTime
+    ) {
+        jdbc.sql(TOUCH)
+            .param("workspaceId", workspaceId)
+            .param("ids", ids)
+            .param("touchedAt", touchedAt)
+            .update()
+    }
 
     override fun getByIdAsOptional(
         workspaceId: UUID,
@@ -125,12 +143,13 @@ class CategoryProjectionDAOImpl(
         .query(CategoryProjection::class.java)
         .single()
 
-    override fun getSystemCategories(workspaceId: UUID): Map<CategorySystemCode, CategoryProjection> = jdbc.sql(SELECT_ALL_SYS)
-        .param("workspaceId", workspaceId)
-        .query(CategoryProjection::class.java)
-        .list()
-        .filterNotNull()
-        .associateBy { it.systemCode!! }
+    override fun getSystemCategories(workspaceId: UUID): Map<CategorySystemCode, CategoryProjection> =
+        jdbc.sql(SELECT_ALL_SYS)
+            .param("workspaceId", workspaceId)
+            .query(CategoryProjection::class.java)
+            .list()
+            .filterNotNull()
+            .associateBy { it.systemCode!! }
 
     override fun removeAll(workspaceId: UUID) {
         jdbc.sql(DELETE_BY_WORKSPACE).param("workspaceId", workspaceId).update()
@@ -143,10 +162,12 @@ class CategoryProjectionDAOImpl(
     companion object {
         const val TABLE_NAME = "t_categories"
         const val ALL_COLUMNS =
+            "id, workspace_id, parent_id, name, kind, icon, archived, system_code, external_ref, recorded_at, touched_at"
+        const val INSERTABLE_COLUMNS =
             "id, workspace_id, parent_id, name, kind, icon, archived, system_code, external_ref, recorded_at"
 
         const val INSERT = """
-            INSERT INTO $TABLE_NAME ($ALL_COLUMNS)
+            INSERT INTO $TABLE_NAME ($INSERTABLE_COLUMNS)
             VALUES (:id, :workspaceId, :parentId, :name, :kind, :icon, :archived, :systemCode, :externalRef, :recordedAt) 
             RETURNING id
         """
@@ -164,6 +185,12 @@ class CategoryProjectionDAOImpl(
                 recorded_at = :recordedAt
             WHERE id = :id AND workspace_id = :workspaceId
             RETURNING $ALL_COLUMNS
+        """
+
+        const val TOUCH = """
+            UPDATE $TABLE_NAME
+            SET touched_at = :touchedAt
+            WHERE workspace_id = :workspaceId AND id IN (:ids) AND (touched_at IS NULL OR touched_at < :touchedAt)
         """
 
         const val SELECT_ALL = """

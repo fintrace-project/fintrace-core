@@ -324,6 +324,47 @@ class CommandFacadeIntegrationTest(
 		assertEquals(kept, operation().id)
 	}
 
+	// ---------------------------------------------------------------- touched_at (4.15a)
+	// This class runs on a fixed clock, so every touch carries RECORDED_AT; "untouched" is checked against NULL
+
+	@Test
+	fun `an operation touches its account and its category, and no other`() {
+		val other = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "other")
+
+		facade.processCommand(command())
+
+		assertEquals(RECORDED_AT, TestWorkspaces.touchedAt(jdbc, "t_accounts", accountId))
+		assertEquals(RECORDED_AT, TestWorkspaces.touchedAt(jdbc, "t_categories", categoryId))
+		assertEquals(null, TestWorkspaces.touchedAt(jdbc, "t_accounts", other))
+	}
+
+	@Test
+	fun `revising an operation onto another account touches the new one only`() {
+		val other = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "other")
+		val id = facade.processCommand(command()).id
+		untouch(accountId)
+
+		facade.processCommand(revise(id).copy(accountId = other))
+
+		assertEquals(RECORDED_AT, TestWorkspaces.touchedAt(jdbc, "t_accounts", other))
+		assertEquals(null, TestWorkspaces.touchedAt(jdbc, "t_accounts", accountId), "the account it left is not touched")
+	}
+
+	@Test
+	fun `cancelling an operation touches nothing`() {
+		val id = facade.processCommand(command()).id
+		untouch(accountId)
+		jdbc.sql("UPDATE t_categories SET touched_at = NULL WHERE id = :id").param("id", categoryId).update()
+
+		facade.processCommand(cancel(id))
+
+		assertEquals(null, TestWorkspaces.touchedAt(jdbc, "t_accounts", accountId))
+		assertEquals(null, TestWorkspaces.touchedAt(jdbc, "t_categories", categoryId))
+	}
+
+	private fun untouch(accountId: UUID) =
+		jdbc.sql("UPDATE t_accounts SET touched_at = NULL WHERE id = :id").param("id", accountId).update()
+
 	private fun command(
 		workspaceId: UUID = this.workspaceId,
 		occurredAt: LocalDateTime = OCCURRED_AT,

@@ -8,6 +8,7 @@ import com.github.melancholic.fintrace.core.domain.projection.AccountProjection
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.exception.ValidationError
 import org.junit.jupiter.api.Test
+import java.time.LocalDateTime
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -35,6 +36,7 @@ class AccountCommandValidationServiceTest {
         override fun remove(workspaceId: UUID, accountId: UUID): Unit = unsupported()
         override fun remove(workspaceId: UUID, ids: Set<UUID>): Unit = unsupported()
         override fun removeAll(workspaceId: UUID): Unit = unsupported()
+        override fun touch(workspaceId: UUID, ids: Set<UUID>, touchedAt: LocalDateTime): Unit = unsupported()
 
         private fun unsupported(): Nothing =
             throw UnsupportedOperationException("validation reads existence only")

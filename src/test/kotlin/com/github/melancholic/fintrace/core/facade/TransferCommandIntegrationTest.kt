@@ -149,6 +149,15 @@ class TransferCommandIntegrationTest(
         assertEquals(before, legs())
     }
 
+    @Test
+    fun `a transfer touches both its accounts`() {
+        val transfer = facade.processCommand(create())
+
+        val recordedAt = TestWorkspaces.latestRecordedAt(jdbc, transfer.id)
+        assertEquals(recordedAt, TestWorkspaces.touchedAt(jdbc, "t_accounts", euroAccount))
+        assertEquals(recordedAt, TestWorkspaces.touchedAt(jdbc, "t_accounts", poundAccount))
+    }
+
     // ------------------------------------------------------------------ revise (1.18)
 
     @Test

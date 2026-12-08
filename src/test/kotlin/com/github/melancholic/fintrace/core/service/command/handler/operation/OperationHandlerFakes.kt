@@ -9,6 +9,7 @@ import com.github.melancholic.fintrace.core.domain.event.EntityType
 import com.github.melancholic.fintrace.core.domain.event.Event
 import com.github.melancholic.fintrace.core.domain.event.EventType
 import com.github.melancholic.fintrace.core.domain.event.payload.EventPayload
+import com.github.melancholic.fintrace.core.domain.event.projectionChanges
 import com.github.melancholic.fintrace.core.domain.event.payload.TemporalEventPayload
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
 import com.github.melancholic.fintrace.core.domain.projection.Projection
@@ -62,8 +63,8 @@ internal class RecordingProjectionApplier : ProjectionApplier {
 	val applied = mutableListOf<ProjectionChange>()
 	var cleared = 0
 
-	override fun apply(change: ProjectionChange) {
-		applied += change
+	override fun apply(event: Event) {
+		applied += event.projectionChanges()
 	}
 
 	override fun clear(workspaceId: UUID) {
@@ -75,7 +76,7 @@ internal class RecordingProjectionApplier : ProjectionApplier {
 			when (it) {
 				is ProjectionChange.Create -> it.rows
 				is ProjectionChange.Update -> it.rows
-				is ProjectionChange.Remove -> emptyList()
+				is ProjectionChange.Remove, is ProjectionChange.Touch -> emptyList()
 			}
 		}
 

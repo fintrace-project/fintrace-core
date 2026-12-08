@@ -6,7 +6,7 @@ import com.github.melancholic.fintrace.core.domain.command.ReviseOperationComman
 import com.github.melancholic.fintrace.core.domain.event.payload.BalanceOperationEventPayload
 import com.github.melancholic.fintrace.core.domain.event.payload.OperationRevised
 import com.github.melancholic.fintrace.core.domain.event.payload.OperationRevisedV1
-import com.github.melancholic.fintrace.core.domain.event.projectionChange
+import com.github.melancholic.fintrace.core.domain.event.projectionChanges
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
 import com.github.melancholic.fintrace.core.exception.ApplicationException
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
@@ -29,7 +29,7 @@ class ReviseOperationCommandHandler(
     override fun handle(command: ReviseOperationCommand, context: CommandContext): OperationProjection {
         validationService.validate(command)
         val event = registerEvent(command, context, buildEventPayload(command))
-        projectionApplier.apply(event.projectionChange())
+        projectionApplier.apply(event)
         return (event.payload as OperationRevised).projections().single()
     }
 

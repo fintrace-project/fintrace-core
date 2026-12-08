@@ -286,6 +286,44 @@ class AccountCommandIntegrationTest(
         assertEquals(0, count("t_accounts"))
     }
 
+    // ------------------------------------------------------------------ touched_at (4.15a)
+
+    @Test
+    fun `creating an account answers with the touched_at it stored`() {
+        val created = facade.processCommand(CreateAccountCommand(workspaceId = workspaceId, name = "cash", currency = "EUR", icon = null))
+
+        assertEquals(TestWorkspaces.latestRecordedAt(jdbc, created.id), created.touchedAt)
+        assertEquals(stored(created.id), created.touchedAt)
+    }
+
+    @Test
+    fun `an account opened with a balance answers with its anchor's later touch`() {
+        val created = facade.processCommand(
+            CreateAccountCommand(workspaceId = workspaceId, name = "cash", currency = "EUR", icon = null, initialBalance = BigDecimal.TEN)
+        )
+        val anchorRecordedAt = jdbc.sql("SELECT recorded_at FROM t_events WHERE aggregate_type = 'BALANCE_ANCHOR'")
+            .query(LocalDateTime::class.java)
+            .single()
+
+        assertEquals(anchorRecordedAt, stored(created.id), "the opening anchor touches the account after its own event")
+        assertEquals(stored(created.id), created.touchedAt)
+    }
+
+    @Test
+    fun `revising and archiving an account answer with the touched_at they stored`() {
+        val id = create()
+
+        val revised = facade.processCommand(ReviseAccountCommand(workspaceId = workspaceId, accountId = id, name = "renamed", icon = null))
+        assertEquals(TestWorkspaces.latestRecordedAt(jdbc, id), revised.touchedAt)
+        assertEquals(stored(id), revised.touchedAt)
+
+        val archived = facade.processCommand(SetAccountArchivedCommand(workspaceId = workspaceId, accountId = id, archived = true))
+        assertEquals(TestWorkspaces.latestRecordedAt(jdbc, id), archived.touchedAt)
+        assertEquals(stored(id), archived.touchedAt)
+    }
+
+    private fun stored(id: UUID) = TestWorkspaces.touchedAt(jdbc, "t_accounts", id)
+
     private fun anchorRow(): Pair<UUID, BigDecimal> = jdbc
         .sql("SELECT account_id, value FROM t_balance_anchors")
         .query { rs, _ ->

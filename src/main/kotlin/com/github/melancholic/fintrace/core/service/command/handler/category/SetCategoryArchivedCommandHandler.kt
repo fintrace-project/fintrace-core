@@ -5,12 +5,12 @@ import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
 import com.github.melancholic.fintrace.core.domain.command.CommandContext
 import com.github.melancholic.fintrace.core.domain.command.SetCategoryArchivedCommand
 import com.github.melancholic.fintrace.core.domain.event.payload.CategoryEventPayload
+import com.github.melancholic.fintrace.core.domain.event.touchedAt
 import com.github.melancholic.fintrace.core.domain.event.payload.CategoryRevised
 import com.github.melancholic.fintrace.core.domain.event.payload.CategoryRevisedV1
 import com.github.melancholic.fintrace.core.domain.projection.CategoryProjection
 import com.github.melancholic.fintrace.core.exception.ApplicationException
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
-import com.github.melancholic.fintrace.core.service.projection.ProjectionChange
 import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.validation.CategoryValidationService
 import org.springframework.stereotype.Component
@@ -31,54 +31,33 @@ class SetCategoryArchivedCommandHandler(
     override fun handle(command: SetCategoryArchivedCommand, context: CommandContext): CategoryProjection {
         validationService.validate(command)
 
-        if (command.archived) {
-            // Archive whole subtree
-            val forArchive = categoryDAO.findSubtreeIds(command.workspaceId, command.categoryId)
-                .map { archive(command, context, it) }
-
-            val category = forArchive.singleOrNull { it.id == command.categoryId }
-                ?: throw ApplicationException("Category '${command.categoryId}' was not part of its own subtree")
-
-            projectionApplier.apply(ProjectionChange.Update(forArchive))
-
-            return category
-        } else {
+        if (!command.archived) {
             // Restore only specific category
-            val category = restore(command, context, command.categoryId)
-            projectionApplier.apply(ProjectionChange.Update(listOf(category)))
-            return category
+            return setArchived(command, context, command.categoryId)
         }
+
+        // Archive whole subtree
+        return categoryDAO.findSubtreeIds(command.workspaceId, command.categoryId)
+            .map { setArchived(command, context, it) }
+            .singleOrNull { it.id == command.categoryId }
+            ?: throw ApplicationException("Category '${command.categoryId}' was not part of its own subtree")
     }
 
-
-    private fun archive(
+    private fun setArchived(
         command: SetCategoryArchivedCommand,
         context: CommandContext,
         categoryId: UUID
     ): CategoryProjection {
         val current = currentState(command.workspaceId, categoryId)
-        if (current.archived) {
-            // Already archived - just return current state
-            return current.projections().single()
+        if (current.archived == command.archived) {
+            // No event to take the touch time from, so answer with the row as stored
+            return categoryDAO.getById(command.workspaceId, categoryId)
         }
 
         val event = registerEvent(command, context, buildEventPayload(current, command.archived))
+        projectionApplier.apply(event)
         return (event.payload as CategoryRevised).projections().single()
-    }
-
-    private fun restore(
-        command: SetCategoryArchivedCommand,
-        context: CommandContext,
-        categoryId: UUID
-    ): CategoryProjection {
-        val current = currentState(command.workspaceId, categoryId)
-        if (!current.archived) {
-            // Already not archived - just return current state
-            return current.projections().single()
-        }
-
-        val event = registerEvent(command, context, buildEventPayload(current, command.archived))
-        return (event.payload as CategoryRevised).projections().single()
+            .copy(touchedAt = event.touchedAt())
     }
 
     private fun currentState(workspaceId: UUID, categoryId: UUID): CategoryEventPayload =
