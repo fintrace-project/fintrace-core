@@ -8,6 +8,7 @@ import com.github.melancholic.fintrace.core.dao.ImportJobDAO
 import com.github.melancholic.fintrace.core.dao.UsersDAO
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
 import com.github.melancholic.fintrace.core.domain.command.CreateAccountCommand
+import com.github.melancholic.fintrace.core.domain.command.CreateOperationCommand
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.entity.ImportJobStatistics
 import com.github.melancholic.fintrace.core.domain.entity.ImportJobStatus
@@ -50,6 +51,7 @@ import kotlin.test.assertTrue
 class ImportFacadeIntegrationTest(
     @Autowired private val importFacade: ImportFacade,
     @Autowired private val commandFacade: CommandFacade,
+    @Autowired private val adminFacade: AdminFacade,
     @Autowired private val workspaceFacade: WorkspaceFacade,
     @Autowired private val jdbc: JdbcClient,
     @Autowired private val workspaceService: WorkspaceService,
@@ -146,6 +148,58 @@ class ImportFacadeIntegrationTest(
         assertEquals(emptySet(), touched("t_accounts"))
         assertEquals(seededCategoryIds(), touched("t_categories"), "only the seed's own touches remain")
     }
+
+    @Test
+    fun `a successful import touches its workspace at the moment its job started`() {
+        val job = importFacade.importWorkspaceData(workspaceId, fullPayload())
+
+        assertEquals(jobStartedAt(job.id), TestWorkspaces.touchedAt(jdbc, "t_workspaces", workspaceId), "the same moment as its events")
+    }
+
+    @Test
+    fun `a failed import leaves the workspace's touched_at as it was`() {
+        val before = TestWorkspaces.touchedAt(jdbc, "t_workspaces", workspaceId)
+
+        importFacade.importWorkspaceData(workspaceId, payloadFailingAtDispatch())
+
+        assertEquals("NEW", status(), "sanity: the import failed")
+        assertEquals(before, TestWorkspaces.touchedAt(jdbc, "t_workspaces", workspaceId))
+    }
+
+    @Test
+    fun `the first write after an import touches what it names, and nothing else it imported`() {
+        importFacade.importWorkspaceData(workspaceId, fullPayload())
+
+        commandFacade.processCommand(
+            CreateOperationCommand(
+                workspaceId = workspaceId,
+                occurredAt = OCCURRED_AT.plusDays(2),
+                amount = BigDecimal("5.0000"),
+                accountId = CARD,
+                kind = OperationKind.EXPENSE,
+                categoryId = FOOD,
+                comment = null,
+            )
+        )
+
+        assertEquals(setOf(CARD), touched("t_accounts"))
+        assertEquals(seededCategoryIds() + FOOD, touched("t_categories"))
+    }
+
+    @Test
+    fun `replaying an imported workspace leaves what it imported untouched`() {
+        importFacade.importWorkspaceData(workspaceId, fullPayload())
+
+        adminFacade.replayWorkspace(workspaceId)
+
+        // A rebuild has no CommandContext; only each event's import marker keeps it from touching
+        assertEquals(emptySet(), touched("t_accounts"))
+        assertEquals(seededCategoryIds(), touched("t_categories"))
+    }
+
+    private fun jobStartedAt(jobId: UUID): LocalDateTime =
+        jdbc.sql("SELECT started_at FROM t_import_jobs WHERE id = :id").param("id", jobId)
+            .query(LocalDateTime::class.java).single()
 
     private fun touched(table: String): Set<UUID> =
         jdbc.sql("SELECT id FROM $table WHERE workspace_id = :ws AND touched_at IS NOT NULL")

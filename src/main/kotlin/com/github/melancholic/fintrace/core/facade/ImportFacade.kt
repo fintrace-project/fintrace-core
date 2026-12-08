@@ -69,7 +69,7 @@ class ImportFacadeImpl(
             }
             return runInNewTransaction(transactionManager, timeoutSeconds = IMPORT_TIMEOUT_SECONDS) {
                 val counts = importExecutionService.importWorkspaceData(workspace.id, currentUser, importJob, importRequest)
-                importLifecycleService.succeed(currentUser, workspace.id, jobId, counts, diagnostics)
+                importLifecycleService.succeed(currentUser, workspace.id, importJob.id, counts, diagnostics)
             }
         } catch (e: ImportCommandFailedException) {
             if (!isRefusal(e.cause)) {

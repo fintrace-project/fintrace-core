@@ -80,7 +80,7 @@ class ImportLifecycleServiceImpl(
                 "Couldn't finish import '$jobId': the workspace is no longer held by it"
             )
         }
-        return importJobDAO.complete(
+        val job = importJobDAO.complete(
             workspaceId = workspaceId,
             id = jobId,
             status = ImportJobStatus.SUCCEEDED,
@@ -88,6 +88,8 @@ class ImportLifecycleServiceImpl(
             diagnostics = diagnostics,
             problems = emptyList()
         )
+        workspaceDAO.touch(userId, workspaceId, job.startedAt)
+        return job
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -98,7 +100,7 @@ class ImportLifecycleServiceImpl(
         message: String?,
         diagnostics: List<ImportDiagnostic>,
         problems: List<ImportProblem>
-    ) : ImportJob {
+    ): ImportJob {
         if (!workspaceDAO.finishImport(userId, workspaceId, jobId, WorkspaceStatus.NEW)) {
             logger.warn { "Import '$jobId' failed, but its workspace was no longer held by it - status left as found" }
         }
