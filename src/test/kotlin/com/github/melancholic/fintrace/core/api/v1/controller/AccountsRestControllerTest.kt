@@ -4,6 +4,8 @@ import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
 import com.github.melancholic.fintrace.core.dao.UsersDAO
 import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
+import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
+import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -34,6 +36,7 @@ class AccountsRestControllerTest(
     @Autowired private val jdbc: JdbcClient,
     @Autowired private val workspaceDAO: WorkspaceDAO,
     @Autowired private val usersDAO: UsersDAO,
+    @Autowired private val accountDAO: AccountProjectionDAO,
 ) {
 
     private lateinit var workspaceId: UUID
@@ -249,6 +252,29 @@ class AccountsRestControllerTest(
         assertEquals(0, count())
         assertEquals(0, anchorCount())
     }
+
+    @Test
+    fun `answers with touchedAt, the same on a write and on a read`() {
+        val created = mvc.perform(createRequest()).andExpect(status().isCreated).andReturn().response.contentAsString
+        val touchedAt = touchedAtOf(created)
+
+        mvc.perform(get("$accountsPath/${idOf(created)}").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.touchedAt").value(touchedAt))
+    }
+
+    @Test
+    fun `answers touchedAt null for an account nothing has written to`() {
+        // Seeded without an event, as an imported account is until its first write
+        val id = TestWorkspaces.seedAccount(accountDAO, workspaceId)
+
+        mvc.perform(get("$accountsPath/$id").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.touchedAt").value(nullValue()))
+    }
+
+    private fun touchedAtOf(json: String): String =
+        Regex("\"touchedAt\"\\s*:\\s*\"([^\"]+)\"").find(json)!!.groupValues[1]
 
     private fun anchorCount() =
         jdbc.sql("SELECT count(*) FROM t_balance_anchors").query(Int::class.java).single()

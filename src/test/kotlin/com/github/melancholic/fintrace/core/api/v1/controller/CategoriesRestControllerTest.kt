@@ -265,6 +265,17 @@ class CategoriesRestControllerTest(
             .contentType(MediaType.APPLICATION_JSON)
             .content(body(parent, name, icon))
 
+    @Test
+    fun `answers with touchedAt, the same on a write and on a read`() {
+        val created = mvc.perform(createRequest(parent = expenseRootId(), name = "Food"))
+            .andExpect(status().isCreated).andReturn().response.contentAsString
+        val touchedAt = Regex("\"touchedAt\"\\s*:\\s*\"([^\"]+)\"").find(created)!!.groupValues[1]
+
+        mvc.perform(get("$categoriesPath/${idOf(created)}").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.touchedAt").value(touchedAt))
+    }
+
     private fun body(parent: UUID, name: String, icon: String? = null) =
         if (icon == null) """{"name":"$name","parentId":"$parent"}"""
         else """{"name":"$name","parentId":"$parent","icon":"$icon"}"""

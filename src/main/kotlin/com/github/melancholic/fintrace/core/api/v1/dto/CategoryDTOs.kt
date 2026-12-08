@@ -40,5 +40,6 @@ data class CategoryResponse(
     val archived: Boolean,
     val systemCode: CategorySystemCode?,
     val icon: String?,
-    val recordedAt: LocalDateTime
+    val recordedAt: LocalDateTime,
+    val touchedAt: LocalDateTime?
 )

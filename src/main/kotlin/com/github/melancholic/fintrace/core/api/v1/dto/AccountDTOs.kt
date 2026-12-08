@@ -40,5 +40,6 @@ data class AccountResponse(
     val currency: String,
     val archived: Boolean,
     val icon: String?,
-    val recordedAt: LocalDateTime
+    val recordedAt: LocalDateTime,
+    val touchedAt: LocalDateTime?
 )

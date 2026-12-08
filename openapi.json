@@ -3095,6 +3095,10 @@
           "deletedAt" : {
             "type" : [ "string", "null" ],
             "format" : "date-time"
+          },
+          "touchedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
           }
         },
         "required" : [ "createdAt", "defaultCurrency", "id", "name", "status", "updatedAt", "version" ]
@@ -3331,6 +3335,10 @@
           "recordedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "touchedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
           }
         },
         "required" : [ "archived", "id", "kind", "name", "recordedAt", "workspaceId" ]
@@ -3378,6 +3386,10 @@
           },
           "recordedAt" : {
             "type" : "string",
+            "format" : "date-time"
+          },
+          "touchedAt" : {
+            "type" : [ "string", "null" ],
             "format" : "date-time"
           }
         },

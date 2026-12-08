@@ -362,6 +362,16 @@ class WorkspacesRestControllerTest(
 		assertEquals(1, count(), "nothing may be created or removed for an unauthenticated caller")
 	}
 
+	@Test
+	fun `answers with touchedAt, set at creation and the same on a read`() {
+		val created = mvc.perform(createRequest()).andExpect(status().isCreated).andReturn().response.contentAsString
+		val touchedAt = Regex("\"touchedAt\"\\s*:\\s*\"([^\"]+)\"").find(created)!!.groupValues[1]
+
+		mvc.perform(get(WORKSPACES_PATH).with(user(USER)))
+			.andExpect(status().isOk)
+			.andExpect(jsonPath("$.items[0].touchedAt").value(touchedAt))
+	}
+
 	private fun createRequest(body: String = createBody()) = post(WORKSPACES_PATH)
 		.with(user(USER))
 		.with(csrf())
