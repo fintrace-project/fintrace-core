@@ -32,7 +32,6 @@ class ReviseOperationCommandHandlerTest {
 	private val validation = RecordingValidation()
 
 	private fun handler(validation: RecordingValidation = this.validation) = ReviseOperationCommandHandler(
-		timestampProvider = FixedTimestampProvider(RECORDED_AT),
 		projectionApplier = projections,
 		validationService = validation,
 		eventsDAO = events,

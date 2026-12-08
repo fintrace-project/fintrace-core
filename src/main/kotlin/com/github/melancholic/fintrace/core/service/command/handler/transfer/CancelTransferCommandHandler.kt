@@ -9,14 +9,12 @@ import com.github.melancholic.fintrace.core.domain.event.payload.TransferStateEv
 import com.github.melancholic.fintrace.core.domain.event.projectionChanges
 import com.github.melancholic.fintrace.core.exception.ApplicationException
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
-import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.validation.TransferValidationService
 import org.springframework.stereotype.Component
 import kotlin.reflect.KClass
 
 @Component
 class CancelTransferCommandHandler(
-    private val timestampProvider: TimestampProvider,
     private val projectionApplier: ProjectionApplier,
     private val validationService: TransferValidationService,
     eventsDAO: EventsDAO,
@@ -35,7 +33,7 @@ class CancelTransferCommandHandler(
             id = command.transferId,
             workspaceId = command.workspaceId,
             legIds = setOf(current.source.operationId, current.target.operationId),
-            recordedAt = timestampProvider.now()
+            recordedAt = context.recordedAt
         )
 
         val event = registerEvent(command, context, payload)

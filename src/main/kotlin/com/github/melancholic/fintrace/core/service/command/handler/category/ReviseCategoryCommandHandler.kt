@@ -10,14 +10,12 @@ import com.github.melancholic.fintrace.core.domain.event.touchedAt
 import com.github.melancholic.fintrace.core.domain.projection.CategoryProjection
 import com.github.melancholic.fintrace.core.exception.ApplicationException
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
-import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.validation.CategoryValidationService
 import org.springframework.stereotype.Component
 import kotlin.reflect.KClass
 
 @Component
 class ReviseCategoryCommandHandler(
-    private val timestampProvider: TimestampProvider,
     private val projectionApplier: ProjectionApplier,
     private val validationService: CategoryValidationService,
     eventsDAO: EventsDAO,
@@ -26,13 +24,13 @@ class ReviseCategoryCommandHandler(
 
     override fun handle(command: ReviseCategoryCommand, context: CommandContext): CategoryProjection {
         validationService.validate(command)
-        val event = registerEvent(command, context, buildEventPayload(command))
+        val event = registerEvent(command, context, buildEventPayload(command, context))
         projectionApplier.apply(event)
         return (event.payload as CategoryRevised).projections().single()
             .copy(touchedAt = event.touchedAt())
     }
 
-    private fun buildEventPayload(command: ReviseCategoryCommand): CategoryRevised {
+    private fun buildEventPayload(command: ReviseCategoryCommand, context: CommandContext): CategoryRevised {
         val current = currentPayload(command.workspaceId, command.categoryId) as? CategoryEventPayload
             ?: throw ApplicationException("Latest event for category '${command.categoryId}' is not an category payload")
 
@@ -46,7 +44,7 @@ class ReviseCategoryCommandHandler(
             archived = current.archived,
             systemCode = current.systemCode,
             externalRef = current.externalRef,
-            recordedAt = timestampProvider.now()
+            recordedAt = context.recordedAt
         )
     }
 }

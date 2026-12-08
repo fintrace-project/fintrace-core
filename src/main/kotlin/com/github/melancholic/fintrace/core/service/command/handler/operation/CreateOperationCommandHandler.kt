@@ -9,7 +9,6 @@ import com.github.melancholic.fintrace.core.domain.event.payload.OperationCreate
 import com.github.melancholic.fintrace.core.domain.event.projectionChanges
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
-import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.util.UUIDGenerator
 import com.github.melancholic.fintrace.core.validation.OperationValidationService
 import org.springframework.stereotype.Component
@@ -17,7 +16,6 @@ import kotlin.reflect.KClass
 
 @Component
 class CreateOperationCommandHandler(
-    private val timestampProvider: TimestampProvider,
     private val uuidGenerator: UUIDGenerator,
     private val projectionApplier: ProjectionApplier,
     private val validationService: OperationValidationService,
@@ -28,12 +26,12 @@ class CreateOperationCommandHandler(
 
     override fun handle(command: CreateOperationCommand, context: CommandContext): OperationProjection {
         validationService.validate(command)
-        val event = registerEvent(command, context, buildEventPayload(command))
+        val event = registerEvent(command, context, buildEventPayload(command, context))
         projectionApplier.apply(event)
         return (event.payload as OperationCreated).projections().single()
     }
 
-    private fun buildEventPayload(command: CreateOperationCommand): OperationCreated {
+    private fun buildEventPayload(command: CreateOperationCommand, context: CommandContext): OperationCreated {
         val categoryId = command.categoryId
             ?: categoryDAO.getFallbackCategory(
                 command.workspaceId,
@@ -49,7 +47,7 @@ class CreateOperationCommandHandler(
             categoryId = categoryId,
             comment = command.comment,
             occurredAt = command.occurredAt,
-            recordedAt = timestampProvider.now(),
+            recordedAt = context.recordedAt,
             transferId = null,
             counterpartId = null,
             externalRef = command.externalRef,

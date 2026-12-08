@@ -6,13 +6,13 @@ import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
 import com.github.melancholic.fintrace.core.domain.command.*
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.entity.CategorySystemCode
+import com.github.melancholic.fintrace.core.domain.entity.ImportJobInfo
 import com.github.melancholic.fintrace.core.domain.entity.ImportJobStatistics
 import com.github.melancholic.fintrace.core.domain.event.EntityType
 import com.github.melancholic.fintrace.core.exception.ApplicationException
 import com.github.melancholic.fintrace.core.exception.ImportCommandFailedException
 import com.github.melancholic.fintrace.core.service.command.CommandDispatcher
 import com.github.melancholic.fintrace.core.util.CategoriesTreeTraverser
-import com.github.melancholic.fintrace.core.util.TimestampProvider
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
@@ -23,7 +23,7 @@ interface ImportExecutionService {
     fun importWorkspaceData(
         workspaceId: UUID,
         userId: UUID,
-        jobId: UUID,
+        importJob: ImportJobInfo,
         request: ImportEnvelopRequest
     ): ImportJobStatistics
 }
@@ -32,28 +32,38 @@ interface ImportExecutionService {
 @Transactional(propagation = Propagation.MANDATORY)
 class ImportExecutionServiceImpl(
     private val commandDispatcher: CommandDispatcher,
-    private val categoryProjectionDAO: CategoryProjectionDAO,
-    private val timestampProvider: TimestampProvider
+    private val categoryProjectionDAO: CategoryProjectionDAO
 ) : ImportExecutionService {
 
     override fun importWorkspaceData(
         workspaceId: UUID,
         userId: UUID,
-        jobId: UUID,
+        importJob: ImportJobInfo,
         request: ImportEnvelopRequest
     ): ImportJobStatistics {
-        val statistics = ImportJobStatistics(
-            accounts = importAccounts(workspaceId, jobId, userId, request),
-            categories = importCategories(workspaceId, jobId, userId, request),
-            operations = importOperations(workspaceId, jobId, userId, request),
-            transfers = importTransfers(workspaceId, jobId, userId, request),
-            anchors = importAnchors(workspaceId, jobId, userId, request),
+        val context = CommandContext(
+            initiator = userId,
+            recordedAt = importJob.startedAt,
+            importer = request.importer(),
+            importJobId = importJob.id
         )
-        archiveAccounts(workspaceId, jobId, userId, request)
+
+        val statistics = ImportJobStatistics(
+            accounts = importAccounts(context, workspaceId, request),
+            categories = importCategories(context, workspaceId, request),
+            operations = importOperations(context, workspaceId, request),
+            transfers = importTransfers(context, workspaceId, request),
+            anchors = importAnchors(context, workspaceId, request),
+        )
+        archiveAccounts(context, workspaceId, request)
         return statistics
     }
 
-    private fun importAccounts(workspaceId: UUID, jobId: UUID, userId: UUID, request: ImportEnvelopRequest): Int {
+    private fun importAccounts(
+        context: CommandContext,
+        workspaceId: UUID,
+        request: ImportEnvelopRequest
+    ): Int {
         val imported = request.payload.accounts.asSequence()
             .map {
                 CreateAccountCommand(
@@ -67,13 +77,17 @@ class ImportExecutionServiceImpl(
                     initialBalanceAt = it.initialBalanceAt,
                 )
             }
-            .map { dispatch(it, EntityType.ACCOUNT, it.id, userId, jobId, request) }
+            .map { dispatch(it, EntityType.ACCOUNT, it.id, context) }
             .count()
-        logger.info { "[importId=$jobId] Imported $imported accounts into workspace" }
+        logger.info { "[importId=${context.importJobId}] Imported $imported accounts into workspace" }
         return imported
     }
 
-    private fun importCategories(workspaceId: UUID, jobId: UUID, userId: UUID, request: ImportEnvelopRequest): Int {
+    private fun importCategories(
+        context: CommandContext,
+        workspaceId: UUID,
+        request: ImportEnvelopRequest
+    ): Int {
         val roots = mapOf(
             CategoryKind.INCOME to categoryProjectionDAO.getBySystemCode(
                 workspaceId,
@@ -102,14 +116,18 @@ class ImportExecutionServiceImpl(
                     icon = it.icon
                 )
             }
-            .map { dispatch(it, EntityType.CATEGORY, it.id, userId, jobId, request) }
+            .map { dispatch(it, EntityType.CATEGORY, it.id, context) }
             .count()
 
-        logger.info { "[importId=$jobId] Imported $imported categories into workspace" }
+        logger.info { "[importId=${context.importJobId}] Imported $imported categories into workspace" }
         return imported
     }
 
-    private fun importOperations(workspaceId: UUID, jobId: UUID, userId: UUID, request: ImportEnvelopRequest): Int {
+    private fun importOperations(
+        context: CommandContext,
+        workspaceId: UUID,
+        request: ImportEnvelopRequest
+    ): Int {
         val imported = request.payload.operations.asSequence()
             .map {
                 CreateOperationCommand(
@@ -124,13 +142,17 @@ class ImportExecutionServiceImpl(
                     comment = it.comment
                 )
             }
-            .map { dispatch(it, EntityType.OPERATION, it.id, userId, jobId, request) }
+            .map { dispatch(it, EntityType.OPERATION, it.id, context) }
             .count()
-        logger.info { "[importId=$jobId] Imported $imported operations into workspace" }
+        logger.info { "[importId=${context.importJobId}] Imported $imported operations into workspace" }
         return imported
     }
 
-    private fun importTransfers(workspaceId: UUID, jobId: UUID, userId: UUID, request: ImportEnvelopRequest): Int {
+    private fun importTransfers(
+        context: CommandContext,
+        workspaceId: UUID,
+        request: ImportEnvelopRequest
+    ): Int {
         val imported = request.payload.transfers.asSequence()
             .map {
                 CreateTransferCommand(
@@ -145,22 +167,17 @@ class ImportExecutionServiceImpl(
                     comment = it.comment,
                 )
             }
-            .map {
-                dispatch(
-                    it,
-                    EntityType.TRANSFER,
-                    it.id,
-                    userId,
-                    jobId,
-                    request
-                )
-            }
+            .map { dispatch(it, EntityType.TRANSFER, it.id, context) }
             .count()
-        logger.info { "[importId=$jobId] Imported $imported transfers into workspace" }
+        logger.info { "[importId=${context.importJobId}] Imported $imported transfers into workspace" }
         return imported
     }
 
-    private fun importAnchors(workspaceId: UUID, jobId: UUID, userId: UUID, request: ImportEnvelopRequest): Int {
+    private fun importAnchors(
+        context: CommandContext,
+        workspaceId: UUID,
+        request: ImportEnvelopRequest
+    ): Int {
         val imported = request.payload.balanceAnchors.asSequence()
             .map {
                 CreateBalanceAnchorCommand(
@@ -172,13 +189,17 @@ class ImportExecutionServiceImpl(
                     occurredAt = it.occurredAt
                 )
             }
-            .map { dispatch(it, EntityType.BALANCE_ANCHOR, it.id, userId, jobId, request) }
+            .map { dispatch(it, EntityType.BALANCE_ANCHOR, it.id, context) }
             .count()
-        logger.info { "[importId=$jobId] Imported $imported balance anchors into workspace" }
+        logger.info { "[importId=${context.importJobId}] Imported $imported balance anchors into workspace" }
         return imported
     }
 
-    private fun archiveAccounts(workspaceId: UUID, jobId: UUID, userId: UUID, request: ImportEnvelopRequest) {
+    private fun archiveAccounts(
+        context: CommandContext,
+        workspaceId: UUID,
+        request: ImportEnvelopRequest
+    ) {
         val archived = request.payload.accounts.asSequence()
             .filter { it.archived }
             .map {
@@ -188,28 +209,18 @@ class ImportExecutionServiceImpl(
                     archived = true,
                 )
             }
-            .map { dispatch(it, EntityType.ACCOUNT, it.accountId, userId, jobId, request) }
+            .map { dispatch(it, EntityType.ACCOUNT, it.accountId, context) }
             .count()
-        logger.info { "[importId=$jobId] Archived $archived accounts" }
+        logger.info { "[importId=${context.importJobId}] Archived $archived accounts" }
     }
 
     private fun <R> dispatch(
         command: Command<R>,
         entityType: EntityType,
         entityId: UUID?,
-        userId: UUID,
-        importJobId: UUID,
-        request: ImportEnvelopRequest
+        context: CommandContext
     ): R = try {
-        commandDispatcher.dispatch(
-            command,
-            CommandContext(
-                initiator = userId,
-                initAt = timestampProvider.now(),
-                importer = request.importer(),
-                importJobId = importJobId
-            )
-        )
+        commandDispatcher.dispatch(command, context)
     } catch (e: Exception) {
         throw ImportCommandFailedException(entityType, entityId, e)
     }

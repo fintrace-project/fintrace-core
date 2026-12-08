@@ -12,14 +12,12 @@ import com.github.melancholic.fintrace.core.domain.event.projectionChanges
 import com.github.melancholic.fintrace.core.exception.ApplicationException
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
 import com.github.melancholic.fintrace.core.service.transfer.TransferLoader
-import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.validation.TransferValidationService
 import org.springframework.stereotype.Component
 import kotlin.reflect.KClass
 
 @Component
 class ReviseTransferCommandHandler(
-    private val timestampProvider: TimestampProvider,
     private val projectionApplier: ProjectionApplier,
     private val validationService: TransferValidationService,
     private val transferLoader: TransferLoader,
@@ -39,7 +37,7 @@ class ReviseTransferCommandHandler(
             id = command.transferId,
             workspaceId = command.workspaceId,
             occurredAt = command.occurredAt,
-            recordedAt = timestampProvider.now(),
+            recordedAt = context.recordedAt,
             comment = command.comment,
             externalRef = current.externalRef,
             source = TransferLegPayload(

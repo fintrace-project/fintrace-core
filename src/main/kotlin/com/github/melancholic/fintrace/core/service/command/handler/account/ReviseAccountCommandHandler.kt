@@ -10,14 +10,12 @@ import com.github.melancholic.fintrace.core.domain.event.touchedAt
 import com.github.melancholic.fintrace.core.domain.projection.AccountProjection
 import com.github.melancholic.fintrace.core.exception.ApplicationException
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
-import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.validation.AccountCommandValidationService
 import org.springframework.stereotype.Component
 import kotlin.reflect.KClass
 
 @Component
 class ReviseAccountCommandHandler(
-    private val timestampProvider: TimestampProvider,
     private val projectionApplier: ProjectionApplier,
     private val validationService: AccountCommandValidationService,
     eventsDAO: EventsDAO,
@@ -28,12 +26,12 @@ class ReviseAccountCommandHandler(
 
     override fun handle(command: ReviseAccountCommand, context: CommandContext): AccountProjection {
         validationService.validate(command)
-        val event = registerEvent(command, context, buildEventPayload(command))
+        val event = registerEvent(command, context, buildEventPayload(command, context))
         projectionApplier.apply(event)
         return (event.payload as AccountRevised).projections().single().copy(touchedAt = event.touchedAt())
     }
 
-    private fun buildEventPayload(command: ReviseAccountCommand): AccountRevised {
+    private fun buildEventPayload(command: ReviseAccountCommand, context: CommandContext): AccountRevised {
         val current = currentPayload(command.workspaceId, command.accountId) as? AccountEventPayload
             ?: throw ApplicationException("Latest event for account '${command.accountId}' is not an account payload")
 
@@ -45,7 +43,7 @@ class ReviseAccountCommandHandler(
             icon = command.icon,
             archived = current.archived,
             externalRef = current.externalRef,
-            recordedAt = timestampProvider.now()
+            recordedAt = context.recordedAt
         )
     }
 }

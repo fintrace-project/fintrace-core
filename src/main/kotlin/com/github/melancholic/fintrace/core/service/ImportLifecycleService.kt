@@ -22,7 +22,7 @@ import java.util.*
 
 interface ImportLifecycleService {
 
-    fun begin(userId: UUID, workspaceId: UUID, importer: ImporterDetails): UUID
+    fun begin(userId: UUID, workspaceId: UUID, importer: ImporterDetails): ImportJobInfo
 
     fun succeed(
         userId: UUID,
@@ -54,16 +54,16 @@ class ImportLifecycleServiceImpl(
 ) : ImportLifecycleService {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    override fun begin(userId: UUID, workspaceId: UUID, importer: ImporterDetails): UUID {
+    override fun begin(userId: UUID, workspaceId: UUID, importer: ImporterDetails): ImportJobInfo {
         val version = checkImportable(userId, workspaceId)
-        val jobId = importJobDAO.create(workspaceId = workspaceId, startedBy = userId, importer = importer)
-        if (!workspaceDAO.startImport(userId, workspaceId, jobId, version)) {
+        val importJobHeader = importJobDAO.create(workspaceId = workspaceId, startedBy = userId, importer = importer)
+        if (!workspaceDAO.startImport(userId, workspaceId, importJobHeader.id, version)) {
             throw ActionConflictException(
                 CoreErrorCode.WORKSPACE_NOT_IMPORTABLE,
                 "Couldn't start import: concurrent modification of the workspace"
             )
         }
-        return jobId
+        return importJobHeader
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

@@ -15,7 +15,6 @@ import com.github.melancholic.fintrace.core.domain.projection.OperationProjectio
 import com.github.melancholic.fintrace.core.domain.projection.Projection
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
 import com.github.melancholic.fintrace.core.service.projection.ProjectionChange
-import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.validation.OperationValidationService
 import java.time.LocalDateTime
 import java.util.*
@@ -107,11 +106,6 @@ internal class RecordingValidation(private val failure: RuntimeException? = null
 	}
 }
 
-internal class FixedTimestampProvider(private val now: LocalDateTime) : TimestampProvider {
-	override fun now(): LocalDateTime = now
-	override fun today() = now().toLocalDate()
-}
-
 internal object HandlerFixtures {
 	val WORKSPACE: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-000000000001")
 	val OPERATION: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-456789abcdef")
@@ -120,5 +114,5 @@ internal object HandlerFixtures {
 	val ACCOUNT: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000aaaa")
 	val CATEGORY: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000bbbb")
     val RECORDER: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000eeee")
-    val CONTEXT = CommandContext(initiator = RECORDER, initAt = RECORDED_AT)
+    val CONTEXT = CommandContext(initiator = RECORDER, recordedAt = RECORDED_AT)
 }

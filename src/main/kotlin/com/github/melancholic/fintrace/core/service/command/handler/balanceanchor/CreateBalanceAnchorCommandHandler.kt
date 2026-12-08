@@ -9,7 +9,6 @@ import com.github.melancholic.fintrace.core.domain.event.payload.BalanceAnchorCr
 import com.github.melancholic.fintrace.core.domain.event.projectionChanges
 import com.github.melancholic.fintrace.core.service.BalanceAnchorContainerFactory
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
-import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.util.UUIDGenerator
 import com.github.melancholic.fintrace.core.validation.BalanceAnchorValidationService
 import org.springframework.stereotype.Component
@@ -17,7 +16,6 @@ import kotlin.reflect.KClass
 
 @Component
 class CreateBalanceAnchorCommandHandler(
-    private val timestampProvider: TimestampProvider,
     private val uuidGenerator: UUIDGenerator,
     private val projectionApplier: ProjectionApplier,
     private val validationService: BalanceAnchorValidationService,
@@ -30,13 +28,12 @@ class CreateBalanceAnchorCommandHandler(
 
     override fun handle(command: CreateBalanceAnchorCommand, context: CommandContext): BalanceAnchorContainer {
         validationService.validate(command)
-        val event = registerEvent(command, context, buildEventPayload(command))
+        val event = registerEvent(command, context, buildEventPayload(command, context))
         projectionApplier.apply(event)
         return anchorContainerFactory.buildBalanceAnchorContainer((event.payload as BalanceAnchorCreated).projections().single())
     }
 
-    private fun buildEventPayload(command: CreateBalanceAnchorCommand): BalanceAnchorCreated {
-        val now = timestampProvider.now()
+    private fun buildEventPayload(command: CreateBalanceAnchorCommand, context: CommandContext): BalanceAnchorCreated {
         return BalanceAnchorCreatedV1(
             id = command.id ?: uuidGenerator.nextUUID(),
             workspaceId = command.workspaceId,
@@ -44,7 +41,7 @@ class CreateBalanceAnchorCommandHandler(
             value = command.value,
             occurredAt = command.occurredAt,
             externalRef = command.externalRef,
-            recordedAt = now
+            recordedAt = context.recordedAt
         )
     }
 }

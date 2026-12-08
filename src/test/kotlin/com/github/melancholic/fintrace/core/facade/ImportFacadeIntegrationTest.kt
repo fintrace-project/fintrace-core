@@ -126,6 +126,32 @@ class ImportFacadeIntegrationTest(
     }
 
     @Test
+    fun `an import's events are all recorded at the moment its job started`() {
+        val job = importFacade.importWorkspaceData(workspaceId, fullPayload())
+        val startedAt = jdbc.sql("SELECT started_at FROM t_import_jobs WHERE id = :id").param("id", job.id)
+            .query(LocalDateTime::class.java).single()
+
+        val recordedAt = jdbc.sql("SELECT DISTINCT recorded_at FROM t_events WHERE import_job_id = :id")
+            .param("id", job.id)
+            .query(LocalDateTime::class.java)
+            .list()
+
+        assertEquals(listOf(startedAt), recordedAt, "one import, one moment")
+    }
+
+    @Test
+    fun `an import touches no account or category`() {
+        importFacade.importWorkspaceData(workspaceId, fullPayload())
+
+        assertEquals(emptySet(), touched("t_accounts"))
+        assertEquals(seededCategoryIds(), touched("t_categories"), "only the seed's own touches remain")
+    }
+
+    private fun touched(table: String): Set<UUID> =
+        jdbc.sql("SELECT id FROM $table WHERE workspace_id = :ws AND touched_at IS NOT NULL")
+            .param("ws", workspaceId).query(UUID::class.java).list().filterNotNull().toSet()
+
+    @Test
     fun `a command's events name no import job`() {
         commandFacade.processCommand(
             CreateAccountCommand(
@@ -563,7 +589,7 @@ class ImportFacadeIntegrationTest(
         userId = TestWorkspaces.ownerId(usersDAO),
         workspaceId = workspaceId,
         importer = ImporterDetails(name = IMPORTER_NAME, version = IMPORTER_VERSION)
-    )
+    ).id
 
     private fun ownerId(): UUID = TestWorkspaces.ownerId(usersDAO)
 

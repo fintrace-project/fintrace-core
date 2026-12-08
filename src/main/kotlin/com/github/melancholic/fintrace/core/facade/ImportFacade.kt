@@ -42,7 +42,8 @@ class ImportFacadeImpl(
         }
         val diagnostics = mapper.toDomainList(importRequest.payload.diagnostics)
 
-        val jobId = importLifecycleService.begin(currentUser, workspace.id, importRequest.importer())
+        val importJob = importLifecycleService.begin(currentUser, workspace.id, importRequest.importer())
+        val jobId = importJob.id
         try {
             val problems = runInNewTransaction(transactionManager, readOnly = true) {
                 importValidationService.validate(workspaceId, importRequest.payload)
@@ -67,7 +68,7 @@ class ImportFacadeImpl(
                 )
             }
             return runInNewTransaction(transactionManager, timeoutSeconds = IMPORT_TIMEOUT_SECONDS) {
-                val counts = importExecutionService.importWorkspaceData(workspace.id, currentUser, jobId, importRequest)
+                val counts = importExecutionService.importWorkspaceData(workspace.id, currentUser, importJob, importRequest)
                 importLifecycleService.succeed(currentUser, workspace.id, jobId, counts, diagnostics)
             }
         } catch (e: ImportCommandFailedException) {

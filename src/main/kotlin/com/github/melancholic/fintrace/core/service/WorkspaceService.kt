@@ -207,7 +207,7 @@ class WorkspaceServiceImpl(
             ),
             CommandContext(
                 initiator = userId,
-                initAt = workspace.createdAt
+                recordedAt = workspace.createdAt
             )
         )
         commandDispatcher.dispatch(
@@ -221,7 +221,7 @@ class WorkspaceServiceImpl(
             ),
             CommandContext(
                 initiator = userId,
-                initAt = workspace.createdAt
+                recordedAt = workspace.createdAt
             )
         )
 
@@ -236,7 +236,7 @@ class WorkspaceServiceImpl(
             ),
             CommandContext(
                 initiator = userId,
-                initAt = workspace.createdAt
+                recordedAt = workspace.createdAt
             )
         )
         commandDispatcher.dispatch(
@@ -250,7 +250,7 @@ class WorkspaceServiceImpl(
             ),
             CommandContext(
                 initiator = userId,
-                initAt = workspace.createdAt
+                recordedAt = workspace.createdAt
             )
         )
     }

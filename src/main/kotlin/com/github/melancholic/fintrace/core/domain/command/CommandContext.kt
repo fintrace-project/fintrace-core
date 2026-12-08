@@ -6,7 +6,7 @@ import java.util.*
 
 data class CommandContext(
     val initiator: UUID,
-    val initAt: LocalDateTime,
+    val recordedAt: LocalDateTime,
     val importer: ImporterDetails? = null,
     val importJobId: UUID? = null,
 )

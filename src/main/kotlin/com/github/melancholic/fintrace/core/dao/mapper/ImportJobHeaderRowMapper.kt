@@ -1,0 +1,26 @@
+package com.github.melancholic.fintrace.core.dao.mapper
+
+import com.github.melancholic.fintrace.core.domain.entity.ImportJobHeader
+import com.github.melancholic.fintrace.core.domain.entity.ImportJobStatus
+import org.springframework.jdbc.core.RowMapper
+import org.springframework.stereotype.Component
+import java.sql.ResultSet
+import java.time.LocalDateTime
+import java.util.*
+
+@Component
+class ImportJobHeaderRowMapper : RowMapper<ImportJobHeader> {
+    override fun mapRow(
+        rs: ResultSet,
+        rowNum: Int
+    ): ImportJobHeader = ImportJobHeader(
+        id = rs.getObject("id", UUID::class.java),
+        workspaceId = rs.getObject("workspace_id", UUID::class.java),
+        status = ImportJobStatus.valueOf(rs.getString("status")),
+        startedBy = rs.getObject("started_by", UUID::class.java),
+        startedAt = rs.getObject("started_at", LocalDateTime::class.java),
+        finishedAt = rs.getObject("finished_at", LocalDateTime::class.java),
+        importerName = rs.getString("importer_name"),
+        importerVersion = rs.getString("importer_version")
+    )
+}

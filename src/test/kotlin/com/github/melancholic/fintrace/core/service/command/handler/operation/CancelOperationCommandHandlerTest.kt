@@ -24,7 +24,6 @@ class CancelOperationCommandHandlerTest {
 	private val validation = RecordingValidation()
 
 	private fun handler(validation: RecordingValidation = this.validation) = CancelOperationCommandHandler(
-		timestampProvider = FixedTimestampProvider(RECORDED_AT),
 		projectionApplier = projections,
 		validationService = validation,
 		eventsDAO = events,

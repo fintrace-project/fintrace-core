@@ -25,6 +25,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.test.context.support.WithMockUser
 import tools.jackson.databind.ObjectMapper
+import java.time.LocalDateTime
 import java.util.*
 import kotlin.test.*
 
@@ -279,6 +280,15 @@ class CategoryCommandIntegrationTest(
         assertEquals(TestWorkspaces.latestRecordedAt(jdbc, groceries.id), stored(groceries.id))
         assertEquals(sweetsArchivedAt, stored(sweets.id), "an already archived child gets no event, so no touch")
         assertEquals(stored(food.id), archived.touchedAt)
+        assertEquals(stored(food.id), stored(groceries.id), "one command, one moment: every node it archives shares it")
+    }
+
+    @Test
+    fun `the seeded categories are touched at the moment their workspace was created`() {
+        val createdAt = jdbc.sql("SELECT created_at FROM t_workspaces WHERE id = :id").param("id", workspaceId)
+            .query(LocalDateTime::class.java).single()
+
+        assertEquals(setOf(createdAt), categories().map { stored(it.id) }.toSet())
     }
 
     @Test

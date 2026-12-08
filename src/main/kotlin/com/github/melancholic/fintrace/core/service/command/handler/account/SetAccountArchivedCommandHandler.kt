@@ -10,14 +10,12 @@ import com.github.melancholic.fintrace.core.domain.event.touchedAt
 import com.github.melancholic.fintrace.core.domain.projection.AccountProjection
 import com.github.melancholic.fintrace.core.exception.ApplicationException
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
-import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.validation.AccountCommandValidationService
 import org.springframework.stereotype.Component
 import kotlin.reflect.KClass
 
 @Component
 class SetAccountArchivedCommandHandler(
-    private val timestampProvider: TimestampProvider,
     private val projectionApplier: ProjectionApplier,
     private val validationService: AccountCommandValidationService,
     eventsDAO: EventsDAO,
@@ -28,12 +26,12 @@ class SetAccountArchivedCommandHandler(
 
     override fun handle(command: SetAccountArchivedCommand, context: CommandContext): AccountProjection {
         validationService.validate(command)
-        val event = registerEvent(command, context, buildEventPayload(command))
+        val event = registerEvent(command, context, buildEventPayload(command, context))
         projectionApplier.apply(event)
         return (event.payload as AccountRevised).projections().single().copy(touchedAt = event.touchedAt())
     }
 
-    private fun buildEventPayload(command: SetAccountArchivedCommand): AccountRevised {
+    private fun buildEventPayload(command: SetAccountArchivedCommand, context: CommandContext): AccountRevised {
         val current = currentPayload(command.workspaceId, command.accountId) as? AccountEventPayload
             ?: throw ApplicationException("Latest event for account '${command.accountId}' is not an account payload")
 
@@ -41,7 +39,7 @@ class SetAccountArchivedCommandHandler(
             id = command.accountId,
             workspaceId = command.workspaceId,
             archived = command.archived,
-            recordedAt = timestampProvider.now(),
+            recordedAt = context.recordedAt,
             name = current.name,
             currency = current.currency,
             icon = current.icon,

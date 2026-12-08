@@ -11,7 +11,6 @@ import com.github.melancholic.fintrace.core.domain.event.payload.CategoryRevised
 import com.github.melancholic.fintrace.core.domain.projection.CategoryProjection
 import com.github.melancholic.fintrace.core.exception.ApplicationException
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
-import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.validation.CategoryValidationService
 import org.springframework.stereotype.Component
 import java.util.*
@@ -19,7 +18,6 @@ import kotlin.reflect.KClass
 
 @Component
 class SetCategoryArchivedCommandHandler(
-    private val timestampProvider: TimestampProvider,
     private val projectionApplier: ProjectionApplier,
     private val validationService: CategoryValidationService,
     private val categoryDAO: CategoryProjectionDAO,
@@ -54,7 +52,7 @@ class SetCategoryArchivedCommandHandler(
             return categoryDAO.getById(command.workspaceId, categoryId)
         }
 
-        val event = registerEvent(command, context, buildEventPayload(current, command.archived))
+        val event = registerEvent(command, context, buildEventPayload(current, command.archived, context))
         projectionApplier.apply(event)
         return (event.payload as CategoryRevised).projections().single()
             .copy(touchedAt = event.touchedAt())
@@ -64,7 +62,7 @@ class SetCategoryArchivedCommandHandler(
         currentPayload(workspaceId, categoryId) as? CategoryEventPayload
             ?: throw ApplicationException("Latest event for category '$categoryId' is not a category payload")
 
-    private fun buildEventPayload(current: CategoryEventPayload, archived: Boolean) = CategoryRevisedV1(
+    private fun buildEventPayload(current: CategoryEventPayload, archived: Boolean, context: CommandContext) = CategoryRevisedV1(
         id = current.id,
         workspaceId = current.workspaceId,
         parentId = current.parentId,
@@ -74,6 +72,6 @@ class SetCategoryArchivedCommandHandler(
         systemCode = current.systemCode,
         archived = archived,
         externalRef = current.externalRef,
-        recordedAt = timestampProvider.now()
+        recordedAt = context.recordedAt
     )
 }

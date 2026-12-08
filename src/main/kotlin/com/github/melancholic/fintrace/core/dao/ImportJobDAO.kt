@@ -1,5 +1,6 @@
 package com.github.melancholic.fintrace.core.dao
 
+import com.github.melancholic.fintrace.core.dao.mapper.ImportJobHeaderRowMapper
 import com.github.melancholic.fintrace.core.dao.mapper.ImportJobRowMapper
 import com.github.melancholic.fintrace.core.domain.entity.*
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
@@ -11,7 +12,7 @@ import tools.jackson.databind.ObjectMapper
 import java.util.*
 
 interface ImportJobDAO {
-    fun create(workspaceId: UUID, startedBy: UUID, importer: ImporterDetails): UUID
+    fun create(workspaceId: UUID, startedBy: UUID, importer: ImporterDetails): ImportJobInfo
 
     fun complete(
         workspaceId: UUID,
@@ -38,7 +39,8 @@ class ImportJobDAOImpl(
     private val uuidGenerator: UUIDGenerator,
     private val timestampProvider: TimestampProvider,
     private val mapper: ObjectMapper,
-    private val rowMapper: ImportJobRowMapper
+    private val rowMapper: ImportJobRowMapper,
+    private val rowMapperHeader: ImportJobHeaderRowMapper
 ) : ImportJobDAO {
 
     override fun create(workspaceId: UUID, startedBy: UUID, importer: ImporterDetails) =
@@ -50,7 +52,7 @@ class ImportJobDAOImpl(
             .param("startedBy", startedBy)
             .param("importerName", importer.name)
             .param("importerVersion", importer.version)
-            .query(UUID::class.java)
+            .query(rowMapperHeader)
             .single()
 
     override fun complete(
@@ -111,7 +113,7 @@ class ImportJobDAOImpl(
         const val CREATE_IMPORT_JOB = """
             INSERT INTO $TABLE (id, workspace_id, status, started_at, started_by, importer_name, importer_version)
             VALUES (:id, :workspaceId, :status, :startedAt, :startedBy, :importerName, :importerVersion)
-            RETURNING id
+            RETURNING id, workspace_id, status, started_by, started_at, finished_at, importer_name, importer_version
         """
 
         const val UPDATE_IMPORT_JOB = """

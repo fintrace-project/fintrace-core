@@ -297,16 +297,17 @@ class AccountCommandIntegrationTest(
     }
 
     @Test
-    fun `an account opened with a balance answers with its anchor's later touch`() {
+    fun `an account opened with a balance is one moment, its anchor and workspace included`() {
         val created = facade.processCommand(
             CreateAccountCommand(workspaceId = workspaceId, name = "cash", currency = "EUR", icon = null, initialBalance = BigDecimal.TEN)
         )
-        val anchorRecordedAt = jdbc.sql("SELECT recorded_at FROM t_events WHERE aggregate_type = 'BALANCE_ANCHOR'")
+        val recordedAt = jdbc.sql("SELECT DISTINCT recorded_at FROM t_events WHERE aggregate_type IN ('ACCOUNT', 'BALANCE_ANCHOR')")
             .query(LocalDateTime::class.java)
             .single()
 
-        assertEquals(anchorRecordedAt, stored(created.id), "the opening anchor touches the account after its own event")
-        assertEquals(stored(created.id), created.touchedAt)
+        assertEquals(recordedAt, stored(created.id))
+        assertEquals(recordedAt, created.touchedAt)
+        assertEquals(recordedAt, TestWorkspaces.touchedAt(jdbc, "t_workspaces", workspaceId))
     }
 
     @Test

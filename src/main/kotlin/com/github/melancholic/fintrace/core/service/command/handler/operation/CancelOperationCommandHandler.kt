@@ -7,14 +7,12 @@ import com.github.melancholic.fintrace.core.domain.event.payload.OperationCancel
 import com.github.melancholic.fintrace.core.domain.event.payload.OperationCanceledV1
 import com.github.melancholic.fintrace.core.domain.event.projectionChanges
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
-import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.validation.OperationValidationService
 import org.springframework.stereotype.Component
 import kotlin.reflect.KClass
 
 @Component
 class CancelOperationCommandHandler(
-    private val timestampProvider: TimestampProvider,
     private val projectionApplier: ProjectionApplier,
     private val validationService: OperationValidationService,
     eventsDAO: EventsDAO,
@@ -25,15 +23,15 @@ class CancelOperationCommandHandler(
 
     override fun handle(command: CancelOperationCommand, context: CommandContext) {
         validationService.validate(command)
-        val event = registerEvent(command, context, buildEventPayload(command))
+        val event = registerEvent(command, context, buildEventPayload(command, context))
         projectionApplier.apply(event)
     }
 
-    private fun buildEventPayload(command: CancelOperationCommand): OperationCanceled {
+    private fun buildEventPayload(command: CancelOperationCommand, context: CommandContext): OperationCanceled {
         return OperationCanceledV1(
             id = command.operationId,
             workspaceId = command.workspaceId,
-            recordedAt = timestampProvider.now()
+            recordedAt = context.recordedAt
         )
     }
 }

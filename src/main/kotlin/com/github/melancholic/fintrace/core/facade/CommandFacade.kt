@@ -26,9 +26,9 @@ class CommandFacadeImpl(
     override fun <R> processCommand(command: Command<R>): R {
         val userId = identityProvider.currentUserId()
         val workspace = workspaceService.requireWritable(userId, command.workspaceId)
-        val context = CommandContext(initiator = userId, initAt = timestampProvider.now())
+        val context = CommandContext(initiator = userId, recordedAt = timestampProvider.now())
         val result = commandDispatcher.dispatch(command, context)
-        workspaceService.touchWorkspace(userId, workspace.id, context.initAt)
+        workspaceService.touchWorkspace(userId, workspace.id, context.recordedAt)
         if (workspace.status == WorkspaceStatus.NEW) workspaceService.activateWorkspace(userId, command.workspaceId)
         return result
     }

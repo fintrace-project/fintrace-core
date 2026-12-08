@@ -10,14 +10,12 @@ import com.github.melancholic.fintrace.core.domain.event.projectionChanges
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
 import com.github.melancholic.fintrace.core.exception.ApplicationException
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
-import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.validation.OperationValidationService
 import org.springframework.stereotype.Component
 import kotlin.reflect.KClass
 
 @Component
 class ReviseOperationCommandHandler(
-    private val timestampProvider: TimestampProvider,
     private val projectionApplier: ProjectionApplier,
     private val validationService: OperationValidationService,
     eventsDAO: EventsDAO
@@ -28,12 +26,12 @@ class ReviseOperationCommandHandler(
 
     override fun handle(command: ReviseOperationCommand, context: CommandContext): OperationProjection {
         validationService.validate(command)
-        val event = registerEvent(command, context, buildEventPayload(command))
+        val event = registerEvent(command, context, buildEventPayload(command, context))
         projectionApplier.apply(event)
         return (event.payload as OperationRevised).projections().single()
     }
 
-    private fun buildEventPayload(command: ReviseOperationCommand): OperationRevised {
+    private fun buildEventPayload(command: ReviseOperationCommand, context: CommandContext): OperationRevised {
         val current = currentPayload(command.workspaceId, command.operationId) as? BalanceOperationEventPayload
             ?: throw ApplicationException("Latest event for account '${command.accountId}' is not an account payload")
 
@@ -46,7 +44,7 @@ class ReviseOperationCommandHandler(
             categoryId = command.categoryId,
             comment = command.comment,
             occurredAt = command.occurredAt,
-            recordedAt = timestampProvider.now(),
+            recordedAt = context.recordedAt,
             transferId = current.transferId,
             counterpartId = current.counterpartId,
             externalRef = current.externalRef,

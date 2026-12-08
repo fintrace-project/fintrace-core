@@ -67,7 +67,7 @@ class EventRecordedByTest(
         val other = insertUser()
 
         transactions.execute {
-            dispatcher.dispatch(cash(initialBalance = BigDecimal("5.0000")), CommandContext(initiator = other, initAt = LocalDateTime.now()))
+            dispatcher.dispatch(cash(initialBalance = BigDecimal("5.0000")), CommandContext(initiator = other, recordedAt = LocalDateTime.now()))
         }
 
         val written = events().filter { it.type in setOf("ACCOUNT", "BALANCE_ANCHOR") }

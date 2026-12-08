@@ -7,14 +7,12 @@ import com.github.melancholic.fintrace.core.domain.event.payload.BalanceAnchorCa
 import com.github.melancholic.fintrace.core.domain.event.payload.BalanceAnchorCanceledV1
 import com.github.melancholic.fintrace.core.domain.event.projectionChanges
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
-import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.validation.BalanceAnchorValidationService
 import org.springframework.stereotype.Component
 import kotlin.reflect.KClass
 
 @Component
 class CancelBalanceAnchorCommandHandler(
-    private val timestampProvider: TimestampProvider,
     private val projectionApplier: ProjectionApplier,
     private val validationService: BalanceAnchorValidationService,
     eventsDAO: EventsDAO,
@@ -25,16 +23,16 @@ class CancelBalanceAnchorCommandHandler(
 
     override fun handle(command: CancelBalanceAnchorCommand, context: CommandContext) {
         validationService.validate(command)
-        val event = registerEvent(command, context, buildEventPayload(command))
+        val event = registerEvent(command, context, buildEventPayload(command, context))
         projectionApplier.apply(event)
     }
 
-    private fun buildEventPayload(command: CancelBalanceAnchorCommand): BalanceAnchorCanceled {
+    private fun buildEventPayload(command: CancelBalanceAnchorCommand, context: CommandContext): BalanceAnchorCanceled {
         return BalanceAnchorCanceledV1(
             id = command.anchorId,
             workspaceId = command.workspaceId,
             accountId = command.accountId,
-            recordedAt = timestampProvider.now()
+            recordedAt = context.recordedAt
         )
     }
 }
