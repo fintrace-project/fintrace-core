@@ -16,6 +16,7 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
+import java.time.LocalDateTime
 import java.util.*
 import kotlin.test.assertEquals
 
@@ -66,7 +67,7 @@ class EventRecordedByTest(
         val other = insertUser()
 
         transactions.execute {
-            dispatcher.dispatch(cash(initialBalance = BigDecimal("5.0000")), CommandContext(initiator = other))
+            dispatcher.dispatch(cash(initialBalance = BigDecimal("5.0000")), CommandContext(initiator = other, initAt = LocalDateTime.now()))
         }
 
         val written = events().filter { it.type in setOf("ACCOUNT", "BALANCE_ANCHOR") }

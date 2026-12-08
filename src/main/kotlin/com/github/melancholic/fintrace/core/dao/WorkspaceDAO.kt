@@ -42,6 +42,8 @@ interface WorkspaceDAO {
         version: Long?
     ): Boolean
 
+    fun touch(userId: UUID, workspaceId: UUID, touchedAt: LocalDateTime): Boolean
+
     fun startImport(userId: UUID, workspaceId: UUID, jobId: UUID, version: Long): Boolean
 
     fun finishImport(userId: UUID, workspaceId: UUID, jobId: UUID, newStatus: WorkspaceStatus): Boolean
@@ -55,6 +57,7 @@ interface WorkspaceDAO {
     fun resetWorkspaceStatusIfImportAbandoned(id: UUID, staleBefore: LocalDateTime): Optional<Workspace>
 
     fun resetMultipleWorkspacesWithAbandonedImport(chunkSize: Int, staleBefore: LocalDateTime): List<UUID>
+
 }
 
 @Repository
@@ -161,6 +164,16 @@ class WorkspaceDAOImpl(
         return updated == 1
     }
 
+    override fun touch(
+        userId: UUID,
+        workspaceId: UUID,
+        touchedAt: LocalDateTime
+    ): Boolean = jdbc.sql(TOUCH)
+        .param("workspaceId", workspaceId)
+        .param("ownerId", userId)
+        .param("touchedAt", touchedAt)
+        .update() == 1
+
     override fun startImport(userId: UUID, workspaceId: UUID, jobId: UUID, version: Long): Boolean =
         jdbc.sql(START_IMPORT)
             .param("ownerId", userId)
@@ -227,22 +240,22 @@ class WorkspaceDAOImpl(
     }
 
     companion object {
-        const val TABLE = "t_workspaces"
+        const val TABLE_NAME = "t_workspaces"
 
         const val ALL_FIELDS =
             "id, name, status, owner_id, default_currency, created_at, updated_at, import_started_at, deleted_at, version, touched_at"
         const val INSERTABLE_COLUMNS =
-            "id, name, status, owner_id, default_currency, created_at, updated_at, version"
+            "id, name, status, owner_id, default_currency, created_at, updated_at, touched_at, version"
 
         const val CREATE_WORKSPACE = """
-            INSERT INTO $TABLE ($INSERTABLE_COLUMNS)
-            VALUES (:id, :name, :status, :ownerId, :defaultCurrency, :createdAt, :createdAt, 0)
+            INSERT INTO $TABLE_NAME ($INSERTABLE_COLUMNS)
+            VALUES (:id, :name, :status, :ownerId, :defaultCurrency, :createdAt, :createdAt, :createdAt, 0)
             RETURNING id       
         """
 
         const val GET_BY_ID_AND_OWNER_ID = """
             SELECT $ALL_FIELDS
-            FROM $TABLE
+            FROM $TABLE_NAME
             WHERE id = :id
             AND owner_id = :ownerId
             AND status <> 'DELETED'
@@ -250,7 +263,7 @@ class WorkspaceDAOImpl(
 
         const val SELECT_ALL_PER_OWNER = """
             SELECT $ALL_FIELDS
-            FROM $TABLE
+            FROM $TABLE_NAME
             WHERE owner_id = :ownerId 
                 AND status not in (:excludedStatuses)
             ORDER BY 
@@ -263,7 +276,7 @@ class WorkspaceDAOImpl(
         """
 
         const val CHANGE_STATUS = """
-            UPDATE $TABLE
+            UPDATE $TABLE_NAME
             SET status = :newStatus,
                 updated_at = :updatedAt,
                 deleted_at = CASE WHEN :newStatus = 'DELETED' THEN :updatedAt END,
@@ -281,7 +294,7 @@ class WorkspaceDAOImpl(
         """
 
         const val START_IMPORT = """
-            UPDATE $TABLE
+            UPDATE $TABLE_NAME
             SET status = 'IMPORTING',
                 import_started_at = :updatedAt,
                 import_job_id = :jobId,
@@ -294,7 +307,7 @@ class WorkspaceDAOImpl(
         """
 
         const val FINISH_IMPORT = """
-            UPDATE $TABLE
+            UPDATE $TABLE_NAME
             SET status = :newStatus,
                 import_started_at = NULL,
                 import_job_id = NULL,
@@ -314,7 +327,7 @@ class WorkspaceDAOImpl(
                 (SELECT count(t_accounts.id) FROM t_accounts WHERE workspace_id = w.id) AS num_of_accounts,
                 (SELECT count(t_categories.id) FROM t_categories WHERE workspace_id = w.id) AS num_of_categories,
                 (SELECT count(t_balance_anchors.id) FROM t_balance_anchors WHERE workspace_id = w.id) AS num_of_balance_anchors
-            FROM $TABLE w
+            FROM $TABLE_NAME w
             WHERE status = 'DELETED'
                 AND deleted_at < :cutoffDateTime
             ORDER BY w.id
@@ -322,14 +335,14 @@ class WorkspaceDAOImpl(
         """
 
         const val PURGE_WORKSPACE = """
-            DELETE FROM $TABLE
+            DELETE FROM $TABLE_NAME
             WHERE id = :workspaceId
                 AND version = :version
                 AND status = 'DELETED'
         """
 
         const val RESET_STATUS_IF_ABANDONED_IMPORT = """
-            UPDATE $TABLE
+            UPDATE $TABLE_NAME
             SET
                 status = 'NEW',
                 import_started_at = NULL,
@@ -341,7 +354,7 @@ class WorkspaceDAOImpl(
         """
 
         const val RESET_MULTIPLE_WORKSPACES_WITH_ABANDONED_IMPORT = """
-            UPDATE $TABLE
+            UPDATE $TABLE_NAME
             SET
                 status = 'NEW',
                 import_started_at = NULL,
@@ -349,13 +362,20 @@ class WorkspaceDAOImpl(
                 updated_at = :updatedAt,
                 version = version + 1
             WHERE id IN (
-                SELECT id FROM $TABLE
+                SELECT id FROM $TABLE_NAME
                 WHERE status = 'IMPORTING' AND import_started_at < :staleBefore
                 ORDER BY import_started_at
                 LIMIT :chunkSize
             )
             RETURNING id
         """
-    }
 
+        const val TOUCH = """
+            UPDATE $TABLE_NAME
+            SET touched_at = :touchedAt
+            WHERE id = :workspaceId
+                AND owner_id = :ownerId
+                AND (touched_at IS NULL OR touched_at < :touchedAt)
+        """
+    }
 }

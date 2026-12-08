@@ -120,5 +120,5 @@ internal object HandlerFixtures {
 	val ACCOUNT: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000aaaa")
 	val CATEGORY: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000bbbb")
     val RECORDER: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000eeee")
-    val CONTEXT = CommandContext(initiator = RECORDER)
+    val CONTEXT = CommandContext(initiator = RECORDER, initAt = RECORDED_AT)
 }

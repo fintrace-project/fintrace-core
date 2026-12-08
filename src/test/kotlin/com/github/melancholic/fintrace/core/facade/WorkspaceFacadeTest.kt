@@ -311,6 +311,66 @@ class WorkspaceFacadeTest(
 		assertTrue(facade.getWorkspace(id).version > before)
 	}
 
+	// ---------------------------------------------------------------- touched_at (4.15a)
+
+	@Test
+	fun `a new workspace is touched when it is created`() {
+		val id = facade.createWorkspace(CreateWorkspaceRequest("budget", "EUR")).id
+
+		val createdAt = jdbc.sql("SELECT created_at FROM t_workspaces WHERE id = :id").param("id", id)
+			.query(LocalDateTime::class.java).single()
+		assertEquals(createdAt, touchedAt(id), "or a new workspace sorts last in the selector")
+	}
+
+	@Test
+	fun `editing, archiving and unarchiving a workspace leave touched_at alone`() {
+		val id = activeWorkspace()
+		val before = touchedAt(id)
+
+		facade.editWorkspace(id, EditWorkspaceRequest(version = versionOf(id), workspaceName = "renamed", defaultCurrency = null))
+		facade.archiveWorkspace(id, versionOf(id))
+		facade.unarchiveWorkspace(id, versionOf(id))
+
+		assertEquals(before, touchedAt(id))
+	}
+
+	@Test
+	fun `a touch sets a workspace never touched`() {
+		val id = facade.createWorkspace(CreateWorkspaceRequest("budget", "EUR")).id
+		setTouchedAt(id, null)
+		val at = LocalDateTime.parse("2026-03-16T09:00:00")
+
+		workspaceDAO.touch(TestWorkspaces.ownerId(usersDAO), id, at)
+
+		assertEquals(at, touchedAt(id))
+	}
+
+	@Test
+	fun `a touch never moves touched_at backwards`() {
+		val id = facade.createWorkspace(CreateWorkspaceRequest("budget", "EUR")).id
+		val newer = LocalDateTime.parse("2026-03-16T09:00:00")
+		setTouchedAt(id, newer)
+
+		workspaceDAO.touch(TestWorkspaces.ownerId(usersDAO), id, newer.minusHours(1))
+
+		assertEquals(newer, touchedAt(id), "a command committed late must not overwrite a newer touch")
+	}
+
+	@Test
+	fun `a touch by someone other than the owner changes nothing`() {
+		val id = facade.createWorkspace(CreateWorkspaceRequest("budget", "EUR")).id
+		val before = touchedAt(id)
+
+		workspaceDAO.touch(otherUser(), id, LocalDateTime.parse("2099-01-01T00:00:00"))
+
+		assertEquals(before, touchedAt(id))
+	}
+
+	private fun touchedAt(id: UUID) = TestWorkspaces.touchedAt(jdbc, "t_workspaces", id)
+
+	private fun setTouchedAt(id: UUID, at: LocalDateTime?) =
+		jdbc.sql("UPDATE t_workspaces SET touched_at = :at WHERE id = :id").param("at", at).param("id", id).update()
+
 	private fun versionOf(id: UUID): Long = row(id).version
 
 	/**

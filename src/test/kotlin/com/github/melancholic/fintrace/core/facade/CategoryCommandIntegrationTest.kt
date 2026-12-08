@@ -2,7 +2,9 @@ package com.github.melancholic.fintrace.core.facade
 
 import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
+import com.github.melancholic.fintrace.core.api.v1.dto.CreateCategoryRequest
 import com.github.melancholic.fintrace.core.api.v1.dto.CreateWorkspaceRequest
+import com.github.melancholic.fintrace.core.api.v1.dto.UpdateCategoryRequest
 import com.github.melancholic.fintrace.core.config.ROOT_OTHERS_CAT_NAME
 import com.github.melancholic.fintrace.core.dao.UsersDAO
 import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
@@ -38,6 +40,7 @@ import kotlin.test.*
 class CategoryCommandIntegrationTest(
     @Autowired private val facade: CommandFacade,
     @Autowired private val workspaceFacade: WorkspaceFacade,
+    @Autowired private val categoryFacade: CategoryFacade,
     @Autowired private val jdbc: JdbcClient,
     @Autowired private val mapper: ObjectMapper,
     @Autowired private val workspaceDAO: WorkspaceDAO,
@@ -92,6 +95,31 @@ class CategoryCommandIntegrationTest(
 
         assertEquals("NEW", status)
     }
+
+    // ---------------------------------------------------------------- through CategoryFacade (4.15a)
+
+    @Test
+    fun `creating a category through its facade activates and touches the workspace`() {
+        val before = TestWorkspaces.touchedAt(jdbc, "t_workspaces", workspaceId)!!
+
+        categoryFacade.create(workspaceId, CreateCategoryRequest(name = "Food", parentId = expenseRoot().id, icon = null))
+
+        assertEquals("ACTIVE", workspaceStatus())
+        assertTrue(TestWorkspaces.touchedAt(jdbc, "t_workspaces", workspaceId)!! > before)
+    }
+
+    @Test
+    fun `revising a category through its facade touches the workspace`() {
+        val food = categoryFacade.create(workspaceId, CreateCategoryRequest(name = "Food", parentId = expenseRoot().id, icon = null))
+        val before = TestWorkspaces.touchedAt(jdbc, "t_workspaces", workspaceId)!!
+
+        categoryFacade.reviseCategory(workspaceId, food.id, UpdateCategoryRequest(name = "Eating", parentId = expenseRoot().id, icon = null))
+
+        assertTrue(TestWorkspaces.touchedAt(jdbc, "t_workspaces", workspaceId)!! > before)
+    }
+
+    private fun workspaceStatus() = jdbc.sql("SELECT status FROM t_workspaces WHERE id = :id")
+        .param("id", workspaceId).query(String::class.java).single()
 
     // ---------------------------------------------------------------- create
 

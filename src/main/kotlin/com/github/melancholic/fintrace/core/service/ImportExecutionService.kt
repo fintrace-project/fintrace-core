@@ -12,6 +12,7 @@ import com.github.melancholic.fintrace.core.exception.ApplicationException
 import com.github.melancholic.fintrace.core.exception.ImportCommandFailedException
 import com.github.melancholic.fintrace.core.service.command.CommandDispatcher
 import com.github.melancholic.fintrace.core.util.CategoriesTreeTraverser
+import com.github.melancholic.fintrace.core.util.TimestampProvider
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
@@ -32,6 +33,7 @@ interface ImportExecutionService {
 class ImportExecutionServiceImpl(
     private val commandDispatcher: CommandDispatcher,
     private val categoryProjectionDAO: CategoryProjectionDAO,
+    private val timestampProvider: TimestampProvider
 ) : ImportExecutionService {
 
     override fun importWorkspaceData(
@@ -201,7 +203,12 @@ class ImportExecutionServiceImpl(
     ): R = try {
         commandDispatcher.dispatch(
             command,
-            CommandContext(initiator = userId, importer = request.importer(), importJobId = importJobId)
+            CommandContext(
+                initiator = userId,
+                initAt = timestampProvider.now(),
+                importer = request.importer(),
+                importJobId = importJobId
+            )
         )
     } catch (e: Exception) {
         throw ImportCommandFailedException(entityType, entityId, e)

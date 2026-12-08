@@ -34,7 +34,7 @@ class CommandDispatcherTest {
 		}
 	}
 
-    private val context = CommandContext(initiator = UUID.randomUUID())
+    private val context = CommandContext(initiator = UUID.randomUUID(), initAt = LocalDateTime.parse("2026-03-16T09:00:00"))
 
 	@Test
 	fun `routes a command to the handler declaring its type`() {

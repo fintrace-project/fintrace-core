@@ -1,10 +1,12 @@
 package com.github.melancholic.fintrace.core.domain.command
 
 import com.github.melancholic.fintrace.core.domain.entity.ImporterDetails
+import java.time.LocalDateTime
 import java.util.*
 
 data class CommandContext(
     val initiator: UUID,
+    val initAt: LocalDateTime,
     val importer: ImporterDetails? = null,
-    val importJobId: UUID? = null
+    val importJobId: UUID? = null,
 )

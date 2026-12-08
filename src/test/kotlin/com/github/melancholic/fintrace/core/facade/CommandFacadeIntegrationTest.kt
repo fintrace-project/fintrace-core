@@ -32,6 +32,7 @@ import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.*
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -361,6 +362,45 @@ class CommandFacadeIntegrationTest(
 		assertEquals(null, TestWorkspaces.touchedAt(jdbc, "t_accounts", accountId))
 		assertEquals(null, TestWorkspaces.touchedAt(jdbc, "t_categories", categoryId))
 	}
+
+	@Test
+	fun `a command touches its workspace and leaves the workspace's version and updated_at alone`() {
+		// ACTIVE first, or activation bumps the version and updated_at itself
+		jdbc.sql("UPDATE t_workspaces SET status = 'ACTIVE', touched_at = :old WHERE id = :id")
+			.param("old", RECORDED_AT.minusDays(1)).param("id", workspaceId).update()
+		val before = workspaceRow()
+
+		facade.processCommand(command())
+
+		val after = workspaceRow()
+		assertEquals(RECORDED_AT, after.touchedAt)
+		assertEquals(before.version, after.version, "a held version must not go stale because an operation was added")
+		assertEquals(before.updatedAt, after.updatedAt)
+	}
+
+	@Test
+	fun `a rejected command leaves its workspace untouched`() {
+		val old = RECORDED_AT.minusDays(1)
+		jdbc.sql("UPDATE t_workspaces SET touched_at = :old WHERE id = :id").param("old", old).param("id", workspaceId).update()
+
+		assertFails { facade.processCommand(command().copy(accountId = UUID.randomUUID())) }
+
+		assertEquals(old, TestWorkspaces.touchedAt(jdbc, "t_workspaces", workspaceId))
+	}
+
+	private fun workspaceRow(): WorkspaceTouchRow = jdbc
+		.sql("SELECT version, updated_at, touched_at FROM t_workspaces WHERE id = :id")
+		.param("id", workspaceId)
+		.query { rs, _ ->
+			WorkspaceTouchRow(
+				rs.getLong("version"),
+				rs.getObject("updated_at", LocalDateTime::class.java),
+				rs.getObject("touched_at", LocalDateTime::class.java),
+			)
+		}
+		.single()
+
+	private data class WorkspaceTouchRow(val version: Long, val updatedAt: LocalDateTime, val touchedAt: LocalDateTime?)
 
 	private fun untouch(accountId: UUID) =
 		jdbc.sql("UPDATE t_accounts SET touched_at = NULL WHERE id = :id").param("id", accountId).update()

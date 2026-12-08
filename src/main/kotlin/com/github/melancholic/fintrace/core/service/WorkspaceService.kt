@@ -21,6 +21,7 @@ import com.github.melancholic.fintrace.core.validation.WorkspaceValidationServic
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDateTime
 import java.util.*
 
 
@@ -35,6 +36,7 @@ interface WorkspaceService {
     fun activateWorkspace(userId: UUID, workspaceId: UUID): Boolean
     fun requireWritable(userId: UUID, workspaceId: UUID): Workspace
     fun requireReadable(userId: UUID, workspaceId: UUID): Workspace
+    fun touchWorkspace(userId: UUID, workspaceId: UUID, touchedAt: LocalDateTime)
 }
 
 @Service
@@ -101,8 +103,12 @@ class WorkspaceServiceImpl(
             val workspace = getWorkspace(userId, workspaceId)
 
             when (workspace.status) {
-                WorkspaceStatus.ARCHIVED ->  return
-                WorkspaceStatus.ACTIVE ->  throw ActionConflictException(CoreErrorCode.VERSION_CONFLICT, "Workspace changed since it was read")
+                WorkspaceStatus.ARCHIVED -> return
+                WorkspaceStatus.ACTIVE -> throw ActionConflictException(
+                    CoreErrorCode.VERSION_CONFLICT,
+                    "Workspace changed since it was read"
+                )
+
                 else -> throw ActionConflictException(CoreErrorCode.WORKSPACE_STATUS_CONFLICT, STATUS_CONFLICT_MSG)
             }
         }
@@ -180,6 +186,11 @@ class WorkspaceServiceImpl(
         return workspace
     }
 
+    @Transactional
+    override fun touchWorkspace(userId: UUID, workspaceId: UUID, touchedAt: LocalDateTime) {
+        workspaceDAO.touch(userId, workspaceId, touchedAt)
+    }
+
     private fun initWorkspace(userId: UUID, workspace: Workspace) {
         initCategories(userId, workspace)
     }
@@ -195,7 +206,8 @@ class WorkspaceServiceImpl(
                 systemCode = CategorySystemCode.INCOME_ROOT
             ),
             CommandContext(
-                initiator = userId
+                initiator = userId,
+                initAt = workspace.createdAt
             )
         )
         commandDispatcher.dispatch(
@@ -208,7 +220,8 @@ class WorkspaceServiceImpl(
                 systemCode = CategorySystemCode.INCOME_OTHERS
             ),
             CommandContext(
-                initiator = userId
+                initiator = userId,
+                initAt = workspace.createdAt
             )
         )
 
@@ -222,7 +235,8 @@ class WorkspaceServiceImpl(
                 systemCode = CategorySystemCode.EXPENSE_ROOT
             ),
             CommandContext(
-                initiator = userId
+                initiator = userId,
+                initAt = workspace.createdAt
             )
         )
         commandDispatcher.dispatch(
@@ -235,7 +249,8 @@ class WorkspaceServiceImpl(
                 systemCode = CategorySystemCode.EXPENSE_OTHERS
             ),
             CommandContext(
-                initiator = userId
+                initiator = userId,
+                initAt = workspace.createdAt
             )
         )
     }
