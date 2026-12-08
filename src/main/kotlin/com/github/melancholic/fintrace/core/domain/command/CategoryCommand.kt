@@ -20,7 +20,8 @@ data class CreateCategoryCommand(
     val kind: CategoryKind,
     val systemCode: CategorySystemCode?,
     val icon: String?
-) : CategoryCommand<CategoryProjection>, CreateCommand<CategoryProjection> {
+) : CategoryCommand<CategoryProjection>,
+    CreateCommand<CategoryProjection> {
 
     companion object {
 
@@ -32,18 +33,16 @@ data class CreateCategoryCommand(
             parentId: UUID,
             icon: String?,
             externalRef: String? = null
-        ): CreateCategoryCommand {
-            return CreateCategoryCommand(
-                id = id,
-                workspaceId = workspaceId,
-                parentId = parentId,
-                kind = kind,
-                systemCode = null,
-                name = name,
-                icon = icon,
-                externalRef = externalRef
-            )
-        }
+        ): CreateCategoryCommand = CreateCategoryCommand(
+            id = id,
+            workspaceId = workspaceId,
+            parentId = parentId,
+            kind = kind,
+            systemCode = null,
+            name = name,
+            icon = icon,
+            externalRef = externalRef
+        )
 
         fun system(
             workspaceId: UUID,
@@ -52,18 +51,16 @@ data class CreateCategoryCommand(
             icon: String,
             systemCode: CategorySystemCode,
             parentId: UUID?
-        ): CreateCategoryCommand {
-            return CreateCategoryCommand(
-                id = null,
-                workspaceId = workspaceId,
-                parentId = parentId,
-                kind = kind,
-                systemCode = systemCode,
-                name = name,
-                icon = icon,
-                externalRef = null
-            )
-        }
+        ): CreateCategoryCommand = CreateCategoryCommand(
+            id = null,
+            workspaceId = workspaceId,
+            parentId = parentId,
+            kind = kind,
+            systemCode = systemCode,
+            name = name,
+            icon = icon,
+            externalRef = null
+        )
     }
 }
 
@@ -73,10 +70,12 @@ data class ReviseCategoryCommand(
     val parentId: UUID?,
     val name: String,
     val icon: String?,
-) : ExistingCategoryCommand<CategoryProjection>, ReviseCommand<CategoryProjection>
+) : ExistingCategoryCommand<CategoryProjection>,
+    ReviseCommand<CategoryProjection>
 
 data class SetCategoryArchivedCommand(
     override val workspaceId: UUID,
     override val categoryId: UUID,
     val archived: Boolean
-) : ExistingCategoryCommand<CategoryProjection>, ReviseCommand<CategoryProjection>
+) : ExistingCategoryCommand<CategoryProjection>,
+    ReviseCommand<CategoryProjection>

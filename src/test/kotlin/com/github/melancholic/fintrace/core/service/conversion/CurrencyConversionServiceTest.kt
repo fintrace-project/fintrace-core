@@ -19,10 +19,12 @@ class CurrencyConversionServiceTest {
     private val service = CurrencyConversionServiceImpl(
         clock,
         ExchangeRatesStoreImpl(
-            cacheManagerOver(CacheLoader { key ->
-                loads += key
-                HistoricalRates.of(rates.filter { it.currency == key.currency && it.date.year == key.year })
-            }),
+            cacheManagerOver(
+                CacheLoader { key ->
+                    loads += key
+                    HistoricalRates.of(rates.filter { it.currency == key.currency && it.date.year == key.year })
+                }
+            ),
             conversionProperties(),
             clock,
         ),

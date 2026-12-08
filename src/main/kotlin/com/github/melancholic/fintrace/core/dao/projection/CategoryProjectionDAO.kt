@@ -14,7 +14,6 @@ import org.springframework.stereotype.Repository
 import java.time.LocalDateTime
 import java.util.*
 
-
 interface CategoryProjectionDAO : TouchableProjectionDAO<CategoryProjection> {
     override fun projectionTarget() = ProjectionTarget.CATEGORY
     override fun supportedClass() = CategoryProjection::class.java
@@ -22,7 +21,11 @@ interface CategoryProjectionDAO : TouchableProjectionDAO<CategoryProjection> {
     override fun create(projection: CategoryProjection): UUID
     override fun update(projection: CategoryProjection): CategoryProjection
     override fun getById(workspaceId: UUID, id: UUID): CategoryProjection
-    override fun touch(workspaceId: UUID, ids: Set<UUID>, touchedAt: LocalDateTime)
+    override fun touch(
+        workspaceId: UUID,
+        ids: Set<UUID>,
+        touchedAt: LocalDateTime
+    )
 
     fun getByIdAsOptional(workspaceId: UUID, categoryId: UUID): Optional<CategoryProjection>
     fun remove(workspaceId: UUID, categoryId: UUID)
@@ -32,7 +35,6 @@ interface CategoryProjectionDAO : TouchableProjectionDAO<CategoryProjection> {
     fun getBySystemCode(workspaceId: UUID, systemCode: CategorySystemCode): CategoryProjection
     fun getSystemCategories(workspaceId: UUID): Map<CategorySystemCode, CategoryProjection>
 }
-
 
 @Repository
 class CategoryProjectionDAOImpl(
@@ -72,7 +74,9 @@ class CategoryProjectionDAOImpl(
         .param("recordedAt", projection.recordedAt)
         .query(CategoryProjection::class.java)
         .optional()
-        .orElseThrow { ApplicationException("Couldn't update category '${projection.id}': no such row in workspace '${projection.workspaceId}'") }
+        .orElseThrow {
+            ApplicationException("Couldn't update category '${projection.id}': no such row in workspace '${projection.workspaceId}'")
+        }
 
     override fun getById(workspaceId: UUID, id: UUID): CategoryProjection = getByIdAsOptional(workspaceId, id)
         .orElseThrow { NotFoundEntityException("Category not found into workspace (workspaceId='$workspaceId', categoryId='$id')") }
@@ -89,21 +93,15 @@ class CategoryProjectionDAOImpl(
             .update()
     }
 
-    override fun getByIdAsOptional(
-        workspaceId: UUID,
-        categoryId: UUID
-    ): Optional<CategoryProjection> = jdbc.sql(SELECT_BY_ID).param("id", categoryId).param("workspaceId", workspaceId)
-        .query(CategoryProjection::class.java).optional()
+    override fun getByIdAsOptional(workspaceId: UUID, categoryId: UUID): Optional<CategoryProjection> =
+        jdbc.sql(SELECT_BY_ID).param("id", categoryId).param("workspaceId", workspaceId)
+            .query(CategoryProjection::class.java).optional()
 
     override fun remove(workspaceId: UUID, categoryId: UUID) {
         remove(workspaceId, setOf(categoryId))
     }
 
-    override fun getAllCategories(
-        workspaceId: UUID,
-        includeArchived: Boolean
-    ): List<CategoryProjection> {
-
+    override fun getAllCategories(workspaceId: UUID, includeArchived: Boolean): List<CategoryProjection> {
         var sql = SELECT_ALL
         if (!includeArchived) {
             sql += " AND not archived"
@@ -117,39 +115,29 @@ class CategoryProjectionDAOImpl(
     }
 
     @Suppress("UNCHECKED_CAST")
-    override fun findSubtreeIds(
-        workspaceId: UUID,
-        categoryId: UUID
-    ): List<UUID> = jdbc.sql(FIND_SUBTREES_IDS)
+    override fun findSubtreeIds(workspaceId: UUID, categoryId: UUID): List<UUID> = jdbc.sql(FIND_SUBTREES_IDS)
         .param("workspaceId", workspaceId)
         .param("categoryId", categoryId)
         .query(UUID::class.java)
         .list() as List<UUID>
 
-    override fun getFallbackCategory(
-        workspaceId: UUID,
-        categoryKind: CategoryKind
-    ): CategoryProjection = when (categoryKind) {
+    override fun getFallbackCategory(workspaceId: UUID, categoryKind: CategoryKind): CategoryProjection = when (categoryKind) {
         CategoryKind.INCOME -> getBySystemCode(workspaceId, CategorySystemCode.INCOME_OTHERS)
         CategoryKind.EXPENSE -> getBySystemCode(workspaceId, CategorySystemCode.EXPENSE_OTHERS)
     }
 
-    override fun getBySystemCode(
-        workspaceId: UUID,
-        systemCode: CategorySystemCode
-    ): CategoryProjection = jdbc.sql(SELECT_BY_SYS_CODE)
+    override fun getBySystemCode(workspaceId: UUID, systemCode: CategorySystemCode): CategoryProjection = jdbc.sql(SELECT_BY_SYS_CODE)
         .param("workspaceId", workspaceId)
         .param("systemCode", systemCode.name)
         .query(CategoryProjection::class.java)
         .single()
 
-    override fun getSystemCategories(workspaceId: UUID): Map<CategorySystemCode, CategoryProjection> =
-        jdbc.sql(SELECT_ALL_SYS)
-            .param("workspaceId", workspaceId)
-            .query(CategoryProjection::class.java)
-            .list()
-            .filterNotNull()
-            .associateBy { it.systemCode!! }
+    override fun getSystemCategories(workspaceId: UUID): Map<CategorySystemCode, CategoryProjection> = jdbc.sql(SELECT_ALL_SYS)
+        .param("workspaceId", workspaceId)
+        .query(CategoryProjection::class.java)
+        .list()
+        .filterNotNull()
+        .associateBy { it.systemCode!! }
 
     override fun removeAll(workspaceId: UUID) {
         jdbc.sql(DELETE_BY_WORKSPACE).param("workspaceId", workspaceId).update()

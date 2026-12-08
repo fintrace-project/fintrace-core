@@ -8,7 +8,10 @@ import java.util.*
 
 sealed interface TransferEventPayload : EventPayload
 
-sealed interface TransferStateEventPayload : TransferEventPayload, ProjectionEventPayload, TemporalEventPayload {
+sealed interface TransferStateEventPayload :
+    TransferEventPayload,
+    ProjectionEventPayload,
+    TemporalEventPayload {
     val source: TransferLegPayload
     val target: TransferLegPayload
     val comment: String?

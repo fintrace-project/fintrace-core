@@ -75,7 +75,10 @@ class CategoryFoldsTest {
             listOf(
                 CategoryTotal(FOOD, null, amounts("EUR" to "15", "GBP" to "4", "USD" to "3"), amounts()),
                 CategoryTotal(
-                    GROCERIES, FOOD, amounts("EUR" to "10", "GBP" to "4"), amounts("EUR" to "10", "GBP" to "4"),
+                    GROCERIES,
+                    FOOD,
+                    amounts("EUR" to "10", "GBP" to "4"),
+                    amounts("EUR" to "10", "GBP" to "4"),
                 ),
                 CategoryTotal(CAFES, FOOD, amounts("EUR" to "5", "USD" to "3"), amounts("EUR" to "5", "USD" to "3")),
             ),
@@ -287,7 +290,11 @@ class CategoryFoldsTest {
         assertEquals(CurrencyAmounts.EMPTY, top.other)
     }
 
-    private fun top(limit: Int, convert: Converter, vararg rows: CategoryTotalRow): TopCategories {
+    private fun top(
+        limit: Int,
+        convert: Converter,
+        vararg rows: CategoryTotalRow
+    ): TopCategories {
         val days = rows.toList()
         val totals = CategoryTotals(
             from = LocalDate.parse("2026-01-01"),
@@ -307,7 +314,7 @@ class CategoryFoldsTest {
         }
     }
 
-    private val noRates: Converter ={ amount, _ -> ConvertibleAmount(amount.currency, amount.total, null, null) }
+    private val noRates: Converter = { amount, _ -> ConvertibleAmount(amount.currency, amount.total, null, null) }
 
     // A rate into EUR on each named day, none on any other
     private fun ratesOn(vararg rates: Pair<String, String>): Converter {

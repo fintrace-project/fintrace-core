@@ -8,7 +8,11 @@ import java.time.LocalDateTime
 import java.util.*
 
 interface FeedDAO {
-    fun page(filter: FeedFilter, seek: FeedSeek, limit: Int): List<FeedItem>
+    fun page(
+        filter: FeedFilter,
+        seek: FeedSeek,
+        limit: Int
+    ): List<FeedItem>
     fun exists(filter: FeedFilter, seek: FeedSeek): Boolean
 }
 
@@ -17,7 +21,11 @@ class FeedDAOImpl(
     private val jdbc: JdbcClient
 ) : FeedDAO {
 
-    override fun page(filter: FeedFilter, seek: FeedSeek, limit: Int): List<FeedItem> {
+    override fun page(
+        filter: FeedFilter,
+        seek: FeedSeek,
+        limit: Int
+    ): List<FeedItem> {
         val newer = seek is FeedSeek.Newer
         val items = statement(
             filter,
@@ -36,7 +44,12 @@ class FeedDAOImpl(
     ).query { _, _ -> true }
         .optional().isPresent
 
-    private fun statement(filter: FeedFilter, seek: FeedSeek, orderBy: String, limit: Int): JdbcClient.StatementSpec {
+    private fun statement(
+        filter: FeedFilter,
+        seek: FeedSeek,
+        orderBy: String,
+        limit: Int
+    ): JdbcClient.StatementSpec {
         val conditions = mutableListOf("TRUE")
         val params = mutableMapOf<String, Any?>(
             "workspaceId" to filter.workspaceId,
@@ -44,8 +57,14 @@ class FeedDAOImpl(
             "limit" to limit,
         )
 
-        filter.from?.let { conditions += "occurred_at >= :from"; params["from"] = it }
-        filter.to?.let { conditions += "occurred_at < :to"; params["to"] = it }
+        filter.from?.let {
+            conditions += "occurred_at >= :from"
+            params["from"] = it
+        }
+        filter.to?.let {
+            conditions += "occurred_at < :to"
+            params["to"] = it
+        }
         if (filter.types.isNotEmpty()) {
             conditions += "item_type IN (:types)"
             params["types"] = filter.types.map { it.name }

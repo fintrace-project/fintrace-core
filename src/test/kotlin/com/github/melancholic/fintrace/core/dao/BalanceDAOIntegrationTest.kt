@@ -6,10 +6,10 @@ import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.BalanceAnchorProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.OperationProjectionDAO
-import com.github.melancholic.fintrace.core.domain.statistic.CurrencyBalance
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import com.github.melancholic.fintrace.core.domain.projection.BalanceAnchorProjection
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
+import com.github.melancholic.fintrace.core.domain.statistic.CurrencyBalance
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -387,7 +387,10 @@ class BalanceDAOIntegrationTest(
         operation(MARCH_20, "-50.0000")
 
         val row = balanceDAO.getBalancesByCurrencies(
-            workspaceId, LocalDate.of(2026, 3, 31), true, since = LocalDate.of(2026, 3, 15)
+            workspaceId,
+            LocalDate.of(2026, 3, 31),
+            true,
+            since = LocalDate.of(2026, 3, 15)
         ).single()
 
         assertEquals(BigDecimal("-370.0000"), row.total)
@@ -400,7 +403,10 @@ class BalanceDAOIntegrationTest(
         anchor(MARCH_20, "1000.0000")
 
         val row = balanceDAO.getBalancesByCurrencies(
-            workspaceId, LocalDate.of(2026, 3, 31), true, since = LocalDate.of(2026, 3, 15)
+            workspaceId,
+            LocalDate.of(2026, 3, 31),
+            true,
+            since = LocalDate.of(2026, 3, 15)
         ).single()
 
         assertEquals(BigDecimal("1000.0000"), row.total)
@@ -413,7 +419,10 @@ class BalanceDAOIntegrationTest(
         anchor(MARCH_20, "80.0000", account = pounds)
 
         val row = balanceDAO.getBalancesByCurrencies(
-            workspaceId, LocalDate.of(2026, 3, 31), true, since = LocalDate.of(2026, 3, 15)
+            workspaceId,
+            LocalDate.of(2026, 3, 31),
+            true,
+            since = LocalDate.of(2026, 3, 15)
         ).single { it.currency == "GBP" }
 
         assertEquals(BigDecimal("80.0000"), row.total)
@@ -426,7 +435,10 @@ class BalanceDAOIntegrationTest(
         anchor(MARCH_20, "0.0000")
 
         val row = balanceDAO.getBalancesByCurrencies(
-            workspaceId, LocalDate.of(2026, 3, 31), true, since = LocalDate.of(2026, 3, 15)
+            workspaceId,
+            LocalDate.of(2026, 3, 31),
+            true,
+            since = LocalDate.of(2026, 3, 15)
         ).single()
 
         assertEquals(BigDecimal("0.0000"), row.total)

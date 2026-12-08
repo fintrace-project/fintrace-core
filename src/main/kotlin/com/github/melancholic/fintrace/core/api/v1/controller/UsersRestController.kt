@@ -43,5 +43,4 @@ class UsersRestController(
         return ResponseEntity
             .ok(UserIdResponse(userId))
     }
-
 }

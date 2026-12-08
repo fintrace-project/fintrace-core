@@ -19,10 +19,7 @@ class WorkspaceRetentionServiceImpl(
     private val workspaceDAO: WorkspaceDAO,
 ) : WorkspaceRetentionService {
 
-    override fun findDeletedBefore(cutoff: LocalDateTime): List<WorkspacePurgeData> =
-        workspaceDAO.findDeletedBefore(cutoff)
+    override fun findDeletedBefore(cutoff: LocalDateTime): List<WorkspacePurgeData> = workspaceDAO.findDeletedBefore(cutoff)
 
-    override fun purgeWorkspace(workspacePurged: WorkspacePurgeData): Boolean =
-        workspaceDAO.purgeWorkspace(workspacePurged)
-
+    override fun purgeWorkspace(workspacePurged: WorkspacePurgeData): Boolean = workspaceDAO.purgeWorkspace(workspacePurged)
 }

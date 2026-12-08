@@ -23,14 +23,12 @@ class CacheConfiguration {
         .expireAfterWrite(55, TimeUnit.MINUTES)
 
     @Bean
-    fun convertableCurrenciesCache(): Cache<String, ConvertableCurrency> =
-        Caffeine.newBuilder()
-            .recordStats()
-            .build()
+    fun convertableCurrenciesCache(): Cache<String, ConvertableCurrency> = Caffeine.newBuilder()
+        .recordStats()
+        .build()
 
     @Bean
-    fun historicalExchangeRatesCache(loader: ExchangeRatesCacheLoader):
-            LoadingCache<HistoricalRateKey, HistoricalRates> =
+    fun historicalExchangeRatesCache(loader: ExchangeRatesCacheLoader): LoadingCache<HistoricalRateKey, HistoricalRates> =
         Caffeine.newBuilder()
             .recordStats()
             .build(loader)
@@ -50,5 +48,4 @@ class CacheConfiguration {
         const val HISTORICAL_EXCHANGE_RATES_CACHE = "historicalExchangeRatesCache"
         const val CONVERTABLE_CURRENCIES_CACHE = "convertableCurrenciesCache"
     }
-
 }

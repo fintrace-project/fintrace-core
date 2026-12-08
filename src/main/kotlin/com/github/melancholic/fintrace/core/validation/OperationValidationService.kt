@@ -145,11 +145,13 @@ class OperationValidationServiceImpl(
         return operation
     }
 
-    class TransferOperationNotSupportedException(message: String = "Transfer couldn't be processed as an ordinary operation") :
-        OperationNotSupported(CoreErrorCode.TRANSFER_VIA_OPERATIONS, message)
+    class TransferOperationNotSupportedException(
+        message: String = "Transfer couldn't be processed as an ordinary operation"
+    ) : OperationNotSupported(CoreErrorCode.TRANSFER_VIA_OPERATIONS, message)
 
-    class NotFoundOperationException(operationId: UUID) :
-        NotFoundEntityException("Operation with id='${operationId}' not found")
+    class NotFoundOperationException(
+        operationId: UUID
+    ) : NotFoundEntityException("Operation with id='$operationId' not found")
 
     private class CantNestUnderRootCategoryException :
         ActionConflictException(CoreErrorCode.OPERATION_CATEGORY_REFUSED, "Can't place an operation under root category")

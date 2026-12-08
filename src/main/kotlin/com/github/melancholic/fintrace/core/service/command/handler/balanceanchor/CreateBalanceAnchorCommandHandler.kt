@@ -33,8 +33,8 @@ class CreateBalanceAnchorCommandHandler(
         return anchorContainerFactory.buildBalanceAnchorContainer((event.payload as BalanceAnchorCreated).projections().single())
     }
 
-    private fun buildEventPayload(command: CreateBalanceAnchorCommand, context: CommandContext): BalanceAnchorCreated {
-        return BalanceAnchorCreatedV1(
+    private fun buildEventPayload(command: CreateBalanceAnchorCommand, context: CommandContext): BalanceAnchorCreated =
+        BalanceAnchorCreatedV1(
             id = command.id ?: uuidGenerator.nextUUID(),
             workspaceId = command.workspaceId,
             accountId = command.accountId,
@@ -43,5 +43,4 @@ class CreateBalanceAnchorCommandHandler(
             externalRef = command.externalRef,
             recordedAt = context.recordedAt
         )
-    }
 }

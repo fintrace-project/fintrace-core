@@ -27,11 +27,9 @@ class CancelOperationCommandHandler(
         projectionApplier.apply(event)
     }
 
-    private fun buildEventPayload(command: CancelOperationCommand, context: CommandContext): OperationCanceled {
-        return OperationCanceledV1(
-            id = command.operationId,
-            workspaceId = command.workspaceId,
-            recordedAt = context.recordedAt
-        )
-    }
+    private fun buildEventPayload(command: CancelOperationCommand, context: CommandContext): OperationCanceled = OperationCanceledV1(
+        id = command.operationId,
+        workspaceId = command.workspaceId,
+        recordedAt = context.recordedAt
+    )
 }

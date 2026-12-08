@@ -599,8 +599,10 @@ class ImportValidationServiceTest {
             WORKSPACE,
             ImportPayloadRequest(
                 categories = listOf(
-                    category(A, parentId = B), category(B, parentId = A),
-                    category(C, parentId = E), category(E, parentId = C),
+                    category(A, parentId = B),
+                    category(B, parentId = A),
+                    category(C, parentId = E),
+                    category(E, parentId = C),
                 )
             )
         )
@@ -627,7 +629,11 @@ class ImportValidationServiceTest {
         override fun getSystemCategories(workspaceId: UUID): Map<CategorySystemCode, CategoryProjection> =
             seeded[workspaceId].orEmpty().mapValues { (code, id) -> systemCategory(workspaceId, id, code) }
 
-        private fun systemCategory(workspaceId: UUID, id: UUID, code: CategorySystemCode) = CategoryProjection(
+        private fun systemCategory(
+            workspaceId: UUID,
+            id: UUID,
+            code: CategorySystemCode
+        ) = CategoryProjection(
             id = id,
             workspaceId = workspaceId,
             parentId = null,
@@ -643,21 +649,21 @@ class ImportValidationServiceTest {
         override fun getById(workspaceId: UUID, categoryId: UUID): CategoryProjection = unsupported()
         override fun create(projection: CategoryProjection): UUID = unsupported()
         override fun update(row: CategoryProjection): CategoryProjection = unsupported()
-        override fun getByIdAsOptional(workspaceId: UUID, categoryId: UUID): Optional<CategoryProjection> =
-            unsupported()
+        override fun getByIdAsOptional(workspaceId: UUID, categoryId: UUID): Optional<CategoryProjection> = unsupported()
 
-        override fun getAllCategories(workspaceId: UUID, includeArchived: Boolean): List<CategoryProjection> =
-            unsupported()
+        override fun getAllCategories(workspaceId: UUID, includeArchived: Boolean): List<CategoryProjection> = unsupported()
 
         override fun findSubtreeIds(workspaceId: UUID, categoryId: UUID): List<UUID> = unsupported()
-        override fun getFallbackCategory(workspaceId: UUID, categoryKind: CategoryKind): CategoryProjection =
-            unsupported()
+        override fun getFallbackCategory(workspaceId: UUID, categoryKind: CategoryKind): CategoryProjection = unsupported()
 
-        override fun getBySystemCode(workspaceId: UUID, systemCode: CategorySystemCode): CategoryProjection =
-            unsupported()
+        override fun getBySystemCode(workspaceId: UUID, systemCode: CategorySystemCode): CategoryProjection = unsupported()
 
         override fun removeAll(workspaceId: UUID): Unit = unsupported()
-        override fun touch(workspaceId: UUID, ids: Set<UUID>, touchedAt: LocalDateTime): Unit = unsupported()
+        override fun touch(
+            workspaceId: UUID,
+            ids: Set<UUID>,
+            touchedAt: LocalDateTime
+        ): Unit = unsupported()
         override fun remove(workspaceId: UUID, categoryId: UUID): Unit = unsupported()
         override fun remove(workspaceId: UUID, ids: Set<UUID>): Unit = unsupported()
 
@@ -668,8 +674,7 @@ class ImportValidationServiceTest {
     private fun v7(n: Int): UUID = UUID.fromString("01930000-0000-7000-8000-%012x".format(0xABC000000L + n))
 
     /** The id rules' problems only — the tests that build one section on its own leave references dangling. */
-    private fun idProblems(problems: List<ImportProblem>): List<ImportProblem> =
-        problems.filter { it.code in ID_PROBLEM_CODES }
+    private fun idProblems(problems: List<ImportProblem>): List<ImportProblem> = problems.filter { it.code in ID_PROBLEM_CODES }
 
     /** A payload carrying what the fixtures refer to — the CASH and CARD accounts and the FOOD category. */
     private fun withReferences(
@@ -687,8 +692,7 @@ class ImportValidationServiceTest {
     private fun assertNamesField(problem: ImportProblem, field: String) =
         assertEquals(field, problem.field, "the problem should name '$field'")
 
-    private fun problemNaming(problems: List<ImportProblem>, field: String): ImportProblem =
-        problems.single { it.field == field }
+    private fun problemNaming(problems: List<ImportProblem>, field: String): ImportProblem = problems.single { it.field == field }
 
     private fun sectionsNaming(problems: List<ImportProblem>, id: UUID): Set<EntityType> =
         problems.filter { id in it.affectedIDs }.map { it.aggregateType }.toSet()
@@ -729,7 +733,11 @@ class ImportValidationServiceTest {
         icon = null,
     )
 
-    private fun operation(id: UUID, accountId: UUID = CASH, categoryId: UUID? = FOOD) = ImportOperationRequest(
+    private fun operation(
+        id: UUID,
+        accountId: UUID = CASH,
+        categoryId: UUID? = FOOD
+    ) = ImportOperationRequest(
         id = id,
         externalRef = null,
         occurredAt = OCCURRED_AT,
@@ -740,7 +748,11 @@ class ImportValidationServiceTest {
         comment = null,
     )
 
-    private fun transfer(id: UUID, source: UUID = CASH, target: UUID = CARD) = ImportTransferRequest(
+    private fun transfer(
+        id: UUID,
+        source: UUID = CASH,
+        target: UUID = CARD
+    ) = ImportTransferRequest(
         id = id,
         externalRef = null,
         occurredAt = OCCURRED_AT,

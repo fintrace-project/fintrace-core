@@ -48,17 +48,13 @@ class RestFacadeLoggingAspect(
         return transactionAttributes.getTransactionAttribute(method, targetClass)?.isReadOnly == true
     }
 
-    private fun log(read: Boolean, message: () -> String) =
-        if (read) logger.debug(message) else logger.info(message)
+    private fun log(read: Boolean, message: () -> String) = if (read) logger.debug(message) else logger.info(message)
 
-    private fun httpStatusOf(e: Exception): Int =
-        if (e is FintraceCoreException) statusOf(e).value() else 500
+    private fun httpStatusOf(e: Exception): Int = if (e is FintraceCoreException) statusOf(e).value() else 500
 
-    private fun messageOf(e: Exception): String =
-        if (e.javaClass.name.startsWith(CORE_PACKAGE)) ": ${e.message}" else ""
+    private fun messageOf(e: Exception): String = if (e.javaClass.name.startsWith(CORE_PACKAGE)) ": ${e.message}" else ""
 
-    fun methodName(pjp: ProceedingJoinPoint): String =
-        "${pjp.signature.declaringType.simpleName}.${pjp.signature.name}(${methodArgs(pjp)})"
+    fun methodName(pjp: ProceedingJoinPoint): String = "${pjp.signature.declaringType.simpleName}.${pjp.signature.name}(${methodArgs(pjp)})"
 
     private fun methodArgs(pjp: ProceedingJoinPoint): String {
         val declared = (pjp.signature as MethodSignature).parameterTypes

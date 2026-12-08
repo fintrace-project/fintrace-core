@@ -152,7 +152,11 @@ class TopCategoriesRestControllerTest(
         expense(food, "2026-01-10T09:00:00", "10.0000")
         income(salary, "2026-01-15T09:00:00", "2000.0000")
         TestWorkspaces.seedTransferPair(
-            operationDAO, workspaceId, wallet, savings, occurredAt = LocalDateTime.parse("2026-01-12T09:00:00"),
+            operationDAO,
+            workspaceId,
+            wallet,
+            savings,
+            occurredAt = LocalDateTime.parse("2026-01-12T09:00:00"),
         )
 
         mvc.perform(get("$topPath?kind=INCOME&currency=EUR&limit=3&$january").with(user(USER)))
@@ -306,45 +310,60 @@ class TopCategoriesRestControllerTest(
         mvc.perform(get("$topPath?kind=EXPENSE&currency=EUR&limit=3")).andExpect(status().isUnauthorized)
     }
 
-    private fun childCategory(parent: UUID, name: String, kind: CategoryKind = CategoryKind.EXPENSE): UUID =
-        categoryDAO.create(
-            CategoryProjection(
-                id = UUID.randomUUID(),
-                workspaceId = workspaceId,
-                parentId = parent,
-                name = name,
-                kind = kind,
-                archived = false,
-                systemCode = null,
-                icon = null,
-                externalRef = null,
-                recordedAt = LocalDateTime.now(),
-            )
+    private fun childCategory(
+        parent: UUID,
+        name: String,
+        kind: CategoryKind = CategoryKind.EXPENSE
+    ): UUID = categoryDAO.create(
+        CategoryProjection(
+            id = UUID.randomUUID(),
+            workspaceId = workspaceId,
+            parentId = parent,
+            name = name,
+            kind = kind,
+            archived = false,
+            systemCode = null,
+            icon = null,
+            externalRef = null,
+            recordedAt = LocalDateTime.now(),
         )
+    )
 
-    private fun expense(category: UUID, occurredAt: String, magnitude: String, account: UUID = wallet) =
-        operation(OperationKind.EXPENSE, category, occurredAt, BigDecimal(magnitude).negate(), account)
+    private fun expense(
+        category: UUID,
+        occurredAt: String,
+        magnitude: String,
+        account: UUID = wallet
+    ) = operation(OperationKind.EXPENSE, category, occurredAt, BigDecimal(magnitude).negate(), account)
 
-    private fun income(category: UUID, occurredAt: String, magnitude: String) =
-        operation(OperationKind.INCOME, category, occurredAt, BigDecimal(magnitude), wallet)
+    private fun income(
+        category: UUID,
+        occurredAt: String,
+        magnitude: String
+    ) = operation(OperationKind.INCOME, category, occurredAt, BigDecimal(magnitude), wallet)
 
-    private fun operation(kind: OperationKind, category: UUID, occurredAt: String, amount: BigDecimal, account: UUID) =
-        operationDAO.create(
-            OperationProjection(
-                id = UUID.randomUUID(),
-                workspaceId = workspaceId,
-                amount = amount,
-                kind = kind,
-                accountId = account,
-                categoryId = category,
-                transferId = null,
-                counterpartId = null,
-                comment = null,
-                externalRef = null,
-                occurredAt = LocalDateTime.parse(occurredAt),
-                recordedAt = LocalDateTime.parse(occurredAt),
-            )
+    private fun operation(
+        kind: OperationKind,
+        category: UUID,
+        occurredAt: String,
+        amount: BigDecimal,
+        account: UUID
+    ) = operationDAO.create(
+        OperationProjection(
+            id = UUID.randomUUID(),
+            workspaceId = workspaceId,
+            amount = amount,
+            kind = kind,
+            accountId = account,
+            categoryId = category,
+            transferId = null,
+            counterpartId = null,
+            comment = null,
+            externalRef = null,
+            occurredAt = LocalDateTime.parse(occurredAt),
+            recordedAt = LocalDateTime.parse(occurredAt),
         )
+    )
 
     private companion object {
         val USER = TestWorkspaces.TEST_SUBJECT

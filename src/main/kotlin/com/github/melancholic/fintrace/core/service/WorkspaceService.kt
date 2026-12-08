@@ -24,19 +24,38 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 import java.util.*
 
-
 interface WorkspaceService {
     fun createWorkspace(userId: UUID, request: CreateWorkspaceRequest): Workspace
     fun getWorkspace(userId: UUID, workspaceId: UUID): Workspace
     fun getAllWorkspaces(userId: UUID, includeArchived: Boolean): List<Workspace>
-    fun editWorkspace(userId: UUID, workspaceId: UUID, request: EditWorkspaceRequest)
-    fun archiveWorkspace(userId: UUID, workspaceId: UUID, version: Long)
-    fun unarchiveWorkspace(userId: UUID, workspaceId: UUID, version: Long)
-    fun deleteWorkspace(userId: UUID, workspaceId: UUID, version: Long)
+    fun editWorkspace(
+        userId: UUID,
+        workspaceId: UUID,
+        request: EditWorkspaceRequest
+    )
+    fun archiveWorkspace(
+        userId: UUID,
+        workspaceId: UUID,
+        version: Long
+    )
+    fun unarchiveWorkspace(
+        userId: UUID,
+        workspaceId: UUID,
+        version: Long
+    )
+    fun deleteWorkspace(
+        userId: UUID,
+        workspaceId: UUID,
+        version: Long
+    )
     fun activateWorkspace(userId: UUID, workspaceId: UUID): Boolean
     fun requireWritable(userId: UUID, workspaceId: UUID): Workspace
     fun requireReadable(userId: UUID, workspaceId: UUID): Workspace
-    fun touchWorkspace(userId: UUID, workspaceId: UUID, touchedAt: LocalDateTime)
+    fun touchWorkspace(
+        userId: UUID,
+        workspaceId: UUID,
+        touchedAt: LocalDateTime
+    )
 }
 
 @Service
@@ -48,10 +67,7 @@ class WorkspaceServiceImpl(
     private val importLifecycleService: ImportLifecycleService
 ) : WorkspaceService {
 
-    override fun createWorkspace(
-        userId: UUID,
-        request: CreateWorkspaceRequest
-    ): Workspace {
+    override fun createWorkspace(userId: UUID, request: CreateWorkspaceRequest): Workspace {
         validationService.validate(request)
         val workspaceId = workspaceDAO.create(userId, request)
         val workspace = getWorkspace(userId, workspaceId)
@@ -59,17 +75,11 @@ class WorkspaceServiceImpl(
         return workspace
     }
 
-    override fun getWorkspace(
-        userId: UUID,
-        workspaceId: UUID
-    ): Workspace {
-        return workspaceDAO.get(userId, workspaceId)
-            .orElseThrow { NotFoundEntityException("Workspace not found (workspaceId='$workspaceId')") }
-    }
+    override fun getWorkspace(userId: UUID, workspaceId: UUID): Workspace = workspaceDAO.get(userId, workspaceId)
+        .orElseThrow { NotFoundEntityException("Workspace not found (workspaceId='$workspaceId')") }
 
-    override fun getAllWorkspaces(userId: UUID, includeArchived: Boolean): List<Workspace> {
-        return workspaceDAO.getAllWorkspaces(userId, includeArchived)
-    }
+    override fun getAllWorkspaces(userId: UUID, includeArchived: Boolean): List<Workspace> =
+        workspaceDAO.getAllWorkspaces(userId, includeArchived)
 
     override fun editWorkspace(
         userId: UUID,
@@ -79,7 +89,10 @@ class WorkspaceServiceImpl(
         validationService.validate(request)
         val updated = workspaceDAO.update(userId, workspaceId, request, request.version)
         when {
-            updated > 1 -> throw ApplicationException("Couldn't update workspace: unexpected number of updated records: $updated, operation was canceled")
+            updated > 1 -> throw ApplicationException(
+                "Couldn't update workspace: unexpected number of updated records: $updated, operation was canceled"
+            )
+
             updated < 1 -> {
                 val workspace = getWorkspace(userId, workspaceId)
                 throw ActionConflictException(
@@ -90,8 +103,11 @@ class WorkspaceServiceImpl(
         }
     }
 
-    override
-    fun archiveWorkspace(userId: UUID, workspaceId: UUID, version: Long) {
+    override fun archiveWorkspace(
+        userId: UUID,
+        workspaceId: UUID,
+        version: Long
+    ) {
         if (!workspaceDAO.changeStatus(
                 userId,
                 workspaceId,
@@ -104,6 +120,7 @@ class WorkspaceServiceImpl(
 
             when (workspace.status) {
                 WorkspaceStatus.ARCHIVED -> return
+
                 WorkspaceStatus.ACTIVE -> throw ActionConflictException(
                     CoreErrorCode.VERSION_CONFLICT,
                     "Workspace changed since it was read"
@@ -114,7 +131,11 @@ class WorkspaceServiceImpl(
         }
     }
 
-    override fun unarchiveWorkspace(userId: UUID, workspaceId: UUID, version: Long) {
+    override fun unarchiveWorkspace(
+        userId: UUID,
+        workspaceId: UUID,
+        version: Long
+    ) {
         if (!workspaceDAO.changeStatus(
                 userId,
                 workspaceId,
@@ -125,8 +146,8 @@ class WorkspaceServiceImpl(
         ) {
             val workspace = getWorkspace(userId, workspaceId)
             if (workspace.status != WorkspaceStatus.ACTIVE) {
-                throw if (workspace.status == WorkspaceStatus.ARCHIVED
-                    && workspace.version != version
+                throw if (workspace.status == WorkspaceStatus.ARCHIVED &&
+                    workspace.version != version
                 ) {
                     ActionConflictException(CoreErrorCode.VERSION_CONFLICT, "Workspace changed since it was read")
                 } else {
@@ -136,7 +157,11 @@ class WorkspaceServiceImpl(
         }
     }
 
-    override fun deleteWorkspace(userId: UUID, workspaceId: UUID, version: Long) {
+    override fun deleteWorkspace(
+        userId: UUID,
+        workspaceId: UUID,
+        version: Long
+    ) {
         if (!workspaceDAO.changeStatus(
                 userId,
                 workspaceId,
@@ -146,24 +171,21 @@ class WorkspaceServiceImpl(
             )
         ) {
             val workspace = getWorkspace(userId, workspaceId)
-            throw if (workspace.version != version)
+            throw if (workspace.version != version) {
                 ActionConflictException(CoreErrorCode.VERSION_CONFLICT, "Workspace changed since it was read")
-            else
+            } else {
                 ActionConflictException(
                     CoreErrorCode.WORKSPACE_STATUS_CONFLICT,
                     "Cannot delete a workspace in status ${workspace.status}"
                 )
+            }
         }
     }
 
-    override fun activateWorkspace(userId: UUID, workspaceId: UUID): Boolean {
-        return workspaceDAO.changeStatus(userId, workspaceId, TO_ACTIVE_STATUSES, WorkspaceStatus.ACTIVE)
-    }
+    override fun activateWorkspace(userId: UUID, workspaceId: UUID): Boolean =
+        workspaceDAO.changeStatus(userId, workspaceId, TO_ACTIVE_STATUSES, WorkspaceStatus.ACTIVE)
 
-    override fun requireWritable(
-        userId: UUID,
-        workspaceId: UUID
-    ): Workspace {
+    override fun requireWritable(userId: UUID, workspaceId: UUID): Workspace {
         val workspace = importLifecycleService.recoverIfAbandoned(getWorkspace(userId, workspaceId))
         if (!WRITABLE_STATUSES.contains(workspace.status)) {
             throw OperationNotAllowedException(
@@ -187,7 +209,11 @@ class WorkspaceServiceImpl(
     }
 
     @Transactional
-    override fun touchWorkspace(userId: UUID, workspaceId: UUID, touchedAt: LocalDateTime) {
+    override fun touchWorkspace(
+        userId: UUID,
+        workspaceId: UUID,
+        touchedAt: LocalDateTime
+    ) {
         workspaceDAO.touch(userId, workspaceId, touchedAt)
     }
 

@@ -36,76 +36,74 @@ import kotlin.test.assertFailsWith
 @SpringBootTest
 @WithMockUser(username = TestWorkspaces.TEST_SUBJECT)
 class CommandFacadeTransactionTest(
-	@Autowired private val facade: CommandFacade,
-	@Autowired private val jdbc: JdbcClient,
-	@Autowired private val workspaceDAO: WorkspaceDAO,
-	@Autowired private val usersDAO: UsersDAO,
-	@Autowired private val accountDAO: AccountProjectionDAO,
-	@Autowired private val categoryDAO: CategoryProjectionDAO,
+    @Autowired private val facade: CommandFacade,
+    @Autowired private val jdbc: JdbcClient,
+    @Autowired private val workspaceDAO: WorkspaceDAO,
+    @Autowired private val usersDAO: UsersDAO,
+    @Autowired private val accountDAO: AccountProjectionDAO,
+    @Autowired private val categoryDAO: CategoryProjectionDAO,
 ) {
 
-	private lateinit var workspaceId: UUID
-	private lateinit var accountId: UUID
-	private lateinit var categoryId: UUID
+    private lateinit var workspaceId: UUID
+    private lateinit var accountId: UUID
+    private lateinit var categoryId: UUID
 
-	class ProjectionFailed : RuntimeException("projection write failed")
+    class ProjectionFailed : RuntimeException("projection write failed")
 
-	@TestConfiguration
-	class FailingProjection {
-		@Bean
-		@Primary
-		fun failingOperationProjectionDAO() = object : OperationProjectionDAO {
-			override fun create(projection: OperationProjection): UUID = throw ProjectionFailed()
-			override fun update(row: OperationProjection): OperationProjection = throw ProjectionFailed()
+    @TestConfiguration
+    class FailingProjection {
+        @Bean
+        @Primary
+        fun failingOperationProjectionDAO() = object : OperationProjectionDAO {
+            override fun create(projection: OperationProjection): UUID = throw ProjectionFailed()
+            override fun update(row: OperationProjection): OperationProjection = throw ProjectionFailed()
 
-			// Unused here — this class only exercises the write path's rollback.
-			override fun getById(workspaceId: UUID, operationId: UUID): OperationProjection =
-				throw UnsupportedOperationException()
+            // Unused here — this class only exercises the write path's rollback.
+            override fun getById(workspaceId: UUID, operationId: UUID): OperationProjection = throw UnsupportedOperationException()
 
-			override fun getByIdAsOptional(workspaceId: UUID, operationId: UUID): Optional<OperationProjection> =
-				throw UnsupportedOperationException()
+            override fun getByIdAsOptional(workspaceId: UUID, operationId: UUID): Optional<OperationProjection> =
+                throw UnsupportedOperationException()
 
-			override fun removeAll(workspaceId: UUID) = throw UnsupportedOperationException()
+            override fun removeAll(workspaceId: UUID) = throw UnsupportedOperationException()
 
-			override fun remove(workspaceId: UUID, id: UUID) = throw UnsupportedOperationException()
+            override fun remove(workspaceId: UUID, id: UUID) = throw UnsupportedOperationException()
 
-			override fun remove(workspaceId: UUID, ids: Set<UUID>) = throw UnsupportedOperationException()
+            override fun remove(workspaceId: UUID, ids: Set<UUID>) = throw UnsupportedOperationException()
 
             override fun getTransferPartiesById(workspaceId: UUID, transferId: UUID): Pair<UUID, UUID> =
                 throw UnsupportedOperationException()
 
-            override fun existsTransferById(workspaceId: UUID, transferId: UUID): Boolean =
-                throw UnsupportedOperationException()
-		}
-	}
+            override fun existsTransferById(workspaceId: UUID, transferId: UUID): Boolean = throw UnsupportedOperationException()
+        }
+    }
 
-	@BeforeEach
-	fun clean() {
-		TestWorkspaces.reset(jdbc)
-		workspaceId = TestWorkspaces.create(workspaceDAO, usersDAO)
-		accountId = TestWorkspaces.seedAccount(accountDAO, workspaceId)
-		categoryId = TestWorkspaces.seedCategory(categoryDAO, workspaceId)
-	}
+    @BeforeEach
+    fun clean() {
+        TestWorkspaces.reset(jdbc)
+        workspaceId = TestWorkspaces.create(workspaceDAO, usersDAO)
+        accountId = TestWorkspaces.seedAccount(accountDAO, workspaceId)
+        categoryId = TestWorkspaces.seedCategory(categoryDAO, workspaceId)
+    }
 
-	@Test
-	fun `rolls the event back when the projection write fails`() {
-		assertFailsWith<ProjectionFailed> {
-			facade.processCommand(
-				CreateOperationCommand(
-					workspaceId = workspaceId,
-					occurredAt = LocalDateTime.parse("2026-03-15T14:30:00"),
-					amount = BigDecimal("100.0000"),
-					accountId = accountId,
-					kind = OperationKind.EXPENSE,
-					categoryId = categoryId,
-					comment = null,
-				)
-			)
-		}
+    @Test
+    fun `rolls the event back when the projection write fails`() {
+        assertFailsWith<ProjectionFailed> {
+            facade.processCommand(
+                CreateOperationCommand(
+                    workspaceId = workspaceId,
+                    occurredAt = LocalDateTime.parse("2026-03-15T14:30:00"),
+                    amount = BigDecimal("100.0000"),
+                    accountId = accountId,
+                    kind = OperationKind.EXPENSE,
+                    categoryId = categoryId,
+                    comment = null,
+                )
+            )
+        }
 
-		// The event insert already succeeded before the failure, so a surviving row here would
-		// mean the two writes were not in one transaction.
-		assertEquals(0, jdbc.sql("SELECT count(*) FROM t_events").query(Int::class.java).single())
-		assertEquals(0, jdbc.sql("SELECT count(*) FROM t_operations").query(Int::class.java).single())
-	}
+        // The event insert already succeeded before the failure, so a surviving row here would
+        // mean the two writes were not in one transaction.
+        assertEquals(0, jdbc.sql("SELECT count(*) FROM t_events").query(Int::class.java).single())
+        assertEquals(0, jdbc.sql("SELECT count(*) FROM t_operations").query(Int::class.java).single())
+    }
 }

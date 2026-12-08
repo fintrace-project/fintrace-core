@@ -1,6 +1,5 @@
 package com.github.melancholic.fintrace.core.security
 
-
 import com.github.melancholic.fintrace.core.domain.entity.IUserClaims
 import com.github.melancholic.fintrace.core.domain.entity.UserClaims
 import com.github.melancholic.fintrace.core.exception.NotAuthenticatedException
@@ -12,7 +11,6 @@ import org.springframework.security.oauth2.core.oidc.StandardClaimNames
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Component
 import java.util.*
-
 
 interface IdentityProvider {
     fun currentSubject(): String
@@ -48,9 +46,8 @@ open class IdentityProviderImpl(
         ?.takeIf { it.isAuthenticated && it !is AnonymousAuthenticationToken }
         ?: throw NotAuthenticatedException()
 
-    private fun usernameOf(authentication: Authentication): String =
-        getStringClaim(authentication, StandardClaimNames.PREFERRED_USERNAME)
-            ?: authentication.name
+    private fun usernameOf(authentication: Authentication): String = getStringClaim(authentication, StandardClaimNames.PREFERRED_USERNAME)
+        ?: authentication.name
 
     private fun getStringClaim(authentication: Authentication = getAuthentication(), claim: String): String? =
         (authentication.principal as? Jwt)

@@ -241,11 +241,9 @@ class CashflowFoldsTest {
         }
     }
 
-    private fun List<CashflowRow>.toCashflowBuckets() =
-        toCashflowBuckets(Granularity.MONTH, LocalDate.parse("2026-12-31"), "EUR", noRates)
+    private fun List<CashflowRow>.toCashflowBuckets() = toCashflowBuckets(Granularity.MONTH, LocalDate.parse("2026-12-31"), "EUR", noRates)
 
-    private fun List<CashflowRow>.toCashflowTotals(from: LocalDate, until: LocalDateTime) =
-        toCashflowTotals(from, until, "EUR", noRates)
+    private fun List<CashflowRow>.toCashflowTotals(from: LocalDate, until: LocalDateTime) = toCashflowTotals(from, until, "EUR", noRates)
 
     private fun row(
         start: String,
@@ -269,8 +267,7 @@ class CashflowFoldsTest {
 
     private fun ratio(currency: String, ratio: String) = CurrencyRatio(currency, BigDecimal(ratio))
 
-    private fun january() =
-        StatisticBuckets.splitByBuckets(Granularity.MONTH, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-01-31"))
+    private fun january() = StatisticBuckets.splitByBuckets(Granularity.MONTH, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-01-31"))
 
     private fun february() =
         StatisticBuckets.splitByBuckets(Granularity.MONTH, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-02-28"))

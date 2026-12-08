@@ -16,7 +16,9 @@ import kotlin.test.assertFailsWith
 /** Rules that hold whoever the caller is: no Spring, no HTTP, no database. */
 class AccountCommandValidationServiceTest {
 
-    private class FakeAccountDAO(private val known: Set<Pair<UUID, UUID>>) : AccountProjectionDAO {
+    private class FakeAccountDAO(
+        private val known: Set<Pair<UUID, UUID>>
+    ) : AccountProjectionDAO {
         val asked = mutableListOf<Pair<UUID, UUID>>()
 
         override fun exists(workspaceId: UUID, accountId: UUID): Boolean {
@@ -27,19 +29,24 @@ class AccountCommandValidationServiceTest {
         override fun create(projection: AccountProjection): UUID = unsupported()
         override fun update(row: AccountProjection): AccountProjection = unsupported()
         override fun getById(workspaceId: UUID, accountId: UUID): AccountProjection = unsupported()
-        override fun getAllAccounts(workspaceId: UUID, includeArchived: Boolean): List<AccountProjection> =
-            unsupported()
+        override fun getAllAccounts(workspaceId: UUID, includeArchived: Boolean): List<AccountProjection> = unsupported()
 
-        override fun allExists(workspaceId: UUID, accountIds: Set<UUID>, includeArchived: Boolean): Boolean =
-            unsupported()
+        override fun allExists(
+            workspaceId: UUID,
+            accountIds: Set<UUID>,
+            includeArchived: Boolean
+        ): Boolean = unsupported()
 
         override fun remove(workspaceId: UUID, accountId: UUID): Unit = unsupported()
         override fun remove(workspaceId: UUID, ids: Set<UUID>): Unit = unsupported()
         override fun removeAll(workspaceId: UUID): Unit = unsupported()
-        override fun touch(workspaceId: UUID, ids: Set<UUID>, touchedAt: LocalDateTime): Unit = unsupported()
+        override fun touch(
+            workspaceId: UUID,
+            ids: Set<UUID>,
+            touchedAt: LocalDateTime
+        ): Unit = unsupported()
 
-        private fun unsupported(): Nothing =
-            throw UnsupportedOperationException("validation reads existence only")
+        private fun unsupported(): Nothing = throw UnsupportedOperationException("validation reads existence only")
     }
 
     private fun service(known: Set<Pair<UUID, UUID>> = emptySet(), dao: FakeAccountDAO = FakeAccountDAO(known)) =

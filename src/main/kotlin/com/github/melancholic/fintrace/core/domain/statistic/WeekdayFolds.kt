@@ -84,10 +84,7 @@ private fun weekdayCounts(from: LocalDate, to: LocalDate): Map<DayOfWeek, Long> 
     }
 }
 
-private fun List<ConvertibleAmount>.withRatioTo(
-    base: List<ConvertibleAmount>,
-    targetCurrency: String
-): CurrencyAmounts {
+private fun List<ConvertibleAmount>.withRatioTo(base: List<ConvertibleAmount>, targetCurrency: String): CurrencyAmounts {
     val baseOf = base.associateBy { it.currency }
     return CurrencyAmounts(
         byCurrency = map {
@@ -106,10 +103,9 @@ private fun List<ConvertibleAmount>.convertedRatioTo(base: List<ConvertibleAmoun
     return changeRatioOf(sumOf { it.converted ?: BigDecimal.ZERO }, base.sumOf { it.converted ?: BigDecimal.ZERO })
 }
 
-private fun List<ConvertibleAmount>.covered() =
-    filter { it.converted != null && it.rateDate != null }
-        .map { it.currency }
-        .toSet()
+private fun List<ConvertibleAmount>.covered() = filter { it.converted != null && it.rateDate != null }
+    .map { it.currency }
+    .toSet()
 
 private fun List<ConvertibleAmount>.dividedBy(days: Long): List<ConvertibleAmount> {
     val divisor = BigDecimal.valueOf(days)

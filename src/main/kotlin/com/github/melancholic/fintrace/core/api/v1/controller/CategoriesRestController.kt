@@ -37,7 +37,7 @@ class CategoriesRestController(
         ApiResponse(responseCode = "400", description = "Malformed body, or no such parent"),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
         ApiResponse(responseCode = "409", description = "Parent is archived, or is an Others"),
-        )
+    )
     @PostMapping
     fun createNewCategory(
         @PathVariable("workspaceId") workspaceId: UUID,

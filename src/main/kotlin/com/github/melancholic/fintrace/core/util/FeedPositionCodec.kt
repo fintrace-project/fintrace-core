@@ -9,15 +9,15 @@ import java.util.*
 object FeedPositionCodec {
     private const val SPLITTER = "|"
 
-    fun encode(position: FeedPosition): String {
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(buildString {
+    fun encode(position: FeedPosition): String = Base64.getUrlEncoder().withoutPadding().encodeToString(
+        buildString {
             append(position.occurredAt.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME))
             append(SPLITTER)
             append(position.rank)
             append(SPLITTER)
             append(position.sortId)
-        }.toByteArray())
-    }
+        }.toByteArray()
+    )
 
     fun decode(cursor: String): FeedPosition {
         try {
@@ -35,5 +35,4 @@ object FeedPositionCodec {
             throw ValidationError("Malformed cursor")
         }
     }
-
 }

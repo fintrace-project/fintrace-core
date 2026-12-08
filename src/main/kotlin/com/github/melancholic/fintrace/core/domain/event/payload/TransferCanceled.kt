@@ -4,7 +4,9 @@ import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
 import java.time.LocalDateTime
 import java.util.*
 
-sealed interface TransferCanceled : TransferEventPayload, CancelEventPayload {
+sealed interface TransferCanceled :
+    TransferEventPayload,
+    CancelEventPayload {
     val legIds: Set<UUID>
     override fun affectedIds(): Set<UUID> = legIds
     override fun projectionTarget() = ProjectionTarget.OPERATION

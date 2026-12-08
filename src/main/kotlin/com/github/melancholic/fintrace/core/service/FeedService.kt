@@ -28,12 +28,10 @@ class FeedServiceImpl(
         accountId: UUID?,
         request: FeedRequest
     ): FeedPage {
-
         validate(request)
         if (accountId == null) {
             validateWorkspaceKinds(request)
         }
-
 
         val filter = FeedFilter(
             workspaceId = workspaceId,
@@ -60,7 +58,7 @@ class FeedServiceImpl(
         }
         if (request.from != null && request.to != null) {
             if (request.from >= request.to) {
-                throw ValidationError("`from` must be before `to`",  "from")
+                throw ValidationError("`from` must be before `to`", "from")
             }
         }
     }
@@ -111,7 +109,11 @@ class FeedServiceImpl(
             }
         }
 
-    private fun seekOf(older: String?, newer: String?, at: String?): FeedSeek {
+    private fun seekOf(
+        older: String?,
+        newer: String?,
+        at: String?
+    ): FeedSeek {
         if (listOfNotNull(older, newer, at).size > 1) {
             throw ValidationError("Send at most one of older, newer and at")
         }

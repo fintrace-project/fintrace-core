@@ -11,7 +11,11 @@ data class StatisticBuckets(
 ) {
 
     companion object {
-        fun splitByBuckets(granularity: Granularity, from: LocalDate, to: LocalDate): StatisticBuckets {
+        fun splitByBuckets(
+            granularity: Granularity,
+            from: LocalDate,
+            to: LocalDate
+        ): StatisticBuckets {
             require(!from.isAfter(to)) { "from $from is after to $to" }
 
             val firstStart = granularity.startDate(from)

@@ -41,7 +41,6 @@ class EventsDAOImpl(
         importJobId: UUID?,
         recordedBy: UUID
     ): Event {
-
         val id = jdbc.sql(INSERT)
             .param("workspaceId", workspaceId)
             .param("aggregateType", entityType.name)

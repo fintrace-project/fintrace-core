@@ -55,7 +55,6 @@ class ExchangeRatesSyncServiceImpl(
                     .groupBy { HistoricalRateKey(it.currency, it.date.year) }
                     .mapValues { (_, v) -> v.sortedBy { it.date } }
                     .forEach { (k, v) -> cacheManager.merge(k, v) }
-
             }
             log.info { "Today's exchange rates cache successfully refreshed in ${ms}ms for currencies=$cachedCurrencies, date=$today" }
         } catch (e: FrankfurterUnavailableException) {
@@ -112,5 +111,4 @@ class ExchangeRatesSyncServiceImpl(
     private companion object {
         private val log = KotlinLogging.logger {}
     }
-
 }

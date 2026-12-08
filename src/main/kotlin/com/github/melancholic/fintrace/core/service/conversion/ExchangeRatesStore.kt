@@ -12,7 +12,11 @@ import java.time.LocalDateTime
 
 sealed interface ExchangeRatesStore {
     fun getBaseExchangeRate(targetCurrency: String, date: LocalDate): Rate?
-    fun getExchangeRate(sourceCurrency: String, targetCurrency: String, date: LocalDate): Rate?
+    fun getExchangeRate(
+        sourceCurrency: String,
+        targetCurrency: String,
+        date: LocalDate
+    ): Rate?
 }
 
 @Service

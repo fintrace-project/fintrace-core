@@ -12,7 +12,6 @@ import org.springframework.stereotype.Repository
 import java.time.LocalDateTime
 import java.util.*
 
-
 interface AccountProjectionDAO : TouchableProjectionDAO<AccountProjection> {
     override fun projectionTarget() = ProjectionTarget.ACCOUNT
     override fun supportedClass() = AccountProjection::class.java
@@ -20,14 +19,21 @@ interface AccountProjectionDAO : TouchableProjectionDAO<AccountProjection> {
     override fun create(projection: AccountProjection): UUID
     override fun update(projection: AccountProjection): AccountProjection
     override fun getById(workspaceId: UUID, id: UUID): AccountProjection
-    override fun touch(workspaceId: UUID, ids: Set<UUID>, touchedAt: LocalDateTime)
+    override fun touch(
+        workspaceId: UUID,
+        ids: Set<UUID>,
+        touchedAt: LocalDateTime
+    )
 
     fun remove(workspaceId: UUID, accountId: UUID)
     fun exists(workspaceId: UUID, accountId: UUID): Boolean
-    fun allExists(workspaceId: UUID, accountIds: Set<UUID>, includeArchived: Boolean): Boolean
+    fun allExists(
+        workspaceId: UUID,
+        accountIds: Set<UUID>,
+        includeArchived: Boolean
+    ): Boolean
     fun getAllAccounts(workspaceId: UUID, includeArchived: Boolean): List<AccountProjection>
 }
-
 
 @Repository
 class AccountProjectionDAOImpl(
@@ -64,13 +70,14 @@ class AccountProjectionDAOImpl(
         .param("recordedAt", projection.recordedAt)
         .query(AccountProjection::class.java)
         .optional()
-        .orElseThrow { ApplicationException("Couldn't update account '${projection.id}': no such row in workspace '${projection.workspaceId}'") }
+        .orElseThrow {
+            ApplicationException("Couldn't update account '${projection.id}': no such row in workspace '${projection.workspaceId}'")
+        }
 
-    override fun getById(workspaceId: UUID, id: UUID): AccountProjection {
-        return jdbc.sql(SELECT_BY_ID).param("id", id).param("workspaceId", workspaceId)
+    override fun getById(workspaceId: UUID, id: UUID): AccountProjection =
+        jdbc.sql(SELECT_BY_ID).param("id", id).param("workspaceId", workspaceId)
             .query(AccountProjection::class.java).optional()
             .orElseThrow { NotFoundEntityException("Account not found into workspace (workspaceId='$workspaceId', accountId='$id')") }
-    }
 
     override fun touch(
         workspaceId: UUID,
@@ -88,13 +95,11 @@ class AccountProjectionDAOImpl(
         remove(workspaceId, setOf(accountId))
     }
 
-    override fun exists(workspaceId: UUID, accountId: UUID): Boolean {
-        return jdbc.sql(CHECK_EXISTS)
-            .param("id", accountId)
-            .param("workspaceId", workspaceId)
-            .query(Boolean::class.java)
-            .single()
-    }
+    override fun exists(workspaceId: UUID, accountId: UUID): Boolean = jdbc.sql(CHECK_EXISTS)
+        .param("id", accountId)
+        .param("workspaceId", workspaceId)
+        .query(Boolean::class.java)
+        .single()
 
     override fun allExists(
         workspaceId: UUID,
@@ -110,11 +115,7 @@ class AccountProjectionDAOImpl(
         return (accountIds - existingIds).isEmpty()
     }
 
-    override fun getAllAccounts(
-        workspaceId: UUID,
-        includeArchived: Boolean
-    ): List<AccountProjection> {
-
+    override fun getAllAccounts(workspaceId: UUID, includeArchived: Boolean): List<AccountProjection> {
         var sql = SELECT_ALL
         if (!includeArchived) {
             sql += " AND not archived"

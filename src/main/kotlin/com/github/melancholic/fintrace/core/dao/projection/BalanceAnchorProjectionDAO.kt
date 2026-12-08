@@ -9,20 +9,21 @@ import org.springframework.stereotype.Repository
 import java.time.LocalDateTime
 import java.util.*
 
-
 interface BalanceAnchorProjectionDAO : ProjectionDAO<BalanceAnchorProjection> {
     override fun projectionTarget() = ProjectionTarget.BALANCE_ANCHOR
     override fun supportedClass() = BalanceAnchorProjection::class.java
 
     override fun create(projection: BalanceAnchorProjection): UUID
-    override fun update(projection: BalanceAnchorProjection): BalanceAnchorProjection {
-        throw OperationIsNotApplicableException()
-    }
+    override fun update(projection: BalanceAnchorProjection): BalanceAnchorProjection = throw OperationIsNotApplicableException()
 
     override fun getById(workspaceId: UUID, id: UUID): BalanceAnchorProjection
 
     fun getAll(workspaceId: UUID, accountId: UUID): List<BalanceAnchorProjection>
-    fun getById(workspaceId: UUID, accountId: UUID, anchorId: UUID): BalanceAnchorProjection
+    fun getById(
+        workspaceId: UUID,
+        accountId: UUID,
+        anchorId: UUID
+    ): BalanceAnchorProjection
     fun isLast(requested: BalanceAnchorProjection): Boolean
     fun latestOccurredAt(workspaceId: UUID, accountId: UUID): Optional<LocalDateTime>
 }
@@ -47,18 +48,13 @@ class BalanceAnchorProjectionDAOImpl(
         throw ActionConflictException(CoreErrorCode.ID_TAKEN, "Couldn't create balance anchor '${projection.id}': that id is already taken")
     }
 
-    override fun getById(workspaceId: UUID, id: UUID): BalanceAnchorProjection {
-        return jdbc.sql(SELECT_BY_ID)
-            .param("id", id)
-            .param("workspaceId", workspaceId)
-            .query(BalanceAnchorProjection::class.java).optional()
-            .orElseThrow { NotFoundEntityException("Balance Anchor not found in workspace (workspaceId='$workspaceId', anchorId='$id')") }
-    }
+    override fun getById(workspaceId: UUID, id: UUID): BalanceAnchorProjection = jdbc.sql(SELECT_BY_ID)
+        .param("id", id)
+        .param("workspaceId", workspaceId)
+        .query(BalanceAnchorProjection::class.java).optional()
+        .orElseThrow { NotFoundEntityException("Balance Anchor not found in workspace (workspaceId='$workspaceId', anchorId='$id')") }
 
-    override fun getAll(
-        workspaceId: UUID,
-        accountId: UUID
-    ): List<BalanceAnchorProjection> = jdbc.sql(SELECT_ALL_BY_ACCOUNT_ID)
+    override fun getAll(workspaceId: UUID, accountId: UUID): List<BalanceAnchorProjection> = jdbc.sql(SELECT_ALL_BY_ACCOUNT_ID)
         .param("workspaceId", workspaceId)
         .param("accountId", accountId)
         .query(BalanceAnchorProjection::class.java)
@@ -68,14 +64,16 @@ class BalanceAnchorProjectionDAOImpl(
         workspaceId: UUID,
         accountId: UUID,
         anchorId: UUID
-    ): BalanceAnchorProjection {
-        return jdbc.sql(SELECT_BY_WORKSPACE_ACCOUNT_ANCHOR)
-            .param("workspaceId", workspaceId)
-            .param("accountId", accountId)
-            .param("anchorId", anchorId)
-            .query(BalanceAnchorProjection::class.java).optional()
-            .orElseThrow { NotFoundEntityException("Balance Anchor not found for account (workspaceId='$workspaceId', accountId='$accountId', anchorId='$anchorId')") }
-    }
+    ): BalanceAnchorProjection = jdbc.sql(SELECT_BY_WORKSPACE_ACCOUNT_ANCHOR)
+        .param("workspaceId", workspaceId)
+        .param("accountId", accountId)
+        .param("anchorId", anchorId)
+        .query(BalanceAnchorProjection::class.java).optional()
+        .orElseThrow {
+            NotFoundEntityException(
+                "Balance Anchor not found for account (workspaceId='$workspaceId', accountId='$accountId', anchorId='$anchorId')"
+            )
+        }
 
     override fun isLast(requested: BalanceAnchorProjection): Boolean = jdbc.sql(IS_LATEST)
         .param("workspaceId", requested.workspaceId)
@@ -85,12 +83,11 @@ class BalanceAnchorProjectionDAOImpl(
         .optional()
         .orElseThrow { ApplicationException("Couldn't check that the balance anchor is the latest: nothing was returned") }
 
-    override fun latestOccurredAt(workspaceId: UUID, accountId: UUID): Optional<LocalDateTime> =
-        jdbc.sql(SELECT_LATEST_OCCURRED_AT)
-            .param("workspaceId", workspaceId)
-            .param("accountId", accountId)
-            .query(LocalDateTime::class.java)
-            .optional()
+    override fun latestOccurredAt(workspaceId: UUID, accountId: UUID): Optional<LocalDateTime> = jdbc.sql(SELECT_LATEST_OCCURRED_AT)
+        .param("workspaceId", workspaceId)
+        .param("accountId", accountId)
+        .query(LocalDateTime::class.java)
+        .optional()
 
     override fun removeAll(workspaceId: UUID) {
         jdbc.sql(DELETE_BY_WORKSPACE)

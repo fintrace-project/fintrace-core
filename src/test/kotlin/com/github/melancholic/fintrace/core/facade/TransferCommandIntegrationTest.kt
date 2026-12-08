@@ -421,8 +421,7 @@ class TransferCommandIntegrationTest(
         .param("id", accountId)
         .update()
 
-    private fun count(table: String) =
-        jdbc.sql("SELECT count(*) FROM $table").query(Int::class.java).single()
+    private fun count(table: String) = jdbc.sql("SELECT count(*) FROM $table").query(Int::class.java).single()
 
     private fun countOn(accountId: UUID) = jdbc
         .sql("SELECT count(*) FROM t_operations WHERE account_id = :id")

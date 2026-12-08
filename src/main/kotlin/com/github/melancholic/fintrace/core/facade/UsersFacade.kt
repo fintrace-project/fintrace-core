@@ -18,7 +18,6 @@ class UsersFacadeImpl(
     private val userService: UserService
 ) : UsersFacade {
 
-
     override fun getCurrentUserProfile(): UserProfile {
         val claims = identityProvider.currentUserClaims()
         val user = userService.mergeUser(identityProvider.currentUserId(), claims)
@@ -36,5 +35,4 @@ class UsersFacadeImpl(
 
     @LoggedAsRead
     override fun getCurrentUserId(): UUID = identityProvider.currentUserId()
-
 }

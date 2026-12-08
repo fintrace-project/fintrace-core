@@ -22,5 +22,4 @@ class RealmRoleConverter : Converter<Jwt, Collection<GrantedAuthority>> {
             "fintrace:importer" to "ROLE_$ROLE_IMPORTER",
         )
     }
-
 }

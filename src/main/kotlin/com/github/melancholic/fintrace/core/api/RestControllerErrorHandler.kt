@@ -47,9 +47,12 @@ class RestControllerErrorHandler : ResponseEntityExceptionHandler() {
             setProperty("code", springCodeOf(ex, statusCode))
             traceId()?.let { setProperty("traceId", it) }
             if (ex is MethodArgumentNotValidException) {
-                setProperty("errors", ex.bindingResult.fieldErrors.map {
-                    mapOf("field" to it.field, "message" to it.defaultMessage)
-                })
+                setProperty(
+                    "errors",
+                    ex.bindingResult.fieldErrors.map {
+                        mapOf("field" to it.field, "message" to it.defaultMessage)
+                    }
+                )
             }
         }
         return response
@@ -62,11 +65,14 @@ class RestControllerErrorHandler : ResponseEntityExceptionHandler() {
         else -> CoreErrorCode.MALFORMED_REQUEST
     }
 
-    private fun problem(status: HttpStatus, code: CoreErrorCode, detail: String?) =
-        ProblemDetail.forStatusAndDetail(status, detail).apply {
-            setProperty("code", code)
-            traceId()?.let { setProperty("traceId", it) }
-        }
+    private fun problem(
+        status: HttpStatus,
+        code: CoreErrorCode,
+        detail: String?
+    ) = ProblemDetail.forStatusAndDetail(status, detail).apply {
+        setProperty("code", code)
+        traceId()?.let { setProperty("traceId", it) }
+    }
 
     private fun traceId(): String? = MDC.get("traceId")
 

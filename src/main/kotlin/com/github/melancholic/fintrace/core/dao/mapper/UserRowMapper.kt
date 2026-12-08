@@ -9,10 +9,7 @@ import java.util.*
 
 @Component
 class UserRowMapper : RowMapper<User> {
-    override fun mapRow(
-        rs: ResultSet,
-        rowNum: Int
-    ): User = User(
+    override fun mapRow(rs: ResultSet, rowNum: Int): User = User(
         id = rs.getObject("id", UUID::class.java),
         username = rs.getString("username"),
         externalId = rs.getString("external_id"),

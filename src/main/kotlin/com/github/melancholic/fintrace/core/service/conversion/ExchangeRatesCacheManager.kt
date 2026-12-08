@@ -17,12 +17,8 @@ class ExchangeRatesCacheManagerImpl(
     override fun cache(): LoadingCache<HistoricalRateKey, HistoricalRates> = historicalCache
 
     override fun replace(newValues: Map<HistoricalRateKey, HistoricalRates>) = cache().putAll(newValues)
-    override fun merge(
-        key: HistoricalRateKey,
-        newValues: List<ExchangeRate>
-    ) {
+    override fun merge(key: HistoricalRateKey, newValues: List<ExchangeRate>) {
         require(newValues.all { it.currency == key.currency }) { "Rates of another currency merged into $key" }
         cache().asMap().computeIfPresent(key) { _, v -> v.mergedWith(newValues) }
     }
-
 }

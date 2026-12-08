@@ -23,7 +23,7 @@ data class ImportJobHeader(
     override val finishedAt: LocalDateTime?,
     override val importerName: String,
     override val importerVersion: String
-): ImportJobInfo
+) : ImportJobInfo
 
 data class ImportJob(
     override val id: UUID,
@@ -42,7 +42,7 @@ data class ImportJob(
     val anchors: Int = 0,
     val diagnostics: List<ImportDiagnostic> = listOf(),
     val problems: List<ImportProblem> = listOf()
-): ImportJobInfo {
+) : ImportJobInfo {
     fun counts() = ImportJobStatistics(
         accounts = accounts,
         categories = categories,
@@ -53,7 +53,9 @@ data class ImportJob(
 }
 
 enum class ImportJobStatus {
-    RUNNING, SUCCEEDED, FAILED
+    RUNNING,
+    SUCCEEDED,
+    FAILED
 }
 
 data class ImportDiagnostic(
@@ -66,7 +68,8 @@ data class ImportDiagnostic(
 @Suppress("unused")
 // API Contract
 enum class ImportDiagnosticSeverity {
-    WARNING, ERROR
+    WARNING,
+    ERROR
 }
 
 @Suppress("unused")

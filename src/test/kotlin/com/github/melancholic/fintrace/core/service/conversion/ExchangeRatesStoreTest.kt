@@ -132,7 +132,9 @@ class ExchangeRatesStoreTest {
         assertEquals(Rate(BigDecimal("1.10"), FRI), store.getBaseExchangeRate("USD", FRI))
     }
 
-    private class ScriptedLoader(vararg rates: ExchangeRate) : CacheLoader<HistoricalRateKey, HistoricalRates> {
+    private class ScriptedLoader(
+        vararg rates: ExchangeRate
+    ) : CacheLoader<HistoricalRateKey, HistoricalRates> {
         private val rates = rates.toMutableList()
         val loads = mutableListOf<HistoricalRateKey>()
         var failing = false

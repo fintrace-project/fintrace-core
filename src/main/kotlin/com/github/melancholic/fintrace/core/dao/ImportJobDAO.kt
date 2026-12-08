@@ -12,7 +12,11 @@ import tools.jackson.databind.ObjectMapper
 import java.util.*
 
 interface ImportJobDAO {
-    fun create(workspaceId: UUID, startedBy: UUID, importer: ImporterDetails): ImportJobInfo
+    fun create(
+        workspaceId: UUID,
+        startedBy: UUID,
+        importer: ImporterDetails
+    ): ImportJobInfo
 
     fun complete(
         workspaceId: UUID,
@@ -43,17 +47,20 @@ class ImportJobDAOImpl(
     private val rowMapperHeader: ImportJobHeaderRowMapper
 ) : ImportJobDAO {
 
-    override fun create(workspaceId: UUID, startedBy: UUID, importer: ImporterDetails) =
-        jdbc.sql(CREATE_IMPORT_JOB)
-            .param("id", uuidGenerator.nextUUID())
-            .param("status", ImportJobStatus.RUNNING.name)
-            .param("startedAt", timestampProvider.now())
-            .param("workspaceId", workspaceId)
-            .param("startedBy", startedBy)
-            .param("importerName", importer.name)
-            .param("importerVersion", importer.version)
-            .query(rowMapperHeader)
-            .single()
+    override fun create(
+        workspaceId: UUID,
+        startedBy: UUID,
+        importer: ImporterDetails
+    ) = jdbc.sql(CREATE_IMPORT_JOB)
+        .param("id", uuidGenerator.nextUUID())
+        .param("status", ImportJobStatus.RUNNING.name)
+        .param("startedAt", timestampProvider.now())
+        .param("workspaceId", workspaceId)
+        .param("startedBy", startedBy)
+        .param("importerName", importer.name)
+        .param("importerVersion", importer.version)
+        .query(rowMapperHeader)
+        .single()
 
     override fun complete(
         workspaceId: UUID,
@@ -91,10 +98,7 @@ class ImportJobDAOImpl(
         .query(rowMapper)
         .optional()
 
-    override fun getById(
-        workspaceId: UUID,
-        id: UUID
-    ): ImportJob = jdbc.sql(SELECT_IMPORT_JOB)
+    override fun getById(workspaceId: UUID, id: UUID): ImportJob = jdbc.sql(SELECT_IMPORT_JOB)
         .param("id", id)
         .param("workspaceId", workspaceId)
         .query(rowMapper)
@@ -146,5 +150,4 @@ class ImportJobDAOImpl(
             WHERE id = :id AND workspace_id = :workspaceId
         """
     }
-
 }

@@ -93,8 +93,7 @@ class ImportFacadeImpl(
         }
     }
 
-    private fun isRefusal(e: Exception): Boolean =
-        e is FintraceCoreException && statusOf(e).is4xxClientError
+    private fun isRefusal(e: Exception): Boolean = e is FintraceCoreException && statusOf(e).is4xxClientError
 
     companion object {
         private val logger = KotlinLogging.logger {}

@@ -10,8 +10,7 @@ data class Weekdays(
     val day: WeekdayDay? = null,
 ) {
     companion object {
-        fun empty(from: LocalDate, to: LocalDate) =
-            Weekdays(from, to, DayOfWeek.entries.map { WeekdayRow(it, 0, CurrencyAmounts.EMPTY) })
+        fun empty(from: LocalDate, to: LocalDate) = Weekdays(from, to, DayOfWeek.entries.map { WeekdayRow(it, 0, CurrencyAmounts.EMPTY) })
     }
 }
 

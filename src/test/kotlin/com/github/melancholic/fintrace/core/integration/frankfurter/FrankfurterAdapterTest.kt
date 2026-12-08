@@ -151,7 +151,12 @@ class FrankfurterAdapterTest {
         assertThrows<ApplicationException> { adapter.getConvertableCurrencies() }
     }
 
-    private data class Call(val base: String, val quotes: String, val from: LocalDate, val to: LocalDate?)
+    private data class Call(
+        val base: String,
+        val quotes: String,
+        val from: LocalDate,
+        val to: LocalDate?
+    )
 
     private class RecordingClient : FrankfurterRestClient {
         val calls = mutableListOf<Call>()

@@ -273,11 +273,9 @@ class AccountsRestControllerTest(
             .andExpect(jsonPath("$.touchedAt").value(nullValue()))
     }
 
-    private fun touchedAtOf(json: String): String =
-        Regex("\"touchedAt\"\\s*:\\s*\"([^\"]+)\"").find(json)!!.groupValues[1]
+    private fun touchedAtOf(json: String): String = Regex("\"touchedAt\"\\s*:\\s*\"([^\"]+)\"").find(json)!!.groupValues[1]
 
-    private fun anchorCount() =
-        jdbc.sql("SELECT count(*) FROM t_balance_anchors").query(Int::class.java).single()
+    private fun anchorCount() = jdbc.sql("SELECT count(*) FROM t_balance_anchors").query(Int::class.java).single()
 
     private fun createRequest(body: String = body()) = post(accountsPath)
         .with(user(USER))
@@ -302,16 +300,14 @@ class AccountsRestControllerTest(
         currency: String = "EUR",
         icon: String? = null,
         body: String = body(name, currency, icon),
-    ): UUID =
-        idOf(
-            mvc.perform(createRequest(body))
-                .andExpect(status().isCreated).andReturn().response.contentAsString
-        )
+    ): UUID = idOf(
+        mvc.perform(createRequest(body))
+            .andExpect(status().isCreated).andReturn().response.contentAsString
+    )
 
     private fun count() = jdbc.sql("SELECT count(*) FROM t_accounts").query(Int::class.java).single()
 
-    private fun idOf(json: String): UUID =
-        UUID.fromString(Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(json)!!.groupValues[1])
+    private fun idOf(json: String): UUID = UUID.fromString(Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(json)!!.groupValues[1])
 
     private companion object {
         val USER = TestWorkspaces.TEST_SUBJECT

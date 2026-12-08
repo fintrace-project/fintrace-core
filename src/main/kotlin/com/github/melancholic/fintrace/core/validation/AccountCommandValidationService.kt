@@ -31,5 +31,4 @@ class AccountCommandValidationServiceImpl(
     override fun validate(account: SetAccountArchivedCommand) {
         accountValidationService.checkExists(account.workspaceId, account.accountId)
     }
-
 }

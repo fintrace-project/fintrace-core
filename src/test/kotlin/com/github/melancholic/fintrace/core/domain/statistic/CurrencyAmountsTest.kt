@@ -166,11 +166,14 @@ class CurrencyAmountsTest {
         assertEquals(DAY.minusDays(4), converted.ratesAsOf)
     }
 
-    private fun covered(currency: String, total: String, converted: String, rateDate: LocalDate) =
-        ConvertibleAmount(currency, BigDecimal(total), BigDecimal(converted), rateDate)
+    private fun covered(
+        currency: String,
+        total: String,
+        converted: String,
+        rateDate: LocalDate
+    ) = ConvertibleAmount(currency, BigDecimal(total), BigDecimal(converted), rateDate)
 
-    private fun uncovered(currency: String, total: String) =
-        ConvertibleAmount(currency, BigDecimal(total), null, null)
+    private fun uncovered(currency: String, total: String) = ConvertibleAmount(currency, BigDecimal(total), null, null)
 
     private companion object {
         val DAY: LocalDate = LocalDate.of(2026, 3, 31)

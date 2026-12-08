@@ -121,8 +121,8 @@ class ImportValidationServiceImpl(
                 wrongUUIDs.add(entity.id)
             }
 
-            if (entity.parentId != null
-                && !resolves(entity.parentId, EntityType.CATEGORY, idMap, systemCategories.keys)
+            if (entity.parentId != null &&
+                !resolves(entity.parentId, EntityType.CATEGORY, idMap, systemCategories.keys)
             ) {
                 unresolvedParentsId.add(entity.parentId)
             }
@@ -146,10 +146,7 @@ class ImportValidationServiceImpl(
         }
     }
 
-    private fun validateAccounts(
-        request: ImportPayloadRequest,
-        problems: MutableList<ImportProblem>
-    ) {
+    private fun validateAccounts(request: ImportPayloadRequest, problems: MutableList<ImportProblem>) {
         val wrongUUIDs: MutableSet<UUID> = mutableSetOf()
         request.accounts.forEach { entity ->
 
@@ -183,8 +180,8 @@ class ImportValidationServiceImpl(
                 unresolvedAccountIds.add(entity.accountId)
             }
 
-            if (entity.categoryId != null
-                && !resolves(entity.categoryId, EntityType.CATEGORY, idMap, systemCategories.keys)
+            if (entity.categoryId != null &&
+                !resolves(entity.categoryId, EntityType.CATEGORY, idMap, systemCategories.keys)
             ) {
                 unresolvedCategoryIds.add(entity.categoryId)
             }

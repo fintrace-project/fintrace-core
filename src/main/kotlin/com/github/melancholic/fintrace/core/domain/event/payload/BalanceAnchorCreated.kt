@@ -6,7 +6,10 @@ import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.*
 
-sealed interface BalanceAnchorCreated : BalanceAnchorEventPayload, CreateEventPayload, TemporalEventPayload {
+sealed interface BalanceAnchorCreated :
+    BalanceAnchorEventPayload,
+    CreateEventPayload,
+    TemporalEventPayload {
     val value: BigDecimal
     val externalRef: String?
 
@@ -22,12 +25,11 @@ sealed interface BalanceAnchorCreated : BalanceAnchorEventPayload, CreateEventPa
         )
     )
 
-    override fun touchedIds(): Map<ProjectionTarget, Set<UUID>>
-        = mapOf(ProjectionTarget.ACCOUNT to setOf(accountId))
+    override fun touchedIds(): Map<ProjectionTarget, Set<UUID>> = mapOf(ProjectionTarget.ACCOUNT to setOf(accountId))
 }
 
 /**
- * WARNING: Shouldn't be changed ever. 
+ * WARNING: Shouldn't be changed ever.
  * In case of any changes required, have to create a next version of entity.
  */
 data class BalanceAnchorCreatedV1(

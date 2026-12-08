@@ -19,7 +19,5 @@ data class OperationProjection(
     override val occurredAt: LocalDateTime,
     override val recordedAt: LocalDateTime
 ) : TemporalProjection {
-    fun isTransfer(): Boolean {
-        return transferId != null
-    }
+    fun isTransfer(): Boolean = transferId != null
 }

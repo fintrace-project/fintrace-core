@@ -255,15 +255,22 @@ class CategoriesRestControllerTest(
         assertEquals(5, count(), "four seeded plus Food; nothing written for an unauthenticated caller")
     }
 
-    private fun createRequest(parent: UUID, name: String, icon: String? = null) =
-        post(categoriesPath).with(user(USER)).with(csrf())
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(body(parent, name, icon))
+    private fun createRequest(
+        parent: UUID,
+        name: String,
+        icon: String? = null
+    ) = post(categoriesPath).with(user(USER)).with(csrf())
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(body(parent, name, icon))
 
-    private fun reviseRequest(id: UUID, parent: UUID, name: String, icon: String? = null) =
-        put("$categoriesPath/$id").with(user(USER)).with(csrf())
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(body(parent, name, icon))
+    private fun reviseRequest(
+        id: UUID,
+        parent: UUID,
+        name: String,
+        icon: String? = null
+    ) = put("$categoriesPath/$id").with(user(USER)).with(csrf())
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(body(parent, name, icon))
 
     @Test
     fun `answers with touchedAt, the same on a write and on a read`() {
@@ -276,14 +283,19 @@ class CategoriesRestControllerTest(
             .andExpect(jsonPath("$.touchedAt").value(touchedAt))
     }
 
-    private fun body(parent: UUID, name: String, icon: String? = null) =
-        if (icon == null) """{"name":"$name","parentId":"$parent"}"""
-        else """{"name":"$name","parentId":"$parent","icon":"$icon"}"""
+    private fun body(
+        parent: UUID,
+        name: String,
+        icon: String? = null
+    ) = if (icon == null) {
+        """{"name":"$name","parentId":"$parent"}"""
+    } else {
+        """{"name":"$name","parentId":"$parent","icon":"$icon"}"""
+    }
 
-    private fun createdId(parent: UUID, name: String): UUID =
-        idOf(
-            mvc.perform(createRequest(parent, name)).andExpect(status().isCreated).andReturn().response.contentAsString
-        )
+    private fun createdId(parent: UUID, name: String): UUID = idOf(
+        mvc.perform(createRequest(parent, name)).andExpect(status().isCreated).andReturn().response.contentAsString
+    )
 
     private fun expenseRootId(): UUID = rootId("EXPENSE")
 
@@ -300,8 +312,7 @@ class CategoriesRestControllerTest(
         .param("ws", workspaceId)
         .query(Int::class.java).single()
 
-    private fun idOf(json: String): UUID =
-        UUID.fromString(Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(json)!!.groupValues[1])
+    private fun idOf(json: String): UUID = UUID.fromString(Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(json)!!.groupValues[1])
 
     private companion object {
         val USER = TestWorkspaces.TEST_SUBJECT

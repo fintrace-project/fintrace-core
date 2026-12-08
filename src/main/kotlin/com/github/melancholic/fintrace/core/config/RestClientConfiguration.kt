@@ -8,7 +8,6 @@ import org.springframework.resilience.annotation.EnableResilientMethods
 import org.springframework.web.client.support.RestClientHttpServiceGroupConfigurer
 import org.springframework.web.service.registry.ImportHttpServices
 
-
 @Configuration
 @EnableResilientMethods
 @ImportHttpServices(group = RestClientConfiguration.FRANKFURTER_GROUP, types = [FrankfurterRestClient::class])

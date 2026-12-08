@@ -60,7 +60,11 @@ class TransferValidationServiceImpl(
         }
     }
 
-    private fun checkAccountOnRevise(workspaceId: UUID, accountId: UUID, currentAccountId: UUID) {
+    private fun checkAccountOnRevise(
+        workspaceId: UUID,
+        accountId: UUID,
+        currentAccountId: UUID
+    ) {
         val account = accountDAO.getById(workspaceId, accountId)
         if (account.archived && accountId != currentAccountId) {
             throw ActionConflictException(CoreErrorCode.ACCOUNT_ARCHIVED, "Archived account couldn't receive a transfer leg")
@@ -73,12 +77,14 @@ class TransferValidationServiceImpl(
             command.transferId
         )
         return operationProjectionDAO.getById(command.workspaceId, sourceId) to
-                operationProjectionDAO.getById(command.workspaceId, targetId)
+            operationProjectionDAO.getById(command.workspaceId, targetId)
     }
 
     private fun checkTransfer(command: ExistingTransferCommand<*>) {
         if (!operationProjectionDAO.existsTransferById(command.workspaceId, command.transferId)) {
-            throw NotFoundEntityException("Transfer not found into workspace (workspaceId='${command.workspaceId}', transferId='${command.transferId}')")
+            throw NotFoundEntityException(
+                "Transfer not found into workspace (workspaceId='${command.workspaceId}', transferId='${command.transferId}')"
+            )
         }
     }
 
@@ -96,5 +102,4 @@ class TransferValidationServiceImpl(
             throw ValidationError("A transfer's source and target accounts must differ", "target.accountId")
         }
     }
-
 }

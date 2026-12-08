@@ -16,7 +16,8 @@ sealed interface CommandDispatcher {
 @Service
 class CommandDispatcherImpl(
     private val handlerProvider: ObjectProvider<CommandHandler<*, *, *>>
-) : CommandDispatcher, SmartInitializingSingleton {
+) : CommandDispatcher,
+    SmartInitializingSingleton {
     private lateinit var handlers: Map<KClass<*>, CommandHandler<*, *, *>>
 
     /**
@@ -32,13 +33,10 @@ class CommandDispatcherImpl(
             }
     }
 
-    override fun <R> dispatch(command: Command<R>, context: CommandContext): R {
-        return resolveHandler(command).handle(command, context)
-    }
+    override fun <R> dispatch(command: Command<R>, context: CommandContext): R = resolveHandler(command).handle(command, context)
 
     @Suppress("UNCHECKED_CAST")
-    private fun <C : Command<R>, R> resolveHandler(command: Command<R>): CommandHandler<C, R, EventPayload> {
-        return handlers[command::class] as? CommandHandler<C, R, EventPayload>
+    private fun <C : Command<R>, R> resolveHandler(command: Command<R>): CommandHandler<C, R, EventPayload> =
+        handlers[command::class] as? CommandHandler<C, R, EventPayload>
             ?: throw IllegalArgumentException("Unknown command type: ${command::class.qualifiedName}")
-    }
 }

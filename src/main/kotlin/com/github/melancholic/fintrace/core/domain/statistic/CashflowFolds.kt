@@ -14,19 +14,18 @@ fun List<CashflowRow>.toCashflowBuckets(
     to: LocalDate,
     targetCurrency: String,
     convert: Converter
-): List<CashflowBucket> =
-    groupBy { it.start }.map { (start, days) ->
-        val lastDay = minOf(granularity.lastDate(start), to)
-        fun amounts(pick: (CashflowRow) -> BigDecimal) = days.sums(pick, lastDay, convert).toAmounts(targetCurrency)
+): List<CashflowBucket> = groupBy { it.start }.map { (start, days) ->
+    val lastDay = minOf(granularity.lastDate(start), to)
+    fun amounts(pick: (CashflowRow) -> BigDecimal) = days.sums(pick, lastDay, convert).toAmounts(targetCurrency)
 
-        CashflowBucket(
-            start = start,
-            income = amounts(CashflowRow::income),
-            expense = amounts(CashflowRow::expense),
-            net = amounts(CashflowRow::net),
-            count = days.counts(),
-        )
-    }
+    CashflowBucket(
+        start = start,
+        income = amounts(CashflowRow::income),
+        expense = amounts(CashflowRow::expense),
+        net = amounts(CashflowRow::net),
+        count = days.counts(),
+    )
+}
 
 fun List<CashflowRow>.toCashflowTotals(
     from: LocalDate,
@@ -40,8 +39,11 @@ fun List<CashflowRow>.toCashflowTotals(
     fun ratio(part: (CashflowRow) -> BigDecimal, base: (CashflowRow) -> BigDecimal): List<CurrencyRatio> =
         byCurrency.mapNotNull { (currency, rows) ->
             val baseSum = rows.sumOf(base)
-            if (baseSum.signum() == 0) null
-            else CurrencyRatio(currency, rows.sumOf(part).divideWithDefaultPrecision(baseSum))
+            if (baseSum.signum() == 0) {
+                null
+            } else {
+                CurrencyRatio(currency, rows.sumOf(part).divideWithDefaultPrecision(baseSum))
+            }
         }
 
     val days = BigDecimal.valueOf(ChronoUnit.DAYS.between(from, until.toLocalDate()))
@@ -78,9 +80,8 @@ private fun List<CashflowRow>.sums(
     convert: Converter
 ) = convertedSums(CashflowRow::currency, pick, { it.day ?: lastDay }, convert)
 
-private fun List<CashflowRow>.counts() =
-    groupBy { it.currency }
-        .mapNotNull { (currency, rows) ->
-            currency
-                ?.let { CurrencyCount(it, rows.sumOf { row -> row.operations }) }
-        }
+private fun List<CashflowRow>.counts() = groupBy { it.currency }
+    .mapNotNull { (currency, rows) ->
+        currency
+            ?.let { CurrencyCount(it, rows.sumOf { row -> row.operations }) }
+    }

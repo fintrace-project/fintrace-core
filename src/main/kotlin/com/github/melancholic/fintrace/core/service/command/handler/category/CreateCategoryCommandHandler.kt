@@ -30,18 +30,16 @@ class CreateCategoryCommandHandler(
             .copy(touchedAt = event.touchedAt())
     }
 
-    private fun buildEventPayload(command: CreateCategoryCommand, context: CommandContext): CategoryCreated {
-        return CategoryCreatedV1(
-            id = command.id ?: uuidGenerator.nextUUID(),
-            workspaceId = command.workspaceId,
-            name = command.name,
-            icon = command.icon,
-            parentId = command.parentId,
-            kind = command.kind,
-            archived = false,
-            systemCode = command.systemCode,
-            externalRef = command.externalRef,
-            recordedAt = context.recordedAt
-        )
-    }
+    private fun buildEventPayload(command: CreateCategoryCommand, context: CommandContext): CategoryCreated = CategoryCreatedV1(
+        id = command.id ?: uuidGenerator.nextUUID(),
+        workspaceId = command.workspaceId,
+        name = command.name,
+        icon = command.icon,
+        parentId = command.parentId,
+        kind = command.kind,
+        archived = false,
+        systemCode = command.systemCode,
+        externalRef = command.externalRef,
+        recordedAt = context.recordedAt
+    )
 }

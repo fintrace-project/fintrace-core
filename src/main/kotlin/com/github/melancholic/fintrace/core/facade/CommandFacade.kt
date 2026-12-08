@@ -10,7 +10,7 @@ import com.github.melancholic.fintrace.core.util.TimestampProvider
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
-sealed interface CommandFacade: RestFacade {
+sealed interface CommandFacade : RestFacade {
     fun <R> processCommand(command: Command<R>): R
 }
 
@@ -32,5 +32,4 @@ class CommandFacadeImpl(
         if (workspace.status == WorkspaceStatus.NEW) workspaceService.activateWorkspace(userId, command.workspaceId)
         return result
     }
-
 }

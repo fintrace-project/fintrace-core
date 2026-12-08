@@ -60,5 +60,4 @@ class BalanceAnchorValidationServiceImpl(
             throw ActionConflictException(CoreErrorCode.ACCOUNT_ARCHIVED, "Couldn't manage balance anchor: account shouldn't be archived")
         }
     }
-
 }

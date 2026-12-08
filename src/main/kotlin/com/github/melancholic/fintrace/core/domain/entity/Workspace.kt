@@ -29,5 +29,9 @@ data class WorkspacePurgeData(
 )
 
 enum class WorkspaceStatus {
-    NEW, IMPORTING, ACTIVE, ARCHIVED, DELETED
+    NEW,
+    IMPORTING,
+    ACTIVE,
+    ARCHIVED,
+    DELETED
 }

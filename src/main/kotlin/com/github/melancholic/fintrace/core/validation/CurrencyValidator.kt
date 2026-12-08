@@ -5,7 +5,6 @@ import com.github.melancholic.fintrace.core.exception.ValidationError
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.CURRENCY_PATTERN
 import java.util.*
 
-
 object CurrencyValidator {
     private val TECHNICAL_CODES = setOf("XXX", "XTS")
 

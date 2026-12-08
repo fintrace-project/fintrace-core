@@ -43,19 +43,21 @@ internal fun List<ConvertibleAmount>.toConvertedAmount(targetCurrency: String): 
     )
 }
 
-private data class DatedAmount(val amount: CurrencyAmount, val date: LocalDate)
+private data class DatedAmount(
+    val amount: CurrencyAmount,
+    val date: LocalDate
+)
 
 internal fun <R> List<R>.convertedSums(
     currency: (R) -> String?,
     total: (R) -> BigDecimal?,
     dateOf: (R) -> LocalDate,
     convert: Converter
-): List<ConvertibleAmount> =
-    mapNotNull { row ->
-        currency(row)?.let { c -> total(row)?.let { DatedAmount(CurrencyAmount(c, it), dateOf(row)) } }
-    }
-        .groupBy { it.amount.currency }
-        .map { (currency, days) -> days.sumConverted(currency, convert) }
+): List<ConvertibleAmount> = mapNotNull { row ->
+    currency(row)?.let { c -> total(row)?.let { DatedAmount(CurrencyAmount(c, it), dateOf(row)) } }
+}
+    .groupBy { it.amount.currency }
+    .map { (currency, days) -> days.sumConverted(currency, convert) }
 
 private fun List<DatedAmount>.sumConverted(currency: String, convert: Converter): ConvertibleAmount {
     val total = sumOf { it.amount.total }

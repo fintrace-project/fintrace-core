@@ -15,19 +15,20 @@ sealed interface CategoryEventPayload : ProjectionEventPayload {
     val systemCode: CategorySystemCode?
     val externalRef: String?
 
-   override fun projections() = listOf(CategoryProjection(
-        id = id,
-        workspaceId = workspaceId,
-        parentId = parentId,
-        name = name,
-        kind = kind,
-        icon = icon,
-        archived = archived,
-        systemCode = systemCode,
-        externalRef = externalRef,
-        recordedAt = recordedAt
-    ))
+    override fun projections() = listOf(
+        CategoryProjection(
+            id = id,
+            workspaceId = workspaceId,
+            parentId = parentId,
+            name = name,
+            kind = kind,
+            icon = icon,
+            archived = archived,
+            systemCode = systemCode,
+            externalRef = externalRef,
+            recordedAt = recordedAt
+        )
+    )
 
-    override fun touchedIds(): Map<ProjectionTarget, Set<UUID>>
-            = mapOf(ProjectionTarget.CATEGORY to setOf(id))
+    override fun touchedIds(): Map<ProjectionTarget, Set<UUID>> = mapOf(ProjectionTarget.CATEGORY to setOf(id))
 }

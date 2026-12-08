@@ -17,6 +17,10 @@ sealed interface ProjectionDAO<P : Projection> {
     fun getById(workspaceId: UUID, id: UUID): P
 }
 
-sealed interface TouchableProjectionDAO<P: TouchableProjection> : ProjectionDAO<P> {
-    fun touch(workspaceId: UUID, ids: Set<UUID>, touchedAt: LocalDateTime)
+sealed interface TouchableProjectionDAO<P : TouchableProjection> : ProjectionDAO<P> {
+    fun touch(
+        workspaceId: UUID,
+        ids: Set<UUID>,
+        touchedAt: LocalDateTime
+    )
 }

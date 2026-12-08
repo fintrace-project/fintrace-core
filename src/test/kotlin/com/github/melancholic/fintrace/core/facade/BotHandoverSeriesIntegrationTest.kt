@@ -143,7 +143,12 @@ class BotHandoverSeriesIntegrationTest(
 
     private fun expense(occurredAt: String, amount: String) = create(occurredAt, amount, OperationKind.EXPENSE, expenseCategory)
 
-    private fun create(occurredAt: String, amount: String, kind: OperationKind, category: UUID) = facade.processCommand(
+    private fun create(
+        occurredAt: String,
+        amount: String,
+        kind: OperationKind,
+        category: UUID
+    ) = facade.processCommand(
         CreateOperationCommand(
             workspaceId = workspaceId,
             occurredAt = LocalDateTime.parse(occurredAt),
@@ -158,10 +163,13 @@ class BotHandoverSeriesIntegrationTest(
     private fun redate(operation: OperationProjection, occurredAt: String) =
         revise(operation, LocalDateTime.parse(occurredAt), operation.amount.abs())
 
-    private fun revalue(operation: OperationProjection, amount: String) =
-        revise(operation, operation.occurredAt, BigDecimal(amount))
+    private fun revalue(operation: OperationProjection, amount: String) = revise(operation, operation.occurredAt, BigDecimal(amount))
 
-    private fun revise(operation: OperationProjection, occurredAt: LocalDateTime, amount: BigDecimal) = facade.processCommand(
+    private fun revise(
+        operation: OperationProjection,
+        occurredAt: LocalDateTime,
+        amount: BigDecimal
+    ) = facade.processCommand(
         ReviseOperationCommand(
             workspaceId = workspaceId,
             operationId = operation.id,
@@ -176,10 +184,17 @@ class BotHandoverSeriesIntegrationTest(
 
     private fun daily(from: String, to: String) = totals(Granularity.DAY, from, to)
 
-    private fun totals(granularity: Granularity, from: String, to: String) =
-        series(granularity, from, to).map { it.total?.stripTrailingZeros()?.toPlainString() }
+    private fun totals(
+        granularity: Granularity,
+        from: String,
+        to: String
+    ) = series(granularity, from, to).map { it.total?.stripTrailingZeros()?.toPlainString() }
 
-    private fun series(granularity: Granularity, from: String, to: String) = statisticDAO.getBalanceSeries(
+    private fun series(
+        granularity: Granularity,
+        from: String,
+        to: String
+    ) = statisticDAO.getBalanceSeries(
         workspaceId,
         StatisticBuckets.splitByBuckets(granularity, LocalDate.parse(from), LocalDate.parse(to)),
         LocalDate.parse(to).plusDays(1).atStartOfDay(),

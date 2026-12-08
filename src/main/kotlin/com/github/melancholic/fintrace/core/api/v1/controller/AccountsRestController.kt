@@ -169,14 +169,19 @@ class AccountsRestController(
     @Operation(summary = "Feed of an account's operations, transfers and balance anchors")
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "Newest first"),
-        ApiResponse(responseCode = "400", description = "Malformed cursor, more than one cursor, `size` out of range, or `from` not before `to`"),
+        ApiResponse(
+            responseCode = "400",
+            description = "Malformed cursor, more than one cursor, `size` out of range, or `from` not before `to`"
+        ),
         ApiResponse(responseCode = "404", description = "No such account in this workspace"),
     )
     @GetMapping("/{accountId}/feed")
     fun getAccountFeed(
         @PathVariable("workspaceId") workspaceId: UUID,
         @PathVariable("accountId") accountId: UUID,
-        @Parameter(schema = Schema(implementation = Int::class, minimum = "1", maximum = "${FeedServiceImpl.MAX_PAGE_SIZE}", defaultValue = "50"))
+        @Parameter(
+            schema = Schema(implementation = Int::class, minimum = "1", maximum = "${FeedServiceImpl.MAX_PAGE_SIZE}", defaultValue = "50")
+        )
         @RequestParam("size", defaultValue = "50", required = false) size: Int = 50,
         @Parameter(description = "Page after this cursor; at most one of `older`, `newer`, `at`")
         @RequestParam("older", required = false) older: String? = null,

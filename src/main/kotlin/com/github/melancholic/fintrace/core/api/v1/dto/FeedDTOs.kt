@@ -52,7 +52,8 @@ data class OperationFeedItemDTO(
     val occurredAt: LocalDateTime,
     val recordedAt: LocalDateTime,
     val comment: String?
-) : WorkspaceFeedItemDTO, AccountFeedItemDTO {
+) : WorkspaceFeedItemDTO,
+    AccountFeedItemDTO {
     @get:Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     override val type get() = FeedItemType.OPERATION
 }

@@ -12,8 +12,16 @@ import java.time.LocalDateTime
 import java.util.*
 
 interface BalanceDAO {
-    fun getBalanceOf(workspaceId: UUID, accountId: UUID, asOf: LocalDate): BigDecimal
-    fun getBalanceOf(workspaceId: UUID, accountId: UUID, asOf: LocalDateTime): BigDecimal
+    fun getBalanceOf(
+        workspaceId: UUID,
+        accountId: UUID,
+        asOf: LocalDate
+    ): BigDecimal
+    fun getBalanceOf(
+        workspaceId: UUID,
+        accountId: UUID,
+        asOf: LocalDateTime
+    ): BigDecimal
 
     fun getBalancesByAccounts(
         workspaceId: UUID,
@@ -43,7 +51,6 @@ interface BalanceDAO {
 
     fun getUnexplainedDifference(workspaceId: UUID, anchorId: UUID): BigDecimal?
     fun getUnexplainedDifference(workspaceId: UUID, anchorIds: Set<UUID>): Map<UUID, BigDecimal?>
-
 }
 
 @Repository
@@ -76,10 +83,7 @@ class BalanceDAOImpl(
         return differences[anchorId]
     }
 
-    override fun getUnexplainedDifference(
-        workspaceId: UUID,
-        anchorIds: Set<UUID>
-    ): Map<UUID, BigDecimal?> {
+    override fun getUnexplainedDifference(workspaceId: UUID, anchorIds: Set<UUID>): Map<UUID, BigDecimal?> {
         if (anchorIds.isEmpty()) return emptyMap()
         return jdbc.sql(CALL_UNEXPLAINED_DIFF_FUNC)
             .param("workspaceId", workspaceId)
@@ -111,8 +115,7 @@ class BalanceDAOImpl(
         asOf: LocalDate,
         includeArchived: Boolean,
         since: LocalDate?
-    ): List<CurrencyBalance> =
-        getBalancesByCurrencies(workspaceId, asOf.atBeginNextDay(), includeArchived, since?.atStartOfDay())
+    ): List<CurrencyBalance> = getBalancesByCurrencies(workspaceId, asOf.atBeginNextDay(), includeArchived, since?.atStartOfDay())
 
     override fun getBalancesByCurrencies(
         workspaceId: UUID,

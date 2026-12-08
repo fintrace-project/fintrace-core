@@ -42,11 +42,25 @@ interface WorkspaceDAO {
         version: Long?
     ): Boolean
 
-    fun touch(userId: UUID, workspaceId: UUID, touchedAt: LocalDateTime): Boolean
+    fun touch(
+        userId: UUID,
+        workspaceId: UUID,
+        touchedAt: LocalDateTime
+    ): Boolean
 
-    fun startImport(userId: UUID, workspaceId: UUID, jobId: UUID, version: Long): Boolean
+    fun startImport(
+        userId: UUID,
+        workspaceId: UUID,
+        jobId: UUID,
+        version: Long
+    ): Boolean
 
-    fun finishImport(userId: UUID, workspaceId: UUID, jobId: UUID, newStatus: WorkspaceStatus): Boolean
+    fun finishImport(
+        userId: UUID,
+        workspaceId: UUID,
+        jobId: UUID,
+        newStatus: WorkspaceStatus
+    ): Boolean
 
     fun isEmpty(workspaceId: UUID): Boolean
 
@@ -57,7 +71,6 @@ interface WorkspaceDAO {
     fun resetWorkspaceStatusIfImportAbandoned(id: UUID, staleBefore: LocalDateTime): Optional<Workspace>
 
     fun resetMultipleWorkspacesWithAbandonedImport(chunkSize: Int, staleBefore: LocalDateTime): List<UUID>
-
 }
 
 @Repository
@@ -67,10 +80,7 @@ class WorkspaceDAOImpl(
     private val timestampProvider: TimestampProvider
 ) : WorkspaceDAO {
 
-    override fun create(
-        userId: UUID,
-        request: CreateWorkspaceRequest
-    ): UUID {
+    override fun create(userId: UUID, request: CreateWorkspaceRequest): UUID {
         val workspaceId = jdbc.sql(CREATE_WORKSPACE)
             .param("id", uuidGenerator.nextUUID())
             .param("name", request.workspaceName)
@@ -84,16 +94,11 @@ class WorkspaceDAOImpl(
         return workspaceId
     }
 
-    override fun get(
-        userId: UUID,
-        workspaceId: UUID
-    ): Optional<Workspace> {
-        return jdbc.sql(GET_BY_ID_AND_OWNER_ID)
-            .param("id", workspaceId)
-            .param("ownerId", userId)
-            .query(Workspace::class.java)
-            .optional()
-    }
+    override fun get(userId: UUID, workspaceId: UUID): Optional<Workspace> = jdbc.sql(GET_BY_ID_AND_OWNER_ID)
+        .param("id", workspaceId)
+        .param("ownerId", userId)
+        .query(Workspace::class.java)
+        .optional()
 
     @Suppress("UNCHECKED_CAST")
     override fun getAllWorkspaces(userId: UUID, includeArchived: Boolean): List<Workspace> {
@@ -115,7 +120,6 @@ class WorkspaceDAOImpl(
         request: EditWorkspaceRequest,
         version: Long
     ): Int {
-
         val queryBuilder = jdbc.sql(updateSql(request))
             .param("ownerId", userId)
             .param("id", workspaceId)
@@ -133,9 +137,7 @@ class WorkspaceDAOImpl(
         workspaceId: UUID,
         sourceStatuses: Set<WorkspaceStatus>,
         newStatus: WorkspaceStatus
-    ): Boolean {
-        return changeStatus(userId, workspaceId, sourceStatuses, newStatus, null)
-    }
+    ): Boolean = changeStatus(userId, workspaceId, sourceStatuses, newStatus, null)
 
     override fun changeStatus(
         userId: UUID,
@@ -174,50 +176,55 @@ class WorkspaceDAOImpl(
         .param("touchedAt", touchedAt)
         .update() == 1
 
-    override fun startImport(userId: UUID, workspaceId: UUID, jobId: UUID, version: Long): Boolean =
-        jdbc.sql(START_IMPORT)
-            .param("ownerId", userId)
-            .param("id", workspaceId)
-            .param("jobId", jobId)
-            .param("updatedAt", timestampProvider.now())
-            .param("version", version)
-            .update() == 1
+    override fun startImport(
+        userId: UUID,
+        workspaceId: UUID,
+        jobId: UUID,
+        version: Long
+    ): Boolean = jdbc.sql(START_IMPORT)
+        .param("ownerId", userId)
+        .param("id", workspaceId)
+        .param("jobId", jobId)
+        .param("updatedAt", timestampProvider.now())
+        .param("version", version)
+        .update() == 1
 
-    override fun finishImport(userId: UUID, workspaceId: UUID, jobId: UUID, newStatus: WorkspaceStatus): Boolean =
-        jdbc.sql(FINISH_IMPORT)
-            .param("ownerId", userId)
-            .param("id", workspaceId)
-            .param("jobId", jobId)
-            .param("newStatus", newStatus.name)
-            .param("updatedAt", timestampProvider.now())
-            .update() == 1
+    override fun finishImport(
+        userId: UUID,
+        workspaceId: UUID,
+        jobId: UUID,
+        newStatus: WorkspaceStatus
+    ): Boolean = jdbc.sql(FINISH_IMPORT)
+        .param("ownerId", userId)
+        .param("id", workspaceId)
+        .param("jobId", jobId)
+        .param("newStatus", newStatus.name)
+        .param("updatedAt", timestampProvider.now())
+        .update() == 1
 
     override fun isEmpty(workspaceId: UUID): Boolean = jdbc.sql("SELECT fn_is_workspace_empty(:workspaceId)")
         .param("workspaceId", workspaceId)
         .query(Boolean::class.java)
         .single()
 
-    override fun findDeletedBefore(cutoff: LocalDateTime, limit: Int): List<WorkspacePurgeData> =
-        jdbc.sql(FIND_CANDIDATES_FOR_PURGE)
-            .param("cutoffDateTime", cutoff)
-            .param("limit", limit)
-            .query(WorkspacePurgeData::class.java)
-            .list() as List<WorkspacePurgeData>
+    override fun findDeletedBefore(cutoff: LocalDateTime, limit: Int): List<WorkspacePurgeData> = jdbc.sql(FIND_CANDIDATES_FOR_PURGE)
+        .param("cutoffDateTime", cutoff)
+        .param("limit", limit)
+        .query(WorkspacePurgeData::class.java)
+        .list() as List<WorkspacePurgeData>
 
     override fun purgeWorkspace(workspacePurgeData: WorkspacePurgeData): Boolean = jdbc.sql(PURGE_WORKSPACE)
         .param("workspaceId", workspacePurgeData.id)
         .param("version", workspacePurgeData.version)
         .update() == 1
 
-    override fun resetWorkspaceStatusIfImportAbandoned(
-        id: UUID,
-        staleBefore: LocalDateTime
-    ): Optional<Workspace> = jdbc.sql(RESET_STATUS_IF_ABANDONED_IMPORT)
-        .param("workspaceId", id)
-        .param("staleBefore", staleBefore)
-        .param("updatedAt", timestampProvider.now())
-        .query(Workspace::class.java)
-        .optional()
+    override fun resetWorkspaceStatusIfImportAbandoned(id: UUID, staleBefore: LocalDateTime): Optional<Workspace> =
+        jdbc.sql(RESET_STATUS_IF_ABANDONED_IMPORT)
+            .param("workspaceId", id)
+            .param("staleBefore", staleBefore)
+            .param("updatedAt", timestampProvider.now())
+            .query(Workspace::class.java)
+            .optional()
 
     override fun resetMultipleWorkspacesWithAbandonedImport(chunkSize: Int, staleBefore: LocalDateTime): List<UUID> =
         jdbc.sql(RESET_MULTIPLE_WORKSPACES_WITH_ABANDONED_IMPORT)

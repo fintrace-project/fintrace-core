@@ -29,19 +29,15 @@ class WorkspaceFacadeImpl(
     private val workspaceMapper: WorkspaceMapper
 ) : WorkspaceFacade {
 
-    override fun createWorkspace(request: CreateWorkspaceRequest): Workspace {
-        return workspaceService.createWorkspace(identityProvider.currentUserId(), request)
-    }
+    override fun createWorkspace(request: CreateWorkspaceRequest): Workspace =
+        workspaceService.createWorkspace(identityProvider.currentUserId(), request)
 
     @Transactional(readOnly = true)
-    override fun getWorkspace(workspaceId: UUID): Workspace {
-        return workspaceService.getWorkspace(identityProvider.currentUserId(), workspaceId)
-    }
+    override fun getWorkspace(workspaceId: UUID): Workspace = workspaceService.getWorkspace(identityProvider.currentUserId(), workspaceId)
 
     @Transactional(readOnly = true)
-    override fun getAllWorkspaces(includeArchived: Boolean): List<Workspace> {
-        return workspaceService.getAllWorkspaces(identityProvider.currentUserId(), includeArchived)
-    }
+    override fun getAllWorkspaces(includeArchived: Boolean): List<Workspace> =
+        workspaceService.getAllWorkspaces(identityProvider.currentUserId(), includeArchived)
 
     override fun editWorkspace(workspaceId: UUID, request: EditWorkspaceRequest): WorkspaceResponse {
         workspaceService.editWorkspace(identityProvider.currentUserId(), workspaceId, request)
@@ -61,7 +57,6 @@ class WorkspaceFacadeImpl(
         return workspaceMapper.toResponse(workspace)
     }
 
-    override fun deleteWorkspace(workspaceId: UUID, version: Long) {
-        return workspaceService.deleteWorkspace(identityProvider.currentUserId(), workspaceId, version)
-    }
+    override fun deleteWorkspace(workspaceId: UUID, version: Long) =
+        workspaceService.deleteWorkspace(identityProvider.currentUserId(), workspaceId, version)
 }

@@ -24,6 +24,5 @@ sealed interface AccountEventPayload : ProjectionEventPayload {
         )
     )
 
-    override fun touchedIds(): Map<ProjectionTarget, Set<UUID>>
-        = mapOf(ProjectionTarget.ACCOUNT to setOf(id))
+    override fun touchedIds(): Map<ProjectionTarget, Set<UUID>> = mapOf(ProjectionTarget.ACCOUNT to setOf(id))
 }

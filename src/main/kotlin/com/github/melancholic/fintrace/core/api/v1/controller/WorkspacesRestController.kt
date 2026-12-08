@@ -40,9 +40,7 @@ class WorkspacesRestController(
         ApiResponse(responseCode = "400", description = "Malformed body, or unknown currency"),
     )
     @PostMapping
-    fun createNewWorkspace(
-        @Valid @RequestBody request: CreateWorkspaceRequest
-    ): ResponseEntity<WorkspaceResponse> {
+    fun createNewWorkspace(@Valid @RequestBody request: CreateWorkspaceRequest): ResponseEntity<WorkspaceResponse> {
         val workspace: Workspace = workspaceFacade.createWorkspace(request)
 
         val location = MvcUriComponentsBuilder
@@ -62,9 +60,7 @@ class WorkspacesRestController(
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
     @GetMapping("/{workspaceId}")
-    fun getWorkspace(
-        @PathVariable("workspaceId") workspaceId: UUID
-    ): ResponseEntity<WorkspaceResponse> {
+    fun getWorkspace(@PathVariable("workspaceId") workspaceId: UUID): ResponseEntity<WorkspaceResponse> {
         val workspace: Workspace = workspaceFacade.getWorkspace(workspaceId)
 
         return ResponseEntity
@@ -135,7 +131,6 @@ class WorkspacesRestController(
         return ResponseEntity.ok(updatedWorkspace)
     }
 
-
     @Operation(summary = "Delete a workspace")
     @ApiResponses(
         ApiResponse(responseCode = "204", description = "Deleted; unrecoverable"),
@@ -144,10 +139,7 @@ class WorkspacesRestController(
         ApiResponse(responseCode = "409", description = "`version` is stale"),
     )
     @DeleteMapping("/{workspaceId}")
-    fun deleteWorkspace(
-        @PathVariable("workspaceId") workspaceId: UUID,
-        @RequestParam("version") version: Long,
-    ): ResponseEntity<Void> {
+    fun deleteWorkspace(@PathVariable("workspaceId") workspaceId: UUID, @RequestParam("version") version: Long,): ResponseEntity<Void> {
         workspaceFacade.deleteWorkspace(workspaceId, version)
         return ResponseEntity.noContent().build()
     }
@@ -155,13 +147,19 @@ class WorkspacesRestController(
     @Operation(summary = "Feed of workspace's operations, across all accounts")
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "Newest first"),
-        ApiResponse(responseCode = "400", description = "Malformed cursor, more than one cursor, `size` out of range, `from` not before `to`, or a kind this feed never has"),
+        ApiResponse(
+            responseCode = "400",
+            description = "Malformed cursor, more than one cursor, `size` out of range, `from` not before `to`, " +
+                "or a kind this feed never has"
+        ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
     @GetMapping("/{workspaceId}/feed")
     fun getWorkspaceFeed(
         @PathVariable("workspaceId") workspaceId: UUID,
-        @Parameter(schema = Schema(implementation = Int::class, minimum = "1", maximum = "${FeedServiceImpl.MAX_PAGE_SIZE}", defaultValue = "50"))
+        @Parameter(
+            schema = Schema(implementation = Int::class, minimum = "1", maximum = "${FeedServiceImpl.MAX_PAGE_SIZE}", defaultValue = "50")
+        )
         @RequestParam("size", defaultValue = "50", required = false) size: Int = 50,
         @Parameter(description = "Page after this cursor; at most one of `older`, `newer`, `at`")
         @RequestParam("older", required = false) older: String? = null,

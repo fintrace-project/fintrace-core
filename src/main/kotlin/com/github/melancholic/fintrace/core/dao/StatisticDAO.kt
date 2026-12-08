@@ -64,30 +64,27 @@ class StatisticDAOImpl(
         workspaceId: UUID,
         accountIds: Set<UUID>,
         includeArchived: Boolean
-    ): LocalDate? =
-        jdbc.sql(SELECT_FIRST_ACTIVITY_DATE)
-            .param("workspaceId", workspaceId)
-            .param("accountIds", accountIds.takeIf { it.isNotEmpty() }?.toTypedArray())
-            .param("includeArchived", includeArchived)
-            .query(LocalDate::class.java)
-            .optional()
-            .orElse(null)
-
+    ): LocalDate? = jdbc.sql(SELECT_FIRST_ACTIVITY_DATE)
+        .param("workspaceId", workspaceId)
+        .param("accountIds", accountIds.takeIf { it.isNotEmpty() }?.toTypedArray())
+        .param("includeArchived", includeArchived)
+        .query(LocalDate::class.java)
+        .optional()
+        .orElse(null)
 
     override fun firstOperationDate(
         workspaceId: UUID,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
         includeTransfers: Boolean
-    ): LocalDate? =
-        jdbc.sql(SELECT_FIRST_OPERATION_DATE)
-            .param("workspaceId", workspaceId)
-            .param("accountIds", accountIds.takeIf { it.isNotEmpty() }?.toTypedArray())
-            .param("includeArchived", includeArchived)
-            .param("includeTransfers", includeTransfers)
-            .query(LocalDate::class.java)
-            .optional()
-            .orElse(null)
+    ): LocalDate? = jdbc.sql(SELECT_FIRST_OPERATION_DATE)
+        .param("workspaceId", workspaceId)
+        .param("accountIds", accountIds.takeIf { it.isNotEmpty() }?.toTypedArray())
+        .param("includeArchived", includeArchived)
+        .param("includeTransfers", includeTransfers)
+        .query(LocalDate::class.java)
+        .optional()
+        .orElse(null)
 
     override fun getBalanceSeries(
         workspaceId: UUID,

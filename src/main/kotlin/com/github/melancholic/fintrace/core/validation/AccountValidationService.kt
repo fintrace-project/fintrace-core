@@ -12,7 +12,12 @@ import java.util.*
 interface AccountValidationService {
 
     fun checkExists(workspaceId: UUID, accountId: UUID)
-    fun checkExists(workspaceId: UUID, accountIds: Set<UUID>, includeArchived: Boolean, fieldName: String)
+    fun checkExists(
+        workspaceId: UUID,
+        accountIds: Set<UUID>,
+        includeArchived: Boolean,
+        fieldName: String
+    )
     fun checkName(name: String?)
     fun checkIcon(icon: String?)
 }
@@ -24,7 +29,7 @@ class AccountValidationServiceImpl(
 
     override fun checkExists(workspaceId: UUID, accountId: UUID) {
         if (!accountDAO.exists(workspaceId, accountId)) {
-            throw NotFoundEntityException("Account not found (workspaceId='${workspaceId}', accountId='${accountId}')")
+            throw NotFoundEntityException("Account not found (workspaceId='$workspaceId', accountId='$accountId')")
         }
     }
 
@@ -35,7 +40,7 @@ class AccountValidationServiceImpl(
         fieldName: String
     ) {
         if (!accountDAO.allExists(workspaceId, accountIds, includeArchived)) {
-            throw ValidationError("Not all accounts found (workspaceId='${workspaceId}', accountIds=${accountIds})", fieldName)
+            throw ValidationError("Not all accounts found (workspaceId='$workspaceId', accountIds=$accountIds)", fieldName)
         }
     }
 

@@ -11,8 +11,7 @@ object MathUtils {
     private const val SHARE_SCALE = 4
     private const val FALLBACK_MINOR_UNITS = 4
 
-    fun BigDecimal.divideWithDefaultPrecision(divisor: BigDecimal): BigDecimal =
-        divide(divisor, 4, RoundingMode.HALF_EVEN)
+    fun BigDecimal.divideWithDefaultPrecision(divisor: BigDecimal): BigDecimal = divide(divisor, 4, RoundingMode.HALF_EVEN)
 
     fun BigDecimal.divideAs128Decimal(divisor: BigDecimal): BigDecimal = divide(divisor, MathContext.DECIMAL128)
 
@@ -33,12 +32,9 @@ object MathUtils {
     fun changeRatioOf(change: BigDecimal, base: BigDecimal): BigDecimal? =
         base.takeIf { it.signum() != 0 }?.let { change.divideWithDefaultPrecision(it.abs()) }
 
-    fun roundToMinorUnits(amount: BigDecimal, currency: String): BigDecimal =
-        amount.setScale(minorUnits(currency), RoundingMode.HALF_EVEN)
+    fun roundToMinorUnits(amount: BigDecimal, currency: String): BigDecimal = amount.setScale(minorUnits(currency), RoundingMode.HALF_EVEN)
 
     // a currency without minor units in ISO 4217 (XAU and the other metals) keeps the database's scale
-    private fun minorUnits(currency: String): Int =
-        Currency.getInstance(currency)
-            .defaultFractionDigits.takeIf { it >= 0 } ?: FALLBACK_MINOR_UNITS
-
+    private fun minorUnits(currency: String): Int = Currency.getInstance(currency)
+        .defaultFractionDigits.takeIf { it >= 0 } ?: FALLBACK_MINOR_UNITS
 }

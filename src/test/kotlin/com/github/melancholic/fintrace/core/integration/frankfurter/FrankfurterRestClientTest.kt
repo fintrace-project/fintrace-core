@@ -56,7 +56,10 @@ class FrankfurterRestClientTest {
         assertEquals(
             listOf(
                 FrankfurterCurrencyResponse(
-                    "AED", "United Arab Emirates Dirham", LocalDate.of(1997, 11, 2), LocalDate.of(2026, 11, 23)
+                    "AED",
+                    "United Arab Emirates Dirham",
+                    LocalDate.of(1997, 11, 2),
+                    LocalDate.of(2026, 11, 23)
                 )
             ),
             client.getSupportedCurrencies(),

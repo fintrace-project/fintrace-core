@@ -10,7 +10,9 @@ import org.springframework.web.client.ResourceAccessException
 import org.springframework.web.client.RestClientException
 import java.time.LocalDate
 
-interface FrankfurterAdapter : ExchangeRatesProvider, ConvertableCurrenciesProvider
+interface FrankfurterAdapter :
+    ExchangeRatesProvider,
+    ConvertableCurrenciesProvider
 
 @Component
 @Retryable(includes = [FrankfurterUnavailableException::class], maxRetries = 2, delay = 500, multiplier = 2.0)

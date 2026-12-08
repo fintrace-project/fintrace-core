@@ -5,10 +5,12 @@ import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.*
 
-sealed interface OperationRevised : BalanceOperationEventPayload, ReviseEventPayload
+sealed interface OperationRevised :
+    BalanceOperationEventPayload,
+    ReviseEventPayload
 
 /**
- * WARNING: Shouldn't be changed ever. 
+ * WARNING: Shouldn't be changed ever.
  * In case of any changes required, have to create a next version of entity.
  */
 data class OperationRevisedV1(

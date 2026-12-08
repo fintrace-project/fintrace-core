@@ -5,13 +5,15 @@ import java.time.LocalDateTime
 import java.util.*
 
 enum class FeedItemType {
-    OPERATION, TRANSFER, BALANCE_ANCHOR, DIFFERENCE;
+    OPERATION,
+    TRANSFER,
+    BALANCE_ANCHOR,
+    DIFFERENCE;
 
     companion object {
         val WORKSPACE_FEED_KINDS = setOf(OPERATION, TRANSFER)
         val ALL_KINDS = entries.toSet()
     }
-
 }
 
 enum class TransferSide { SOURCE, TARGET }
@@ -33,9 +35,15 @@ data class FeedFilter(
 sealed interface FeedSeek {
     data object Newest : FeedSeek
 
-    data class Older(val than: FeedPosition) : FeedSeek
-    data class At(val position: FeedPosition) : FeedSeek
-    data class Newer(val than: FeedPosition) : FeedSeek
+    data class Older(
+        val than: FeedPosition
+    ) : FeedSeek
+    data class At(
+        val position: FeedPosition
+    ) : FeedSeek
+    data class Newer(
+        val than: FeedPosition
+    ) : FeedSeek
 }
 
 sealed interface FeedItem {

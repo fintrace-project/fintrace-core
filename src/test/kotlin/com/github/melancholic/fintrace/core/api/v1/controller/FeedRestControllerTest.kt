@@ -423,8 +423,13 @@ class FeedRestControllerTest(
     @Test
     fun `a transfer in an account's feed says the account's side and own amount`() {
         TestWorkspaces.seedTransferPair(
-            operationDAO, workspaceId, accountId, otherAccountId,
-            sourceAmount = BigDecimal("10.0000"), targetAmount = BigDecimal("11.0000"), occurredAt = day(1),
+            operationDAO,
+            workspaceId,
+            accountId,
+            otherAccountId,
+            sourceAmount = BigDecimal("10.0000"),
+            targetAmount = BigDecimal("11.0000"),
+            occurredAt = day(1),
         )
 
         read(accountFeed())
@@ -503,23 +508,26 @@ class FeedRestControllerTest(
 
     private fun day(day: Int): LocalDateTime = LocalDateTime.of(2026, 3, day, 10, 0)
 
-    private fun operation(occurredAt: LocalDateTime, amount: String, account: UUID = accountId): UUID =
-        operationDAO.create(
-            OperationProjection(
-                id = UUID.randomUUID(),
-                workspaceId = workspaceId,
-                amount = BigDecimal(amount),
-                kind = if (amount.startsWith("-")) OperationKind.EXPENSE else OperationKind.INCOME,
-                accountId = account,
-                categoryId = categoryId,
-                transferId = null,
-                counterpartId = null,
-                comment = null,
-                externalRef = null,
-                occurredAt = occurredAt,
-                recordedAt = occurredAt,
-            )
+    private fun operation(
+        occurredAt: LocalDateTime,
+        amount: String,
+        account: UUID = accountId
+    ): UUID = operationDAO.create(
+        OperationProjection(
+            id = UUID.randomUUID(),
+            workspaceId = workspaceId,
+            amount = BigDecimal(amount),
+            kind = if (amount.startsWith("-")) OperationKind.EXPENSE else OperationKind.INCOME,
+            accountId = account,
+            categoryId = categoryId,
+            transferId = null,
+            counterpartId = null,
+            comment = null,
+            externalRef = null,
+            occurredAt = occurredAt,
+            recordedAt = occurredAt,
         )
+    )
 
     private fun anchor(occurredAt: LocalDateTime, value: String): UUID = anchorDAO.create(
         BalanceAnchorProjection(

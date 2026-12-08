@@ -55,7 +55,7 @@ class WorkspacesCleanBackgroundJob(
                             } else {
                                 logger.warn {
                                     "Workspace id=${workspacePurged.id} was not purged: no row matched " +
-                                            "(already removed, or no longer DELETED)"
+                                        "(already removed, or no longer DELETED)"
                                 }
                             }
                         } catch (e: Exception) {
@@ -72,7 +72,7 @@ class WorkspacesCleanBackgroundJob(
                 if (candidates.isNotEmpty() && curTotal == totalCleaned) {
                     logger.error {
                         "Workspace purge stopped: none of the ${candidates.size} remaining workspaces deleted before $cutoff " +
-                                "could be purged (ids=${candidates.map { it.id }}); see the errors above"
+                            "could be purged (ids=${candidates.map { it.id }}); see the errors above"
                     }
                     break
                 }
@@ -83,15 +83,12 @@ class WorkspacesCleanBackgroundJob(
 
     private fun describe(data: WorkspacePurgeData): String =
         "deleted at ${data.deletedAt} (${evaluateInactiveDays(data.deletedAt)} days ago), " +
-                "rows: events=${data.numOfEvents}, accounts=${data.numOfAccounts}, " +
-                "categories=${data.numOfCategories}, operations=${data.numOfOperations}, anchors=${data.numOfBalanceAnchors}"
+            "rows: events=${data.numOfEvents}, accounts=${data.numOfAccounts}, " +
+            "categories=${data.numOfCategories}, operations=${data.numOfOperations}, anchors=${data.numOfBalanceAnchors}"
 
-    private fun evaluateInactiveDays(deletedAt: LocalDateTime): Long =
-        Duration.between(deletedAt, timestampProvider.now()).toDays()
+    private fun evaluateInactiveDays(deletedAt: LocalDateTime): Long = Duration.between(deletedAt, timestampProvider.now()).toDays()
 
-    private fun evaluateCutoff(persistPeriod: Duration): LocalDateTime =
-        timestampProvider.now().minus(persistPeriod)
-
+    private fun evaluateCutoff(persistPeriod: Duration): LocalDateTime = timestampProvider.now().minus(persistPeriod)
 
     companion object {
         private val logger = KotlinLogging.logger {}

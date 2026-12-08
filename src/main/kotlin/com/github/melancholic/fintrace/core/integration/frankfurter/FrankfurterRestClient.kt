@@ -6,7 +6,6 @@ import org.springframework.web.service.annotation.GetExchange
 import org.springframework.web.service.annotation.HttpExchange
 import java.time.LocalDate
 
-
 @HttpExchange("/")
 interface FrankfurterRestClient {
 

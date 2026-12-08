@@ -3,10 +3,12 @@ package com.github.melancholic.fintrace.core.domain.event.payload
 import java.time.LocalDateTime
 import java.util.*
 
-sealed interface AccountCreated : AccountEventPayload, CreateEventPayload
+sealed interface AccountCreated :
+    AccountEventPayload,
+    CreateEventPayload
 
 /**
- * WARNING: Shouldn't be changed ever. 
+ * WARNING: Shouldn't be changed ever.
  * In case of any changes required, have to create a next version of entity.
  */
 data class AccountCreatedV1(

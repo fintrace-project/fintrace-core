@@ -35,9 +35,14 @@ data class ImportProblem(
             affectedIDs = affectedIDs
         )
 
-        fun unresolvedReferences(entityType: EntityType, field: String, affectedIDs: Set<UUID>) = limited(
+        fun unresolvedReferences(
+            entityType: EntityType,
+            field: String,
+            affectedIDs: Set<UUID>
+        ) = limited(
             code = ImportProblemCode.UNRESOLVED_REFERENCE,
-            message = "$entityType '$field' values resolve to nothing: each must name an entity of the referenced kind in the payload or the workspace.",
+            message = "$entityType '$field' values resolve to nothing: " +
+                "each must name an entity of the referenced kind in the payload or the workspace.",
             aggregateType = entityType,
             affectedIDs = affectedIDs,
             field = field,
@@ -50,7 +55,11 @@ data class ImportProblem(
             affectedIDs = affectedIDs
         )
 
-        fun refusedByCommand(entityType: EntityType, id: UUID?, message: String?) = ImportProblem(
+        fun refusedByCommand(
+            entityType: EntityType,
+            id: UUID?,
+            message: String?
+        ) = ImportProblem(
             code = ImportProblemCode.REFUSED_BY_COMMAND,
             message = message ?: "$entityType was refused",
             aggregateType = entityType,

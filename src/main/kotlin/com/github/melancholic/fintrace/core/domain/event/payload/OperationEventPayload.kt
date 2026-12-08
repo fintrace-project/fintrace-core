@@ -8,7 +8,10 @@ import java.util.*
 
 sealed interface OperationEventPayload : EventPayload
 
-sealed interface BalanceOperationEventPayload : OperationEventPayload, ProjectionEventPayload, TemporalEventPayload {
+sealed interface BalanceOperationEventPayload :
+    OperationEventPayload,
+    ProjectionEventPayload,
+    TemporalEventPayload {
     val amount: BigDecimal
     val categoryId: UUID
     val kind: OperationKind

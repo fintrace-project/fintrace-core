@@ -8,7 +8,7 @@ import com.github.melancholic.fintrace.core.service.command.handler.AbstractComm
 
 abstract class AbstractOperationCommandHandler<C : OperationCommand<R>, R, P : EventPayload>(
     eventsDAO: EventsDAO
-) : AbstractCommandHandler<C, R, P>(eventsDAO), OperationCommandHandler<C, R, P> {
+) : AbstractCommandHandler<C, R, P>(eventsDAO),
+    OperationCommandHandler<C, R, P> {
     override val entityType = EntityType.OPERATION
 }
-

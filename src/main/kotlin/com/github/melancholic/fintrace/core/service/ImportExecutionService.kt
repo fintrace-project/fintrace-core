@@ -110,7 +110,7 @@ class ImportExecutionServiceImpl(
                     externalRef = it.externalRef,
                     workspaceId = workspaceId,
                     parentId = it.parentId ?: roots[it.kind]
-                    ?: throw ApplicationException("Couldn't perform category import: parent category couldn't be resolved"),
+                        ?: throw ApplicationException("Couldn't perform category import: parent category couldn't be resolved"),
                     name = it.name,
                     kind = it.kind,
                     icon = it.icon

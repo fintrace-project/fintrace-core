@@ -8,6 +8,7 @@ import com.github.melancholic.fintrace.core.service.command.handler.AbstractComm
 
 abstract class AbstractBalanceAnchorCommandHandler<C : BalanceAnchorCommand<R>, R, P : EventPayload>(
     val eventsDAO: EventsDAO,
-) : AbstractCommandHandler<C, R, P>(eventsDAO), BalanceAnchorCommandHandler<C, R, P> {
+) : AbstractCommandHandler<C, R, P>(eventsDAO),
+    BalanceAnchorCommandHandler<C, R, P> {
     override val entityType = EntityType.BALANCE_ANCHOR
 }

@@ -56,8 +56,12 @@ class WorkspaceEmptinessTest(
 
     @Test
     fun `a freshly created workspace is empty, its seeded system categories included`() {
-        assertEquals(4, jdbc.sql("SELECT count(*) FROM t_categories WHERE workspace_id = :ws")
-            .param("ws", workspaceId).query(Int::class.java).single(), "sanity: the four system categories exist")
+        assertEquals(
+            4,
+            jdbc.sql("SELECT count(*) FROM t_categories WHERE workspace_id = :ws")
+                .param("ws", workspaceId).query(Int::class.java).single(),
+            "sanity: the four system categories exist"
+        )
 
         assertTrue(workspaceDAO.isEmpty(workspaceId))
     }
@@ -202,6 +206,7 @@ class WorkspaceEmptinessTest(
     companion object {
         private val NOW: LocalDateTime = LocalDateTime.of(2026, 9, 1, 12, 0)
         private val CHECKED = setOf("t_accounts", "t_categories", "t_operations", "t_balance_anchors")
+
         // t_events: a fresh workspace already holds the four category events, so the log cannot say "empty"
         // t_import_jobs: operational metadata, not workspace data — and counting it would break §4.2's
         // promise that a failed import can be retried, since the FAILED row would make the workspace

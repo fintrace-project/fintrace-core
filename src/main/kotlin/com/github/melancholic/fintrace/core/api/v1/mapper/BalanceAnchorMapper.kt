@@ -14,5 +14,4 @@ interface BalanceAnchorMapper {
 
     fun toResponseList(containers: List<BalanceAnchorContainer>): List<BalanceAnchorResponse> =
         containers.map { toResponse(it.projection, it.difference) }
-
 }

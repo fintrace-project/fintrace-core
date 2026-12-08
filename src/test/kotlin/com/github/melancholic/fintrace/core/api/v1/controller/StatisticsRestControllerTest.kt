@@ -373,7 +373,11 @@ class StatisticsRestControllerTest(
         )
     )
 
-    private fun anchor(occurredAt: LocalDateTime, value: String, account: UUID = accountId) = anchorDAO.create(
+    private fun anchor(
+        occurredAt: LocalDateTime,
+        value: String,
+        account: UUID = accountId
+    ) = anchorDAO.create(
         BalanceAnchorProjection(
             id = UUID.randomUUID(),
             workspaceId = workspaceId,

@@ -25,10 +25,7 @@ class UserServiceImpl(
 ) : UserService {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    override fun mergeUser(
-        userId: UUID,
-        claims: IUserClaims
-    ): User = usersDAO.mergeUser(userId, claims)
+    override fun mergeUser(userId: UUID, claims: IUserClaims): User = usersDAO.mergeUser(userId, claims)
         .orElseThrow { UserNotFoundException("User with id $userId not found in database") }
 
     @Transactional(readOnly = true)
@@ -43,5 +40,4 @@ class UserServiceImpl(
         return usersDAO.getUserIdByExternalId(sub)
             .orElseThrow { ApplicationException("Illegal state: user can't be resolved after creation") }
     }
-
 }

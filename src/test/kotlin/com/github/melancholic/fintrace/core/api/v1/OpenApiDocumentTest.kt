@@ -1,6 +1,10 @@
 package com.github.melancholic.fintrace.core.api.v1
 
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
+import com.github.melancholic.fintrace.core.exception.CoreErrorCode
+import org.hamcrest.Matchers.hasItem
+import org.hamcrest.Matchers.hasItems
+import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -10,10 +14,6 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
-import com.github.melancholic.fintrace.core.exception.CoreErrorCode
-import org.hamcrest.Matchers.hasItem
-import org.hamcrest.Matchers.hasItems
-import org.hamcrest.Matchers.not
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 import kotlin.test.assertEquals
@@ -26,78 +26,78 @@ import kotlin.test.assertEquals
 @SpringBootTest
 @AutoConfigureMockMvc
 class OpenApiDocumentTest(
-	@Autowired private val mvc: MockMvc,
-	@Autowired private val mapper: ObjectMapper,
+    @Autowired private val mvc: MockMvc,
+    @Autowired private val mapper: ObjectMapper,
 ) {
 
-	@Test
-	fun `serves the OpenAPI document anonymously`() {
-		mvc.perform(get("/v3/api-docs"))
-			.andExpect(status().isOk)
-			.andExpect(jsonPath("$.openapi").exists())
-	}
+    @Test
+    fun `serves the OpenAPI document anonymously`() {
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.openapi").exists())
+    }
 
-	@Test
-	fun `documents both endpoint families`() {
-		mvc.perform(get("/v3/api-docs"))
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/operations'].post.summary").exists())
-			.andExpect(
-				jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/operations/{operationId}'].get.summary")
-					.exists()
-			)
-			.andExpect(
-				jsonPath("$.paths['/admin/api/v1/workspaces/{workspaceId}/replay'].post.summary").exists()
-			)
-	}
+    @Test
+    fun `documents both endpoint families`() {
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/operations'].post.summary").exists())
+            .andExpect(
+                jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/operations/{operationId}'].get.summary")
+                    .exists()
+            )
+            .andExpect(
+                jsonPath("$.paths['/admin/api/v1/workspaces/{workspaceId}/replay'].post.summary").exists()
+            )
+    }
 
-	@Test
-	fun `describes the documented response codes`() {
-		mvc.perform(get("/v3/api-docs"))
-			.andExpect(
-				jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/operations'].post.responses.201")
-					.exists()
-			)
-			.andExpect(
-				jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/operations/{operationId}'].get.responses.404")
-					.exists()
-			)
-	}
+    @Test
+    fun `describes the documented response codes`() {
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(
+                jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/operations'].post.responses.201")
+                    .exists()
+            )
+            .andExpect(
+                jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/operations/{operationId}'].get.responses.404")
+                    .exists()
+            )
+    }
 
-	@Test
-	fun `documents every workspace endpoint`() {
-		mvc.perform(get("/v3/api-docs"))
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces'].post.summary").exists())
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces'].get.summary").exists())
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}'].get.summary").exists())
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}'].put.summary").exists())
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}'].delete.summary").exists())
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/archive'].post.summary").exists())
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/archive'].delete.summary").exists())
-	}
+    @Test
+    fun `documents every workspace endpoint`() {
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces'].post.summary").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces'].get.summary").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}'].get.summary").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}'].put.summary").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}'].delete.summary").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/archive'].post.summary").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/archive'].delete.summary").exists())
+    }
 
-	@Test
-	fun `documents the conflict and version responses`() {
-		// A generated client has to know 409 is reachable, or optimistic locking looks like a
-		// server error to it.
-		mvc.perform(get("/v3/api-docs"))
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}'].put.responses.409").exists())
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}'].delete.responses.409").exists())
-			.andExpect(
-				jsonPath("$.paths['/api/v1/workspaces/{workspaceId}'].delete.parameters[?(@.name=='version')]")
-					.exists()
-			)
-	}
+    @Test
+    fun `documents the conflict and version responses`() {
+        // A generated client has to know 409 is reachable, or optimistic locking looks like a
+        // server error to it.
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}'].put.responses.409").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}'].delete.responses.409").exists())
+            .andExpect(
+                jsonPath("$.paths['/api/v1/workspaces/{workspaceId}'].delete.parameters[?(@.name=='version')]")
+                    .exists()
+            )
+    }
 
-	@Test
-	fun `documents every account endpoint`() {
-		mvc.perform(get("/v3/api-docs"))
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/accounts'].post.summary").exists())
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/accounts'].get.summary").exists())
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/accounts/{accountId}'].get.summary").exists())
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/accounts/{accountId}'].put.summary").exists())
+    @Test
+    fun `documents every account endpoint`() {
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/accounts'].post.summary").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/accounts'].get.summary").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/accounts/{accountId}'].get.summary").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/accounts/{accountId}'].put.summary").exists())
             .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/accounts/{accountId}'].delete.summary").exists())
             .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/accounts/{accountId}/restore'].post.summary").exists())
-	}
+    }
 
     @Test
     fun `documents every category endpoint`() {
@@ -128,20 +128,20 @@ class OpenApiDocumentTest(
             .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/transfers/{transferId}'].delete.summary").exists())
     }
 
-	@Test
-	fun `documents every balance anchor endpoint`() {
-		val anchors = "/api/v1/workspaces/{workspaceId}/accounts/{accountId}/balance-anchors"
-		mvc.perform(get("/v3/api-docs"))
-			.andExpect(jsonPath("$.paths['$anchors'].post.summary").exists())
-			.andExpect(jsonPath("$.paths['$anchors'].get.summary").exists())
-			.andExpect(jsonPath("$.paths['$anchors/{anchorId}'].get.summary").exists())
-			.andExpect(jsonPath("$.paths['$anchors/{anchorId}'].delete.summary").exists())
-			// Deleting anything but the newest anchor is refused (§10.4), and a generated client
-			// has to expect that or it looks like a server fault.
-			.andExpect(jsonPath("$.paths['$anchors/{anchorId}'].delete.responses.409").exists())
+    @Test
+    fun `documents every balance anchor endpoint`() {
+        val anchors = "/api/v1/workspaces/{workspaceId}/accounts/{accountId}/balance-anchors"
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(jsonPath("$.paths['$anchors'].post.summary").exists())
+            .andExpect(jsonPath("$.paths['$anchors'].get.summary").exists())
+            .andExpect(jsonPath("$.paths['$anchors/{anchorId}'].get.summary").exists())
+            .andExpect(jsonPath("$.paths['$anchors/{anchorId}'].delete.summary").exists())
+            // Deleting anything but the newest anchor is refused (§10.4), and a generated client
+            // has to expect that or it looks like a server fault.
+            .andExpect(jsonPath("$.paths['$anchors/{anchorId}'].delete.responses.409").exists())
             // The unexplained difference (1.25) is part of the contract a generated client builds from.
             .andExpect(jsonPath("$.components.schemas.BalanceAnchorResponse.properties.difference").exists())
-	}
+    }
 
     @Test
     fun `documents the pair conflicts on both families`() {
@@ -153,13 +153,13 @@ class OpenApiDocumentTest(
             .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/operations/{operationId}'].delete.responses.409").exists())
     }
 
-	@Test
-	fun `documents the balances report`() {
-		mvc.perform(get("/v3/api-docs"))
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/statistics/balances/accounts'].get.summary").exists())
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/statistics/balances/accounts'].get.responses.400").exists())
-			.andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/statistics/balances/accounts'].get.responses.404").exists())
-	}
+    @Test
+    fun `documents the balances report`() {
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/statistics/balances/accounts'].get.summary").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/statistics/balances/accounts'].get.responses.400").exists())
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/statistics/balances/accounts'].get.responses.404").exists())
+    }
 
     @Test
     fun `documents the import endpoint`() {
@@ -199,12 +199,18 @@ class OpenApiDocumentTest(
     @Test
     fun `describes the problem's code as a named enum of every CoreErrorCode`() {
         mvc.perform(get("/v3/api-docs"))
-            .andExpect(jsonPath("$.components.schemas.CoreProblem.properties.code['\$ref']")
-                .value("#/components/schemas/CoreErrorCode"))
-            .andExpect(jsonPath("$.components.schemas.CoreErrorCode.enum.length()")
-                .value(CoreErrorCode.entries.size))
-            .andExpect(jsonPath("$.components.schemas.CoreProblem.properties.errors.items['\$ref']")
-                .value("#/components/schemas/FieldError"))
+            .andExpect(
+                jsonPath("$.components.schemas.CoreProblem.properties.code['\$ref']")
+                    .value("#/components/schemas/CoreErrorCode")
+            )
+            .andExpect(
+                jsonPath("$.components.schemas.CoreErrorCode.enum.length()")
+                    .value(CoreErrorCode.entries.size)
+            )
+            .andExpect(
+                jsonPath("$.components.schemas.CoreProblem.properties.errors.items['\$ref']")
+                    .value("#/components/schemas/FieldError")
+            )
     }
 
     @Test
@@ -230,8 +236,10 @@ class OpenApiDocumentTest(
                 .map { (property, _) -> "$name.$property" }
         }
         assertEquals(emptyList(), inlined)
-        assertEquals("#/components/schemas/OperationKind",
-            schemas.at("/CreateOperationRequest/properties/kind/\$ref").asText())
+        assertEquals(
+            "#/components/schemas/OperationKind",
+            schemas.at("/CreateOperationRequest/properties/kind/\$ref").asText()
+        )
     }
 
     @Test
@@ -343,14 +351,14 @@ class OpenApiDocumentTest(
             .andExpect(jsonPath("$.components.schemas.AccountFeedItemDTO.discriminator.mapping.length()").value(4))
     }
 
-	@Test
-	fun `serves the Swagger UI anonymously`() {
-		mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk)
-	}
+    @Test
+    fun `serves the Swagger UI anonymously`() {
+        mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk)
+    }
 
-	private companion object {
-		const val PROBLEM = "#/components/schemas/CoreProblem"
-		const val WORKSPACE_FEED = "/api/v1/workspaces/{workspaceId}/feed"
-		const val ACCOUNT_FEED = "/api/v1/workspaces/{workspaceId}/accounts/{accountId}/feed"
-	}
+    private companion object {
+        const val PROBLEM = "#/components/schemas/CoreProblem"
+        const val WORKSPACE_FEED = "/api/v1/workspaces/{workspaceId}/feed"
+        const val ACCOUNT_FEED = "/api/v1/workspaces/{workspaceId}/accounts/{accountId}/feed"
+    }
 }

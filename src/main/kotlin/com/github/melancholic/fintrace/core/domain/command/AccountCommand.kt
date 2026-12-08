@@ -20,17 +20,20 @@ data class CreateAccountCommand(
     val icon: String?,
     val initialBalance: BigDecimal? = null,
     val initialBalanceAt: LocalDateTime? = null
-) : AccountCommand<AccountProjection>, CreateCommand<AccountProjection>
+) : AccountCommand<AccountProjection>,
+    CreateCommand<AccountProjection>
 
 data class ReviseAccountCommand(
     override val workspaceId: UUID,
     override val accountId: UUID,
     val name: String,
     val icon: String?,
-) : ExistingAccountCommand<AccountProjection>, ReviseCommand<AccountProjection>
+) : ExistingAccountCommand<AccountProjection>,
+    ReviseCommand<AccountProjection>
 
 data class SetAccountArchivedCommand(
     override val workspaceId: UUID,
     override val accountId: UUID,
     val archived: Boolean,
-) : ExistingAccountCommand<AccountProjection>, ReviseCommand<AccountProjection>
+) : ExistingAccountCommand<AccountProjection>,
+    ReviseCommand<AccountProjection>

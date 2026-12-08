@@ -154,7 +154,16 @@ class StatisticFacadeImpl(
         if (accountIds.isNotEmpty()) {
             accountValidationService.checkExists(workspace.id, accountIds, true, "accountIds")
         }
-        return statisticService.getCashflow(workspace.id, granularity, startDate, endDate, accountIds, includeArchived, includeTransfers, target)
+        return statisticService.getCashflow(
+            workspace.id,
+            granularity,
+            startDate,
+            endDate,
+            accountIds,
+            includeArchived,
+            includeTransfers,
+            target
+        )
     }
 
     override fun getCategoryTotals(
@@ -260,5 +269,4 @@ class StatisticFacadeImpl(
             throw ValidationError("Limit must be between 1 and 100", "limit")
         }
     }
-
 }

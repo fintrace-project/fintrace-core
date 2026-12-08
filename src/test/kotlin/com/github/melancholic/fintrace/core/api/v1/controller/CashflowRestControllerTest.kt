@@ -239,7 +239,11 @@ class CashflowRestControllerTest(
         mvc.perform(get("$cashflowPath?granularity=MONTH")).andExpect(status().isUnauthorized)
     }
 
-    private fun operation(account: UUID, occurredAt: String, amount: String) = operationDAO.create(
+    private fun operation(
+        account: UUID,
+        occurredAt: String,
+        amount: String
+    ) = operationDAO.create(
         OperationProjection(
             id = UUID.randomUUID(),
             workspaceId = workspaceId,
@@ -256,7 +260,11 @@ class CashflowRestControllerTest(
         )
     )
 
-    private fun transfer(account: UUID, occurredAt: String, amount: String) = operationDAO.create(
+    private fun transfer(
+        account: UUID,
+        occurredAt: String,
+        amount: String
+    ) = operationDAO.create(
         OperationProjection(
             id = UUID.randomUUID(),
             workspaceId = workspaceId,
@@ -273,7 +281,11 @@ class CashflowRestControllerTest(
         )
     )
 
-    private fun anchor(account: UUID, occurredAt: String, value: String) = anchorDAO.create(
+    private fun anchor(
+        account: UUID,
+        occurredAt: String,
+        value: String
+    ) = anchorDAO.create(
         BalanceAnchorProjection(
             id = UUID.randomUUID(),
             workspaceId = workspaceId,

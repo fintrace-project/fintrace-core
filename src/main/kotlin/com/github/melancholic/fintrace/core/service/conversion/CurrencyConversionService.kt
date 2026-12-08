@@ -8,10 +8,23 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 interface CurrencyConversionService {
-    fun convertCurrency(from: String, to: String, amount: BigDecimal): BigDecimal?
-    fun convertCurrency(from: String, to: String, amount: BigDecimal, date: LocalDate): BigDecimal?
+    fun convertCurrency(
+        from: String,
+        to: String,
+        amount: BigDecimal
+    ): BigDecimal?
+    fun convertCurrency(
+        from: String,
+        to: String,
+        amount: BigDecimal,
+        date: LocalDate
+    ): BigDecimal?
 
-    fun convertTo(amount: CurrencyAmount, targetCurrency: String, date: LocalDate): ConvertibleAmount
+    fun convertTo(
+        amount: CurrencyAmount,
+        targetCurrency: String,
+        date: LocalDate
+    ): ConvertibleAmount
 }
 
 @Service
@@ -49,5 +62,4 @@ class CurrencyConversionServiceImpl(
             rateDate = rate?.date
         )
     }
-
 }

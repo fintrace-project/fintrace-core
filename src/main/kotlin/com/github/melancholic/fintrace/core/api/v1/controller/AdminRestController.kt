@@ -29,5 +29,4 @@ class AdminRestController(
         adminFacade.replayWorkspace(workspaceId)
         return ResponseEntity.ok().build()
     }
-
 }

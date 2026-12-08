@@ -8,15 +8,14 @@ fun List<BalanceSeriesRow>.toSeriesBuckets(
     to: LocalDate,
     targetCurrency: String,
     convert: Converter
-): List<BalancesSeriesBucket> =
-    groupBy { it.start }.map { (start, rows) ->
-        BalancesSeriesBucket(
-            start = start,
-            balance = rows.convertedSums(
-                currency = BalanceSeriesRow::currency,
-                total = BalanceSeriesRow::total,
-                dateOf = { minOf(granularity.lastDate(it.start), to) },
-                convert = convert
-            ).toAmounts(targetCurrency),
-        )
-    }
+): List<BalancesSeriesBucket> = groupBy { it.start }.map { (start, rows) ->
+    BalancesSeriesBucket(
+        start = start,
+        balance = rows.convertedSums(
+            currency = BalanceSeriesRow::currency,
+            total = BalanceSeriesRow::total,
+            dateOf = { minOf(granularity.lastDate(it.start), to) },
+            convert = convert
+        ).toAmounts(targetCurrency),
+    )
+}

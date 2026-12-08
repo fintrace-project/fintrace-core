@@ -98,8 +98,7 @@ class StatisticServiceImpl(
         workspaceId: UUID,
         asOf: LocalDate,
         includeArchived: Boolean
-    ): List<AccountBalance> =
-        balanceDAO.getBalancesByAccounts(workspaceId, asOf, includeArchived)
+    ): List<AccountBalance> = balanceDAO.getBalancesByAccounts(workspaceId, asOf, includeArchived)
 
     override fun getBalancesByCurrencies(
         workspaceId: UUID,
@@ -308,7 +307,11 @@ class StatisticServiceImpl(
         rows = rows.toCategoryTotals(targetCurrency, converterTo(targetCurrency))
     )
 
-    private data class CategoryDays(val from: LocalDate, val to: LocalDate, val rows: List<CategoryTotalRow>)
+    private data class CategoryDays(
+        val from: LocalDate,
+        val to: LocalDate,
+        val rows: List<CategoryTotalRow>
+    )
 
     private fun splitByBuckets(
         granularity: Granularity,
@@ -325,10 +328,7 @@ class StatisticServiceImpl(
         return buckets
     }
 
-    private fun emptySeries(
-        granularity: Granularity,
-        to: LocalDate
-    ): BalancesSeries {
+    private fun emptySeries(granularity: Granularity, to: LocalDate): BalancesSeries {
         val window = StatisticBuckets.splitByBuckets(granularity, to, to)
         return BalancesSeries(
             granularity = granularity,
@@ -338,10 +338,7 @@ class StatisticServiceImpl(
         )
     }
 
-    private fun emptyCashflow(
-        granularity: Granularity,
-        to: LocalDate
-    ): Cashflow {
+    private fun emptyCashflow(granularity: Granularity, to: LocalDate): Cashflow {
         val window = StatisticBuckets.splitByBuckets(granularity, to, to)
         return Cashflow(
             granularity = granularity,

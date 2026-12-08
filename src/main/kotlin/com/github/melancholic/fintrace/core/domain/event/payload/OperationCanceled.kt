@@ -4,13 +4,15 @@ import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
 import java.time.LocalDateTime
 import java.util.*
 
-sealed interface OperationCanceled : OperationEventPayload, CancelEventPayload {
+sealed interface OperationCanceled :
+    OperationEventPayload,
+    CancelEventPayload {
     override fun affectedIds(): Set<UUID> = setOf(id)
     override fun projectionTarget() = ProjectionTarget.OPERATION
 }
 
 /**
- * WARNING: Shouldn't be changed ever. 
+ * WARNING: Shouldn't be changed ever.
  * In case of any changes required, have to create a next version of entity.
  */
 data class OperationCanceledV1(

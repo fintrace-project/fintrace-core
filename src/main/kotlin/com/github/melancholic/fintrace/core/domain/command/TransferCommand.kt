@@ -11,7 +11,9 @@ sealed interface ExistingTransferCommand<R> : TransferCommand<R> {
     val transferId: UUID
 }
 
-sealed interface TransferStateCommand<R> : TransferCommand<R>, TemporalCommand<R> {
+sealed interface TransferStateCommand<R> :
+    TransferCommand<R>,
+    TemporalCommand<R> {
     val sourceAccountId: UUID
     val sourceAmount: BigDecimal
     val targetAccountId: UUID
@@ -29,7 +31,8 @@ data class CreateTransferCommand(
     override val targetAccountId: UUID,
     override val targetAmount: BigDecimal,
     override val comment: String?
-) : TransferStateCommand<Transfer>, CreateCommand<Transfer>
+) : TransferStateCommand<Transfer>,
+    CreateCommand<Transfer>
 
 data class ReviseTransferCommand(
     override val workspaceId: UUID,
@@ -40,9 +43,12 @@ data class ReviseTransferCommand(
     override val targetAccountId: UUID,
     override val targetAmount: BigDecimal,
     override val comment: String?
-) : ExistingTransferCommand<Transfer>, TransferStateCommand<Transfer>, ReviseCommand<Transfer>
+) : ExistingTransferCommand<Transfer>,
+    TransferStateCommand<Transfer>,
+    ReviseCommand<Transfer>
 
 data class CancelTransferCommand(
     override val workspaceId: UUID,
     override val transferId: UUID
-) : ExistingTransferCommand<Unit>, CancelCommand<Unit>
+) : ExistingTransferCommand<Unit>,
+    CancelCommand<Unit>

@@ -21,55 +21,55 @@ import java.util.*
  */
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @JsonSubTypes(
-	JsonSubTypes.Type(value = OperationCreatedV1::class, name = OperationCreatedV1.TYPE),
-	JsonSubTypes.Type(value = OperationRevisedV1::class, name = OperationRevisedV1.TYPE),
-	JsonSubTypes.Type(value = OperationCanceledV1::class, name = OperationCanceledV1.TYPE),
+    JsonSubTypes.Type(value = OperationCreatedV1::class, name = OperationCreatedV1.TYPE),
+    JsonSubTypes.Type(value = OperationRevisedV1::class, name = OperationRevisedV1.TYPE),
+    JsonSubTypes.Type(value = OperationCanceledV1::class, name = OperationCanceledV1.TYPE),
 
-	JsonSubTypes.Type(value = AccountCreatedV1::class, name = AccountCreatedV1.TYPE),
-	JsonSubTypes.Type(value = AccountRevisedV1::class, name = AccountRevisedV1.TYPE),
+    JsonSubTypes.Type(value = AccountCreatedV1::class, name = AccountCreatedV1.TYPE),
+    JsonSubTypes.Type(value = AccountRevisedV1::class, name = AccountRevisedV1.TYPE),
 
-	JsonSubTypes.Type(value = CategoryCreatedV1::class, name = CategoryCreatedV1.TYPE),
-	JsonSubTypes.Type(value = CategoryRevisedV1::class, name = CategoryRevisedV1.TYPE),
+    JsonSubTypes.Type(value = CategoryCreatedV1::class, name = CategoryCreatedV1.TYPE),
+    JsonSubTypes.Type(value = CategoryRevisedV1::class, name = CategoryRevisedV1.TYPE),
 
-	JsonSubTypes.Type(value = TransferCreatedV1::class, name = TransferCreatedV1.TYPE),
-	JsonSubTypes.Type(value = TransferRevisedV1::class, name = TransferRevisedV1.TYPE),
-	JsonSubTypes.Type(value = TransferCanceledV1::class, name = TransferCanceledV1.TYPE)
+    JsonSubTypes.Type(value = TransferCreatedV1::class, name = TransferCreatedV1.TYPE),
+    JsonSubTypes.Type(value = TransferRevisedV1::class, name = TransferRevisedV1.TYPE),
+    JsonSubTypes.Type(value = TransferCanceledV1::class, name = TransferCanceledV1.TYPE)
 )
 sealed interface EventPayload {
-	val version: Int
-	val id: UUID
-	val workspaceId: UUID
-	val recordedAt: LocalDateTime
+    val version: Int
+    val id: UUID
+    val workspaceId: UUID
+    val recordedAt: LocalDateTime
 
-	fun eventType(): EventType
+    fun eventType(): EventType
 
-	fun projectionChange(): ProjectionChange
+    fun projectionChange(): ProjectionChange
 
     fun touchedIds(): Map<ProjectionTarget, Set<UUID>> = emptyMap()
 }
 
 sealed interface TemporalEventPayload : EventPayload {
-	val occurredAt: LocalDateTime
+    val occurredAt: LocalDateTime
 }
 
 sealed interface CancelEventPayload : EventPayload {
-	fun affectedIds(): Set<UUID>
-	fun projectionTarget(): ProjectionTarget
+    fun affectedIds(): Set<UUID>
+    fun projectionTarget(): ProjectionTarget
 
-	override fun eventType() = EventType.CANCELLED
-	override fun projectionChange() = ProjectionChange.Remove(projectionTarget(), workspaceId, affectedIds())
+    override fun eventType() = EventType.CANCELLED
+    override fun projectionChange() = ProjectionChange.Remove(projectionTarget(), workspaceId, affectedIds())
 }
 
 sealed interface ProjectionEventPayload : EventPayload {
-	fun projections(): List<Projection>
+    fun projections(): List<Projection>
 }
 
 sealed interface CreateEventPayload : ProjectionEventPayload {
-	override fun eventType() = EventType.CREATED
-	override fun projectionChange() = ProjectionChange.Create(projections())
+    override fun eventType() = EventType.CREATED
+    override fun projectionChange() = ProjectionChange.Create(projections())
 }
 
 sealed interface ReviseEventPayload : ProjectionEventPayload {
-	override fun eventType() = EventType.REVISED
-	override fun projectionChange() = ProjectionChange.Update(projections())
+    override fun eventType() = EventType.REVISED
+    override fun projectionChange() = ProjectionChange.Update(projections())
 }

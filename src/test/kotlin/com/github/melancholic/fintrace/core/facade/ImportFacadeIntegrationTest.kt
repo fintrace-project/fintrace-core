@@ -12,8 +12,8 @@ import com.github.melancholic.fintrace.core.domain.command.CreateOperationComman
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.entity.ImportJobStatistics
 import com.github.melancholic.fintrace.core.domain.entity.ImportJobStatus
-import com.github.melancholic.fintrace.core.domain.entity.ImporterDetails
 import com.github.melancholic.fintrace.core.domain.entity.ImportProblemCode
+import com.github.melancholic.fintrace.core.domain.entity.ImporterDetails
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import com.github.melancholic.fintrace.core.domain.entity.WorkspaceStatus
 import com.github.melancholic.fintrace.core.domain.event.EntityType
@@ -201,9 +201,8 @@ class ImportFacadeIntegrationTest(
         jdbc.sql("SELECT started_at FROM t_import_jobs WHERE id = :id").param("id", jobId)
             .query(LocalDateTime::class.java).single()
 
-    private fun touched(table: String): Set<UUID> =
-        jdbc.sql("SELECT id FROM $table WHERE workspace_id = :ws AND touched_at IS NOT NULL")
-            .param("ws", workspaceId).query(UUID::class.java).list().filterNotNull().toSet()
+    private fun touched(table: String): Set<UUID> = jdbc.sql("SELECT id FROM $table WHERE workspace_id = :ws AND touched_at IS NOT NULL")
+        .param("ws", workspaceId).query(UUID::class.java).list().filterNotNull().toSet()
 
     @Test
     fun `a command's events name no import job`() {
@@ -859,11 +858,10 @@ class ImportFacadeIntegrationTest(
         icon = null,
     )
 
-    private fun parentOf(categoryId: UUID): UUID? =
-        jdbc.sql("SELECT parent_id FROM t_categories WHERE id = :id")
-            .param("id", categoryId)
-            .query(UUID::class.java)
-            .single()
+    private fun parentOf(categoryId: UUID): UUID? = jdbc.sql("SELECT parent_id FROM t_categories WHERE id = :id")
+        .param("id", categoryId)
+        .query(UUID::class.java)
+        .single()
 
     private fun systemCategoryId(code: String): UUID =
         jdbc.sql("SELECT id FROM t_categories WHERE workspace_id = :ws AND system_code = :code")
@@ -872,7 +870,11 @@ class ImportFacadeIntegrationTest(
             .query(UUID::class.java)
             .single()
 
-    private data class EventMarker(val aggregateType: String, val aggregateId: UUID, val importJobId: UUID?)
+    private data class EventMarker(
+        val aggregateType: String,
+        val aggregateId: UUID,
+        val importJobId: UUID?
+    )
 
     private fun eventMarkers(): List<EventMarker> = jdbc.sql(
         "SELECT aggregate_type, aggregate_id, import_job_id FROM t_events WHERE workspace_id = :ws"
@@ -900,8 +902,7 @@ class ImportFacadeIntegrationTest(
     private fun status(): String = jdbc.sql("SELECT status FROM t_workspaces WHERE id = :id")
         .param("id", workspaceId).query(String::class.java).single()
 
-    private fun count(table: String): Int =
-        jdbc.sql("SELECT count(*) FROM $table").query(Int::class.java).single()
+    private fun count(table: String): Int = jdbc.sql("SELECT count(*) FROM $table").query(Int::class.java).single()
 
     private fun jobRow(): Pair<String, LocalDateTime?> = jdbc.sql(
         "SELECT status, finished_at FROM t_import_jobs WHERE workspace_id = :ws"

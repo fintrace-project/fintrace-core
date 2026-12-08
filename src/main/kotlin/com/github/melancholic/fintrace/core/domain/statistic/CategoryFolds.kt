@@ -44,17 +44,21 @@ fun CategoryTotals.toTop(
     )
 }
 
-internal fun List<CategoryTotal>.childrenRanked(rootId: UUID): List<CategoryTotal> =
-    filter { it.parentId == rootId }
-        .sortedWith(
-            compareBy<CategoryTotal> { it.fullyConverted == null }
-                .thenByDescending { it.fullyConverted }
-                .thenBy(nullsLast()) { it.singleCurrency?.currency }
-                .thenByDescending { it.singleCurrency?.total }
-                .thenBy { it.categoryId.toString() }
-        )
+internal fun List<CategoryTotal>.childrenRanked(rootId: UUID): List<CategoryTotal> = filter { it.parentId == rootId }
+    .sortedWith(
+        compareBy<CategoryTotal> { it.fullyConverted == null }
+            .thenByDescending { it.fullyConverted }
+            .thenBy(nullsLast()) { it.singleCurrency?.currency }
+            .thenByDescending { it.singleCurrency?.total }
+            .thenBy { it.categoryId.toString() }
+    )
 
-private data class Booked(val categoryId: UUID, val currency: String, val day: LocalDate, val amount: BigDecimal)
+private data class Booked(
+    val categoryId: UUID,
+    val currency: String,
+    val day: LocalDate,
+    val amount: BigDecimal
+)
 
 private fun List<CategoryTotalRow>.parents() = associate { it.categoryId to it.parentId }
 

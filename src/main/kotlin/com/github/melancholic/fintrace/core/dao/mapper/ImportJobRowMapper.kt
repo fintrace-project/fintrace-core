@@ -16,10 +16,7 @@ import java.util.*
 class ImportJobRowMapper(
     private val mapper: JsonMapper
 ) : RowMapper<ImportJob> {
-    override fun mapRow(
-        rs: ResultSet,
-        rowNum: Int
-    ): ImportJob = ImportJob(
+    override fun mapRow(rs: ResultSet, rowNum: Int): ImportJob = ImportJob(
         id = rs.getObject("id", UUID::class.java),
         workspaceId = rs.getObject("workspace_id", UUID::class.java),
         status = ImportJobStatus.valueOf(rs.getString("status")),

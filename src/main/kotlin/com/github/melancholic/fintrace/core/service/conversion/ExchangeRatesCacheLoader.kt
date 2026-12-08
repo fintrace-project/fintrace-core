@@ -26,9 +26,11 @@ class ExchangeRatesCacheLoaderImpl(
         return if (from.isAfter(to)) null else from to to
     }
 
-    private fun fetch(currency: String, from: LocalDate, to: LocalDate): List<ExchangeRate> {
-        return exchangeRatesProvider.getExchangeRates(conversionProperties.baseCurrency, setOf(currency), from, to)
-            .rates
-            .filter { it.currency == currency }
-    }
+    private fun fetch(
+        currency: String,
+        from: LocalDate,
+        to: LocalDate
+    ): List<ExchangeRate> = exchangeRatesProvider.getExchangeRates(conversionProperties.baseCurrency, setOf(currency), from, to)
+        .rates
+        .filter { it.currency == currency }
 }

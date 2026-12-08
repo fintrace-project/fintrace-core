@@ -5,7 +5,9 @@ import com.github.melancholic.fintrace.core.exception.OperationNotAllowedExcepti
 import java.math.BigDecimal
 
 enum class OperationKind {
-    INCOME, EXPENSE, TRANSFER;
+    INCOME,
+    EXPENSE,
+    TRANSFER;
 
     fun signedAmount(amount: BigDecimal): BigDecimal = when (this) {
         INCOME -> return amount

@@ -22,16 +22,29 @@ internal fun conversionProperties(
     history = ConversionHistoryProperties(startupPreload = startupPreload, beginDate = beginDate),
 )
 
-internal fun rate(currency: String, date: LocalDate, value: String) = ExchangeRate(currency, date, BigDecimal(value))
+internal fun rate(
+    currency: String,
+    date: LocalDate,
+    value: String
+) = ExchangeRate(currency, date, BigDecimal(value))
 
-internal class MutableClock(var now: LocalDateTime) : TimestampProvider {
+internal class MutableClock(
+    var now: LocalDateTime
+) : TimestampProvider {
     override fun now(): LocalDateTime = now
     override fun today(): LocalDate = now.toLocalDate()
 }
 
-internal data class RatesRequest(val base: String, val currencies: Set<String>, val from: LocalDate, val to: LocalDate)
+internal data class RatesRequest(
+    val base: String,
+    val currencies: Set<String>,
+    val from: LocalDate,
+    val to: LocalDate
+)
 
-internal class FakeRatesProvider(rates: List<ExchangeRate> = emptyList()) : ExchangeRatesProvider {
+internal class FakeRatesProvider(
+    rates: List<ExchangeRate> = emptyList()
+) : ExchangeRatesProvider {
     val requests = mutableListOf<RatesRequest>()
     var rates: List<ExchangeRate> = rates
     var failure: RuntimeException? = null
@@ -53,8 +66,9 @@ internal class FakeRatesProvider(rates: List<ExchangeRate> = emptyList()) : Exch
     }
 }
 
-internal class FakeCurrenciesProvider(var currencies: Set<ConvertableCurrency> = emptySet()) :
-    ConvertableCurrenciesProvider {
+internal class FakeCurrenciesProvider(
+    var currencies: Set<ConvertableCurrency> = emptySet()
+) : ConvertableCurrenciesProvider {
     var calls = 0
     var failure: RuntimeException? = null
 
@@ -65,8 +79,7 @@ internal class FakeCurrenciesProvider(var currencies: Set<ConvertableCurrency> =
     }
 }
 
-internal fun currenciesCacheManager() =
-    ConvertableCurrenciesCacheManagerImpl(Caffeine.newBuilder().build<String, ConvertableCurrency>())
+internal fun currenciesCacheManager() = ConvertableCurrenciesCacheManagerImpl(Caffeine.newBuilder().build<String, ConvertableCurrency>())
 
 internal fun cacheManagerOver(loader: CacheLoader<HistoricalRateKey, HistoricalRates>) =
     ExchangeRatesCacheManagerImpl(Caffeine.newBuilder().build(loader))

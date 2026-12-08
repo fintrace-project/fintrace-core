@@ -46,16 +46,14 @@ class CreateAccountCommandHandler(
         return payload.projections().single().copy(touchedAt = event.touchedAt())
     }
 
-    private fun buildEventPayload(command: CreateAccountCommand, context: CommandContext): AccountCreated {
-        return AccountCreatedV1(
-            id = command.id ?: uuidGenerator.nextUUID(),
-            workspaceId = command.workspaceId,
-            name = command.name,
-            currency = command.currency,
-            icon = command.icon,
-            archived = false,
-            externalRef = command.externalRef,
-            recordedAt = context.recordedAt
-        )
-    }
+    private fun buildEventPayload(command: CreateAccountCommand, context: CommandContext): AccountCreated = AccountCreatedV1(
+        id = command.id ?: uuidGenerator.nextUUID(),
+        workspaceId = command.workspaceId,
+        name = command.name,
+        currency = command.currency,
+        icon = command.icon,
+        archived = false,
+        externalRef = command.externalRef,
+        recordedAt = context.recordedAt
+    )
 }

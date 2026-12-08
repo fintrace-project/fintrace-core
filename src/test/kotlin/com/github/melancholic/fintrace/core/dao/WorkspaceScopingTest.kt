@@ -76,8 +76,7 @@ class WorkspaceScopingTest(
 
     private fun unscopedStatementsOf(dao: Any): List<String> = unscopedIn(sqlOf(dao))
 
-    private fun unscopedIn(statements: List<String>) =
-        statements.filterNot { it.contains("workspace_id", ignoreCase = true) }
+    private fun unscopedIn(statements: List<String>) = statements.filterNot { it.contains("workspace_id", ignoreCase = true) }
 
     /**
      * `const val` in a companion compiles to a static field on the containing class, private

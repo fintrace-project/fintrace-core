@@ -114,7 +114,11 @@ class CategoryCommandIntegrationTest(
         val food = categoryFacade.create(workspaceId, CreateCategoryRequest(name = "Food", parentId = expenseRoot().id, icon = null))
         val before = TestWorkspaces.touchedAt(jdbc, "t_workspaces", workspaceId)!!
 
-        categoryFacade.reviseCategory(workspaceId, food.id, UpdateCategoryRequest(name = "Eating", parentId = expenseRoot().id, icon = null))
+        categoryFacade.reviseCategory(
+            workspaceId,
+            food.id,
+            UpdateCategoryRequest(name = "Eating", parentId = expenseRoot().id, icon = null)
+        )
 
         assertTrue(TestWorkspaces.touchedAt(jdbc, "t_workspaces", workspaceId)!! > before)
     }
@@ -260,7 +264,13 @@ class CategoryCommandIntegrationTest(
         assertEquals(stored(created.id), created.touchedAt)
 
         val revised = facade.processCommand(
-            ReviseCategoryCommand(workspaceId = workspaceId, categoryId = created.id, parentId = expenseRoot().id, name = "Eating", icon = null)
+            ReviseCategoryCommand(
+                workspaceId = workspaceId,
+                categoryId = created.id,
+                parentId = expenseRoot().id,
+                name = "Eating",
+                icon = null
+            )
         )
         assertEquals(TestWorkspaces.latestRecordedAt(jdbc, created.id), revised.touchedAt)
         assertEquals(stored(created.id), revised.touchedAt)
@@ -443,16 +453,19 @@ class CategoryCommandIntegrationTest(
 
     // ---------------------------------------------------------------- helpers
 
-    private fun create(parent: UUID, name: String, icon: String? = null): CategoryProjection =
-        facade.processCommand(
-            CreateCategoryCommand.custom(
-                workspaceId = workspaceId,
-                kind = CategoryKind.EXPENSE,
-                name = name,
-                parentId = parent,
-                icon = icon,
-            )
+    private fun create(
+        parent: UUID,
+        name: String,
+        icon: String? = null
+    ): CategoryProjection = facade.processCommand(
+        CreateCategoryCommand.custom(
+            workspaceId = workspaceId,
+            kind = CategoryKind.EXPENSE,
+            name = name,
+            parentId = parent,
+            icon = icon,
         )
+    )
 
     private fun categories(): List<CategoryProjection> = jdbc
         .sql(

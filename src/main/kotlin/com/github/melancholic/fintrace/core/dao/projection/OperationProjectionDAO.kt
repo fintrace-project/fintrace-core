@@ -11,7 +11,6 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import java.util.*
 
-
 interface OperationProjectionDAO : ProjectionDAO<OperationProjection> {
     override fun projectionTarget() = ProjectionTarget.OPERATION
     override fun supportedClass() = OperationProjection::class.java
@@ -31,24 +30,24 @@ class OperationProjectionDAOImpl(
 ) : OperationProjectionDAO {
 
     override fun create(projection: OperationProjection): UUID = try {
-            jdbc.sql(INSERT)
-                .param("id", projection.id)
-                .param("workspaceId", projection.workspaceId)
-                .param("amount", projection.amount)
-                .param("kind", projection.kind.name)
-                .param("accountId", projection.accountId)
-                .param("categoryId", projection.categoryId)
-                .param("transferId", projection.transferId)
-                .param("counterpartId", projection.counterpartId)
-                .param("comment", projection.comment)
-                .param("externalRef", projection.externalRef)
-                .param("occurredAt", projection.occurredAt)
-                .param("recordedAt", projection.recordedAt)
-                .query(UUID::class.java)
-                .single()
-        } catch (_: DuplicateKeyException) {
-            throw ActionConflictException(CoreErrorCode.ID_TAKEN, "Couldn't create operation '${projection.id}': that id is already taken")
-        }
+        jdbc.sql(INSERT)
+            .param("id", projection.id)
+            .param("workspaceId", projection.workspaceId)
+            .param("amount", projection.amount)
+            .param("kind", projection.kind.name)
+            .param("accountId", projection.accountId)
+            .param("categoryId", projection.categoryId)
+            .param("transferId", projection.transferId)
+            .param("counterpartId", projection.counterpartId)
+            .param("comment", projection.comment)
+            .param("externalRef", projection.externalRef)
+            .param("occurredAt", projection.occurredAt)
+            .param("recordedAt", projection.recordedAt)
+            .query(UUID::class.java)
+            .single()
+    } catch (_: DuplicateKeyException) {
+        throw ActionConflictException(CoreErrorCode.ID_TAKEN, "Couldn't create operation '${projection.id}': that id is already taken")
+    }
 
     override fun update(projection: OperationProjection): OperationProjection = jdbc.sql(UPDATE)
         .param("id", projection.id)
@@ -65,18 +64,18 @@ class OperationProjectionDAOImpl(
         .param("recordedAt", projection.recordedAt)
         .query(OperationProjection::class.java)
         .optional()
-        .orElseThrow { ApplicationException("Couldn't update operation '${projection.id}': no such row in workspace '${projection.workspaceId}'") }
+        .orElseThrow {
+            ApplicationException("Couldn't update operation '${projection.id}': no such row in workspace '${projection.workspaceId}'")
+        }
 
     override fun getById(workspaceId: UUID, id: UUID): OperationProjection = getByIdAsOptional(workspaceId, id)
         .orElseThrow { NotFoundEntityException("Operation not found into workspace (workspaceId='$workspaceId', operationId='$id')") }
 
-
-    override fun getByIdAsOptional(workspaceId: UUID, operationId: UUID): Optional<OperationProjection> =
-        jdbc.sql(SELECT)
-            .param("id", operationId)
-            .param("workspaceId", workspaceId)
-            .query(OperationProjection::class.java)
-            .optional()
+    override fun getByIdAsOptional(workspaceId: UUID, operationId: UUID): Optional<OperationProjection> = jdbc.sql(SELECT)
+        .param("id", operationId)
+        .param("workspaceId", workspaceId)
+        .query(OperationProjection::class.java)
+        .optional()
 
     override fun removeAll(workspaceId: UUID) {
         jdbc.sql(DELETE_BY_WORKSPACE).param("workspaceId", workspaceId).update()
@@ -86,10 +85,7 @@ class OperationProjectionDAOImpl(
         remove(workspaceId, setOf(id))
     }
 
-    override fun getTransferPartiesById(
-        workspaceId: UUID,
-        transferId: UUID
-    ): Pair<UUID, UUID> {
+    override fun getTransferPartiesById(workspaceId: UUID, transferId: UUID): Pair<UUID, UUID> {
         val ids = jdbc.sql(SELECT_COUNTERPARTS_ID_BY_TRANSFER_ID)
             .param("workspaceId", workspaceId)
             .param("transferId", transferId)
@@ -116,7 +112,8 @@ class OperationProjectionDAOImpl(
 
     private companion object {
         const val TABLE_NAME = "t_operations"
-        const val ALL_COLUMNS = "id, workspace_id, amount, kind, account_id, category_id, transfer_id, counterpart_id, comment, external_ref, occurred_at, recorded_at"
+        const val ALL_COLUMNS = "id, workspace_id, amount, kind, account_id, category_id, transfer_id, counterpart_id, comment, " +
+            "external_ref, occurred_at, recorded_at"
 
         const val INSERT = """
             INSERT INTO $TABLE_NAME ($ALL_COLUMNS)

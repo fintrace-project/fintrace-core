@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.*
 
-sealed interface ProjectionFacade: RestFacade {
+sealed interface ProjectionFacade : RestFacade {
     fun getOperation(workspaceId: UUID, operationId: UUID): OperationProjection
     fun getAccount(workspaceId: UUID, accountId: UUID): AccountProjection
     fun getAllAccounts(workspaceId: UUID, includeArchived: Boolean): List<AccountProjection>
@@ -25,7 +25,11 @@ sealed interface ProjectionFacade: RestFacade {
     fun getAllCategories(workspaceId: UUID, includeArchived: Boolean): List<CategoryProjection>
     fun getTransfer(workspaceId: UUID, transferId: UUID): Transfer
     fun getAllBalanceAnchors(workspaceId: UUID, accountId: UUID): List<BalanceAnchorContainer>
-    fun getBalanceAnchor(workspaceId: UUID, accountId: UUID, anchorId: UUID): BalanceAnchorContainer
+    fun getBalanceAnchor(
+        workspaceId: UUID,
+        accountId: UUID,
+        anchorId: UUID
+    ): BalanceAnchorContainer
 }
 
 @Service
@@ -41,59 +45,38 @@ class ProjectionFacadeImpl(
     private val balanceDAO: BalanceDAO
 ) : ProjectionFacade {
 
-    override fun getOperation(
-        workspaceId: UUID,
-        operationId: UUID
-    ): OperationProjection {
+    override fun getOperation(workspaceId: UUID, operationId: UUID): OperationProjection {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
         return operationDAO.getById(workspace.id, operationId)
     }
 
-    override fun getAccount(
-        workspaceId: UUID,
-        accountId: UUID
-    ): AccountProjection {
+    override fun getAccount(workspaceId: UUID, accountId: UUID): AccountProjection {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
         return accountDAO.getById(workspace.id, accountId)
     }
 
-    override fun getAllAccounts(
-        workspaceId: UUID,
-        includeArchived: Boolean
-    ): List<AccountProjection> {
+    override fun getAllAccounts(workspaceId: UUID, includeArchived: Boolean): List<AccountProjection> {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
         return accountDAO.getAllAccounts(workspace.id, includeArchived)
     }
 
-    override fun getCategory(
-        workspaceId: UUID,
-        categoryId: UUID
-    ): CategoryProjection {
+    override fun getCategory(workspaceId: UUID, categoryId: UUID): CategoryProjection {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
         return categoryDAO.getById(workspace.id, categoryId)
     }
 
     @Transactional(readOnly = true)
-    override fun getAllCategories(
-        workspaceId: UUID,
-        includeArchived: Boolean
-    ): List<CategoryProjection> {
+    override fun getAllCategories(workspaceId: UUID, includeArchived: Boolean): List<CategoryProjection> {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
         return categoryDAO.getAllCategories(workspace.id, includeArchived)
     }
 
-    override fun getTransfer(
-        workspaceId: UUID,
-        transferId: UUID
-    ): Transfer {
+    override fun getTransfer(workspaceId: UUID, transferId: UUID): Transfer {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
         return transferLoader.loadTransfer(workspace.id, transferId)
     }
 
-    override fun getAllBalanceAnchors(
-        workspaceId: UUID,
-        accountId: UUID
-    ): List<BalanceAnchorContainer> {
+    override fun getAllBalanceAnchors(workspaceId: UUID, accountId: UUID): List<BalanceAnchorContainer> {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
         val projections = balanceAnchorDAO.getAll(workspace.id, accountId)
             .associateBy { it.id }

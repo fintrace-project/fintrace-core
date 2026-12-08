@@ -42,7 +42,11 @@ interface TransferMapper {
         comment = request.comment,
     )
 
-    fun toCommand(workspaceId: UUID, transferId: UUID, request: UpdateTransferRequest) = ReviseTransferCommand(
+    fun toCommand(
+        workspaceId: UUID,
+        transferId: UUID,
+        request: UpdateTransferRequest
+    ) = ReviseTransferCommand(
         workspaceId = workspaceId,
         transferId = transferId,
         occurredAt = request.occurredAt,

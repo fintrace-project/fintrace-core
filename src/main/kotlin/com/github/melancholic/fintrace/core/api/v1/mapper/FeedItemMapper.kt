@@ -8,14 +8,21 @@ import org.mapstruct.Mapper
 @Mapper
 interface FeedItemMapper {
 
-    fun toWorkspaceFeed(items: List<FeedItem>, older: FeedPosition?, newer: FeedPosition?) =
-        PagedListResponse(items.map { toWorkspaceItem(it) }, toCursors(older, newer))
+    fun toWorkspaceFeed(
+        items: List<FeedItem>,
+        older: FeedPosition?,
+        newer: FeedPosition?
+    ) = PagedListResponse(items.map { toWorkspaceItem(it) }, toCursors(older, newer))
 
-    fun toAccountFeed(items: List<FeedItem>, older: FeedPosition?, newer: FeedPosition?) =
-        PagedListResponse(items.map { toAccountItem(it) }, toCursors(older, newer))
+    fun toAccountFeed(
+        items: List<FeedItem>,
+        older: FeedPosition?,
+        newer: FeedPosition?
+    ) = PagedListResponse(items.map { toAccountItem(it) }, toCursors(older, newer))
 
     fun toWorkspaceItem(item: FeedItem): WorkspaceFeedItemDTO = when (item) {
         is OperationFeedItem -> toOperation(item)
+
         is TransferFeedItem -> WorkspaceTransferFeedItemDTO(
             cursor = FeedPositionCodec.encode(item.position),
             id = item.id,
@@ -33,6 +40,7 @@ interface FeedItemMapper {
 
     fun toAccountItem(item: FeedItem): AccountFeedItemDTO = when (item) {
         is OperationFeedItem -> toOperation(item)
+
         is TransferFeedItem -> AccountTransferFeedItemDTO(
             cursor = FeedPositionCodec.encode(item.position),
             id = item.id,

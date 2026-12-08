@@ -83,7 +83,11 @@ class CategoryTotalsSqlIntegrationTest(
         val savings = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "savings", currency = "EUR")
         expense(food, "2026-01-10T09:00:00", "10.0000")
         TestWorkspaces.seedTransferPair(
-            operationDAO, workspaceId, wallet, savings, occurredAt = LocalDateTime.parse("2026-01-12T09:00:00"),
+            operationDAO,
+            workspaceId,
+            wallet,
+            savings,
+            occurredAt = LocalDateTime.parse("2026-01-12T09:00:00"),
         )
         anchor(wallet, "2026-01-05T09:00:00", "1500.0000")
 
@@ -238,7 +242,12 @@ class CategoryTotalsSqlIntegrationTest(
         )
     }
 
-    private data class Row(val categoryId: UUID, val parentId: UUID?, val currency: String?, val selfTotal: BigDecimal?)
+    private data class Row(
+        val categoryId: UUID,
+        val parentId: UUID?,
+        val currency: String?,
+        val selfTotal: BigDecimal?
+    )
 
     private data class DayRow(
         val categoryId: UUID,
@@ -248,13 +257,22 @@ class CategoryTotalsSqlIntegrationTest(
         val selfTotal: BigDecimal?,
     )
 
-    private fun row(categoryId: UUID, parentId: UUID?, currency: String, selfTotal: String) =
-        Row(categoryId, parentId, currency, BigDecimal(selfTotal))
+    private fun row(
+        categoryId: UUID,
+        parentId: UUID?,
+        currency: String,
+        selfTotal: String
+    ) = Row(categoryId, parentId, currency, BigDecimal(selfTotal))
 
     private fun empty(categoryId: UUID, parentId: UUID?) = Row(categoryId, parentId, null, null)
 
-    private fun dayRow(categoryId: UUID, parentId: UUID?, day: String, currency: String, selfTotal: String) =
-        DayRow(categoryId, parentId, LocalDate.parse(day), currency, BigDecimal(selfTotal))
+    private fun dayRow(
+        categoryId: UUID,
+        parentId: UUID?,
+        day: String,
+        currency: String,
+        selfTotal: String
+    ) = DayRow(categoryId, parentId, LocalDate.parse(day), currency, BigDecimal(selfTotal))
 
     // Each category's days summed back per currency, for the checks that are about the period
     private fun totals(
@@ -264,13 +282,12 @@ class CategoryTotalsSqlIntegrationTest(
         accountIds: Set<UUID> = emptySet(),
         currency: String? = null,
         includeArchived: Boolean = true,
-    ): List<Row> =
-        days(kind, from, to, accountIds, currency, includeArchived)
-            .groupBy { Triple(it.categoryId, it.parentId, it.currency) }
-            .map { (key, days) ->
-                val (categoryId, parentId, rowCurrency) = key
-                Row(categoryId, parentId, rowCurrency, days.mapNotNull { it.selfTotal }.reduceOrNull(BigDecimal::add))
-            }
+    ): List<Row> = days(kind, from, to, accountIds, currency, includeArchived)
+        .groupBy { Triple(it.categoryId, it.parentId, it.currency) }
+        .map { (key, days) ->
+            val (categoryId, parentId, rowCurrency) = key
+            Row(categoryId, parentId, rowCurrency, days.mapNotNull { it.selfTotal }.reduceOrNull(BigDecimal::add))
+        }
 
     private fun days(
         kind: String,
@@ -328,8 +345,11 @@ class CategoryTotalsSqlIntegrationTest(
         workspace: UUID = workspaceId,
     ) = operation(OperationKind.EXPENSE, category, occurredAt, BigDecimal(magnitude).negate(), account, workspace)
 
-    private fun income(category: UUID, occurredAt: String, magnitude: String) =
-        operation(OperationKind.INCOME, category, occurredAt, BigDecimal(magnitude), wallet, workspaceId)
+    private fun income(
+        category: UUID,
+        occurredAt: String,
+        magnitude: String
+    ) = operation(OperationKind.INCOME, category, occurredAt, BigDecimal(magnitude), wallet, workspaceId)
 
     private fun operation(
         kind: OperationKind,
@@ -355,7 +375,11 @@ class CategoryTotalsSqlIntegrationTest(
         )
     )
 
-    private fun anchor(account: UUID, occurredAt: String, value: String) = anchorDAO.create(
+    private fun anchor(
+        account: UUID,
+        occurredAt: String,
+        value: String
+    ) = anchorDAO.create(
         BalanceAnchorProjection(
             id = UUID.randomUUID(),
             workspaceId = workspaceId,

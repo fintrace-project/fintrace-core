@@ -18,10 +18,7 @@ class TransferLoaderImpl(
     private val accountProjectionDAO: AccountProjectionDAO
 ) : TransferLoader {
 
-    override fun loadTransfer(
-        workspaceId: UUID,
-        transferId: UUID
-    ): Transfer {
+    override fun loadTransfer(workspaceId: UUID, transferId: UUID): Transfer {
         val (sourceId, targetId) = operationProjectionDAO.getTransferPartiesById(workspaceId, transferId)
 
         val source = operationProjectionDAO.getById(workspaceId, sourceId)
@@ -69,5 +66,4 @@ class TransferLoaderImpl(
         }
         return a
     }
-
 }

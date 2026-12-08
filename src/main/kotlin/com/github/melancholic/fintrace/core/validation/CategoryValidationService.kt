@@ -58,23 +58,26 @@ class CategoryValidationServiceImpl(
         if (!setArchivedCommand.archived && category.archived && category.parentId != null) {
             val parent = requireExists(setArchivedCommand.workspaceId, category.parentId)
             if (parent.archived) {
-                throw ActionConflictException(CoreErrorCode.CATEGORY_ARCHIVED, "Couldn't restore category '${category.id}': its parent '${category.parentId}' is archived; restore the parent first"
+                throw ActionConflictException(
+                    CoreErrorCode.CATEGORY_ARCHIVED,
+                    "Couldn't restore category '${category.id}': its parent '${category.parentId}' is archived; restore the parent first"
                 )
             }
         }
     }
 
     private fun checkSystem(category: CategoryProjection) {
-        if (category.systemCode != null) throw ActionConflictException(
-            CoreErrorCode.SYSTEM_CATEGORY,
-            "Can't modify system category"
-        )
+        if (category.systemCode != null) {
+            throw ActionConflictException(
+                CoreErrorCode.SYSTEM_CATEGORY,
+                "Can't modify system category"
+            )
+        }
     }
 
-    private fun requireExists(workspaceId: UUID, categoryId: UUID): CategoryProjection {
-        return categoryDAO.getByIdAsOptional(workspaceId, categoryId)
+    private fun requireExists(workspaceId: UUID, categoryId: UUID): CategoryProjection =
+        categoryDAO.getByIdAsOptional(workspaceId, categoryId)
             .orElseThrow { NotFoundCategoryException(workspaceId, categoryId) }
-    }
 
     private fun checkName(name: String) {
         if (name.isBlank()) {
@@ -100,7 +103,11 @@ class CategoryValidationServiceImpl(
         }
     }
 
-    private fun checkParent(workspaceId: UUID, category: CategoryProjection, newParentId: UUID?) {
+    private fun checkParent(
+        workspaceId: UUID,
+        category: CategoryProjection,
+        newParentId: UUID?
+    ) {
         newParentId ?: throw ValidationError("Category parent must not be null", "parentId")
 
         if (category.id == newParentId) {
@@ -152,9 +159,10 @@ class CategoryValidationServiceImpl(
         }
     }
 
-
-    private class NotFoundCategoryException(workspaceId: UUID, categoryId: UUID) :
-        NotFoundEntityException("Category not found (workspaceId='${workspaceId}', categoryId='${categoryId}')")
+    private class NotFoundCategoryException(
+        workspaceId: UUID,
+        categoryId: UUID
+    ) : NotFoundEntityException("Category not found (workspaceId='$workspaceId', categoryId='$categoryId')")
 
     private class CategoryKindConflictException :
         ActionConflictException(

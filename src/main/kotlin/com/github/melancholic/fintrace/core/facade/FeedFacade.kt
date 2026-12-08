@@ -12,7 +12,11 @@ import org.springframework.transaction.annotation.Transactional
 import java.util.*
 
 sealed interface FeedFacade : RestFacade {
-    fun getFeedItems(workspaceId: UUID, accountId: UUID? = null, request: FeedRequest): FeedPage
+    fun getFeedItems(
+        workspaceId: UUID,
+        accountId: UUID? = null,
+        request: FeedRequest
+    ): FeedPage
 }
 
 @Service
@@ -36,5 +40,4 @@ class FeedFacadeImpl(
         }
         return feedService.getFeed(workspaceId = workspaceId, accountId = accountId, request = request)
     }
-
 }

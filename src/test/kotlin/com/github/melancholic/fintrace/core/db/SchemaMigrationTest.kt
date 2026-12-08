@@ -16,214 +16,214 @@ import kotlin.test.assertTrue
  */
 @Import(TestcontainersConfiguration::class)
 @SpringBootTest
-class SchemaMigrationTest(@Autowired private val jdbc: JdbcClient) {
+class SchemaMigrationTest(
+    @Autowired private val jdbc: JdbcClient
+) {
 
-	@Test
-	fun `all migrations applied, in version order`() {
-		val applied = jdbc.sql(
-			"SELECT version FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank"
-		).query(String::class.java).list().filterNotNull()
+    @Test
+    fun `all migrations applied, in version order`() {
+        val applied = jdbc.sql(
+            "SELECT version FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank"
+        ).query(String::class.java).list().filterNotNull()
 
-		assertTrue(applied.containsAll(listOf("0001", "0002", "0003")), "applied: $applied")
-		assertEquals(applied.sorted(), applied, "migrations applied out of version order")
+        assertTrue(applied.containsAll(listOf("0001", "0002", "0003")), "applied: $applied")
+        assertEquals(applied.sorted(), applied, "migrations applied out of version order")
 
-		val failed = jdbc.sql("SELECT count(*) FROM flyway_schema_history WHERE NOT success")
-			.query(Int::class.java).single()
-		assertEquals(0, failed)
-	}
+        val failed = jdbc.sql("SELECT count(*) FROM flyway_schema_history WHERE NOT success")
+            .query(Int::class.java).single()
+        assertEquals(0, failed)
+    }
 
-	@Test
-	fun `temporal columns carry no timezone`() {
-		val columns = listOf(
-			"t_events" to "occurred_at",
-			"t_events" to "recorded_at",
-			"t_operations" to "occurred_at",
-			"t_operations" to "recorded_at",
-		)
-		// §6.4: timestamps are stored in the system timezone with no zone attached. timestamptz
-		// would re-anchor every stored value to the reader's offset.
-		columns.forEach { (table, column) ->
-			assertEquals("timestamp without time zone", dataType(table, column), "$table.$column")
-		}
-	}
+    @Test
+    fun `temporal columns carry no timezone`() {
+        val columns = listOf(
+            "t_events" to "occurred_at",
+            "t_events" to "recorded_at",
+            "t_operations" to "occurred_at",
+            "t_operations" to "recorded_at",
+        )
+        // §6.4: timestamps are stored in the system timezone with no zone attached. timestamptz
+        // would re-anchor every stored value to the reader's offset.
+        columns.forEach { (table, column) ->
+            assertEquals("timestamp without time zone", dataType(table, column), "$table.$column")
+        }
+    }
 
-	@Test
-	fun `money is exact, not floating point`() {
-		assertEquals("numeric", dataType("t_operations", "amount"))
+    @Test
+    fun `money is exact, not floating point`() {
+        assertEquals("numeric", dataType("t_operations", "amount"))
 
-		val precisionAndScale = jdbc.sql(
-			"""
+        val precisionAndScale = jdbc.sql(
+            """
 			SELECT numeric_precision || ',' || numeric_scale
 			FROM information_schema.columns
 			WHERE table_name = 't_operations' AND column_name = 'amount'
 			"""
-		).query(String::class.java).single()
-		assertEquals("19,4", precisionAndScale)
-	}
+        ).query(String::class.java).single()
+        assertEquals("19,4", precisionAndScale)
+    }
 
-	@Test
-	fun `projection columns are never generated at write time`() {
-		// Every value comes from the event, so a rebuild reproduces the row exactly. A serial
-		// or DEFAULT now() here would make the rebuild-equality test (0.12) unable to compare.
-		val generated = jdbc.sql(
-			"""
+    @Test
+    fun `projection columns are never generated at write time`() {
+        // Every value comes from the event, so a rebuild reproduces the row exactly. A serial
+        // or DEFAULT now() here would make the rebuild-equality test (0.12) unable to compare.
+        val generated = jdbc.sql(
+            """
 			SELECT column_name FROM information_schema.columns
 			WHERE table_name = 't_operations'
 			  AND (column_default IS NOT NULL OR is_identity = 'YES')
 			"""
-		).query(String::class.java).list()
+        ).query(String::class.java).list()
 
-		assertEquals(emptyList(), generated, "projection columns with a generated value")
-	}
+        assertEquals(emptyList(), generated, "projection columns with a generated value")
+    }
 
-	@Test
-	fun `operations is keyed by the aggregate id`() {
-		val primaryKey = jdbc.sql(
-			"""
+    @Test
+    fun `operations is keyed by the aggregate id`() {
+        val primaryKey = jdbc.sql(
+            """
 			SELECT a.attname
 			FROM pg_index i
 			JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)
 			WHERE i.indrelid = 't_operations'::regclass AND i.indisprimary
 			"""
-		).query(String::class.java).list()
+        ).query(String::class.java).list()
 
-		assertEquals(listOf("id"), primaryKey)
-		assertEquals("uuid", dataType("t_operations", "id"))
-	}
+        assertEquals(listOf("id"), primaryKey)
+        assertEquals("uuid", dataType("t_operations", "id"))
+    }
 
-	@Test
-	fun `operations carry the indexes every read path depends on`() {
-		// §4.14. None of these change a result, so nothing fails if one is dropped — which is
-		// exactly why they need a test rather than a review.
-		val expected = mapOf(
-			"idx_t_operations_workspace_id_occurred_at" to "(workspace_id, occurred_at)",
-			"idx_t_operations_workspace_id_account_id_occurred_at" to "(workspace_id, account_id, occurred_at)",
-			"idx_t_operations_workspace_id_category_id" to "(workspace_id, category_id)",
-		)
+    @Test
+    fun `operations carry the indexes every read path depends on`() {
+        // §4.14. None of these change a result, so nothing fails if one is dropped — which is
+        // exactly why they need a test rather than a review.
+        val expected = mapOf(
+            "idx_t_operations_workspace_id_occurred_at" to "(workspace_id, occurred_at)",
+            "idx_t_operations_workspace_id_account_id_occurred_at" to "(workspace_id, account_id, occurred_at)",
+            "idx_t_operations_workspace_id_category_id" to "(workspace_id, category_id)",
+        )
 
-		val actual = jdbc.sql("SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 't_operations'")
-			.query { rs, _ -> rs.getString("indexname") to rs.getString("indexdef") }
-			.list().toMap()
+        val actual = jdbc.sql("SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 't_operations'")
+            .query { rs, _ -> rs.getString("indexname") to rs.getString("indexdef") }
+            .list().toMap()
 
-		expected.forEach { (name, columns) ->
-			val definition = requireNotNull(actual[name]) { "$name is missing; have ${actual.keys}" }
-			assertTrue(definition.contains(columns), "unexpected definition for $name: $definition")
-		}
-	}
+        expected.forEach { (name, columns) ->
+            val definition = requireNotNull(actual[name]) { "$name is missing; have ${actual.keys}" }
+            assertTrue(definition.contains(columns), "unexpected definition for $name: $definition")
+        }
+    }
 
-	@Test
-	fun `an operation must name a kind and an account`() {
-		// The M0 table described an operation with no account and no category — a shape that
-		// never existed as a real fact. Nullable columns here would let it come back.
-		listOf("kind", "account_id").forEach { column ->
-			val nullable = jdbc.sql(
-				"""
+    @Test
+    fun `an operation must name a kind and an account`() {
+        // The M0 table described an operation with no account and no category — a shape that
+        // never existed as a real fact. Nullable columns here would let it come back.
+        listOf("kind", "account_id").forEach { column ->
+            val nullable = jdbc.sql(
+                """
 				SELECT is_nullable FROM information_schema.columns
 				WHERE table_name = 't_operations' AND column_name = :column
 				"""
-			).param("column", column).query(String::class.java).single()
+            ).param("column", column).query(String::class.java).single()
 
-			assertEquals("NO", nullable, "t_operations.$column")
-		}
-	}
+            assertEquals("NO", nullable, "t_operations.$column")
+        }
+    }
 
-	@Test
-	fun `a workspace has exactly one category per system code`() {
-		// What makes resolving a null category to its branch's Others a single unambiguous
-		// lookup (§4.7). A plain index would let a second Others appear and the lookup would
-		// start throwing at write time instead.
-		val definition = jdbc.sql(
-			"SELECT indexdef FROM pg_indexes WHERE tablename = 't_categories' AND indexname = :name"
-		).param("name", "idx_t_categories_workspace_id_system_code").query(String::class.java).optional()
+    @Test
+    fun `a workspace has exactly one category per system code`() {
+        // What makes resolving a null category to its branch's Others a single unambiguous
+        // lookup (§4.7). A plain index would let a second Others appear and the lookup would
+        // start throwing at write time instead.
+        val definition = jdbc.sql(
+            "SELECT indexdef FROM pg_indexes WHERE tablename = 't_categories' AND indexname = :name"
+        ).param("name", "idx_t_categories_workspace_id_system_code").query(String::class.java).optional()
 
-		assertTrue(definition.isPresent, "idx_t_categories_workspace_id_system_code is missing")
-		assertTrue(definition.get().startsWith("CREATE UNIQUE INDEX"), definition.get())
-		assertTrue(definition.get().contains("WHERE (system_code IS NOT NULL)"), definition.get())
-	}
+        assertTrue(definition.isPresent, "idx_t_categories_workspace_id_system_code is missing")
+        assertTrue(definition.get().startsWith("CREATE UNIQUE INDEX"), definition.get())
+        assertTrue(definition.get().contains("WHERE (system_code IS NOT NULL)"), definition.get())
+    }
 
-	@Test
-	fun `the event sequence is assigned by the database alone`() {
-		// GENERATED ALWAYS: an INSERT supplying id is rejected outright. events.id is the global
-		// order a rebuild replays by, and nothing in the application may set it.
-		val identity = jdbc.sql(
-			"""
+    @Test
+    fun `the event sequence is assigned by the database alone`() {
+        // GENERATED ALWAYS: an INSERT supplying id is rejected outright. events.id is the global
+        // order a rebuild replays by, and nothing in the application may set it.
+        val identity = jdbc.sql(
+            """
 			SELECT is_identity || ',' || identity_generation
 			FROM information_schema.columns
 			WHERE table_name = 't_events' AND column_name = 'id'
 			"""
-		).query(String::class.java).single()
+        ).query(String::class.java).single()
 
-		assertEquals("YES,ALWAYS", identity)
-	}
+        assertEquals("YES,ALWAYS", identity)
+    }
 
-	@Test
-	fun `events carries the index a rebuild replays through`() {
-		// §4.14: a full rebuild reads one workspace's events in id order.
-		val definition = jdbc.sql(
-			"SELECT indexdef FROM pg_indexes WHERE tablename = 't_events' AND indexname = :name"
-		).param("name", "idx_t_events_workspace_id_id").query(String::class.java).optional()
+    @Test
+    fun `events carries the index a rebuild replays through`() {
+        // §4.14: a full rebuild reads one workspace's events in id order.
+        val definition = jdbc.sql(
+            "SELECT indexdef FROM pg_indexes WHERE tablename = 't_events' AND indexname = :name"
+        ).param("name", "idx_t_events_workspace_id_id").query(String::class.java).optional()
 
-		assertTrue(definition.isPresent, "idx_t_events_workspace_id_id is missing")
-		assertTrue(
-			definition.get().contains("(workspace_id, id)"),
-			"unexpected index definition: ${definition.get()}",
-		)
-	}
+        assertTrue(definition.isPresent, "idx_t_events_workspace_id_id is missing")
+        assertTrue(
+            definition.get().contains("(workspace_id, id)"),
+            "unexpected index definition: ${definition.get()}",
+        )
+    }
 
-	@Test
-	fun `accounts carry the index every statistics function filters by`() {
-		// §4.14: each statistics function selects the workspace's accounts first.
-		val definition = jdbc.sql(
-			"SELECT indexdef FROM pg_indexes WHERE tablename = 't_accounts' AND indexname = :name"
-		).param("name", "idx_t_accounts_workspace_id").query(String::class.java).optional()
+    @Test
+    fun `accounts carry the index every statistics function filters by`() {
+        // §4.14: each statistics function selects the workspace's accounts first.
+        val definition = jdbc.sql(
+            "SELECT indexdef FROM pg_indexes WHERE tablename = 't_accounts' AND indexname = :name"
+        ).param("name", "idx_t_accounts_workspace_id").query(String::class.java).optional()
 
-		assertTrue(definition.isPresent, "idx_t_accounts_workspace_id is missing")
-		assertTrue(
-			definition.get().contains("(workspace_id)"),
-			"unexpected index definition: ${definition.get()}",
-		)
-	}
+        assertTrue(definition.isPresent, "idx_t_accounts_workspace_id is missing")
+        assertTrue(
+            definition.get().contains("(workspace_id)"),
+            "unexpected index definition: ${definition.get()}",
+        )
+    }
 
-	@Test
-	fun `touched_at is a nullable timestamp on workspaces, accounts and categories`() {
-		// §4.13: null means nothing has written to it since an import, which sorts it last.
-		listOf("t_workspaces", "t_accounts", "t_categories").forEach { table ->
-			assertEquals("timestamp without time zone", dataType(table, "touched_at"), "$table.touched_at")
-			assertEquals("YES", isNullable(table, "touched_at"), "$table.touched_at")
-		}
-	}
+    @Test
+    fun `touched_at is a nullable timestamp on workspaces, accounts and categories`() {
+        // §4.13: null means nothing has written to it since an import, which sorts it last.
+        listOf("t_workspaces", "t_accounts", "t_categories").forEach { table ->
+            assertEquals("timestamp without time zone", dataType(table, "touched_at"), "$table.touched_at")
+            assertEquals("YES", isNullable(table, "touched_at"), "$table.touched_at")
+        }
+    }
 
-	@Test
-	fun `an event's import job is optional and must exist`() {
-		assertEquals("uuid", dataType("t_events", "import_job_id"))
-		assertEquals("YES", isNullable("t_events", "import_job_id"))
+    @Test
+    fun `an event's import job is optional and must exist`() {
+        assertEquals("uuid", dataType("t_events", "import_job_id"))
+        assertEquals("YES", isNullable("t_events", "import_job_id"))
 
-		val referenced = jdbc.sql(
-			"""
+        val referenced = jdbc.sql(
+            """
 			SELECT confrelid::regclass::text FROM pg_constraint
 			WHERE conname = 'fk_t_events_import_job_id' AND conrelid = 't_events'::regclass AND contype = 'f'
 			"""
-		).query(String::class.java).optional()
+        ).query(String::class.java).optional()
 
-		assertTrue(referenced.isPresent, "fk_t_events_import_job_id is missing")
-		assertEquals("t_import_jobs", referenced.get())
-	}
+        assertTrue(referenced.isPresent, "fk_t_events_import_job_id is missing")
+        assertEquals("t_import_jobs", referenced.get())
+    }
 
-	private fun isNullable(table: String, column: String): String =
-		jdbc.sql(
-			"""
+    private fun isNullable(table: String, column: String): String = jdbc.sql(
+        """
 			SELECT is_nullable FROM information_schema.columns
 			WHERE table_name = :table AND column_name = :column
 			"""
-		).param("table", table).param("column", column).query(String::class.java).single()
+    ).param("table", table).param("column", column).query(String::class.java).single()
 
-	private fun dataType(table: String, column: String): String =
-		requireNotNull(
-			jdbc.sql(
-				"""
+    private fun dataType(table: String, column: String): String = requireNotNull(
+        jdbc.sql(
+            """
 				SELECT data_type FROM information_schema.columns
 				WHERE table_name = :table AND column_name = :column
 				"""
-			).param("table", table).param("column", column).query(String::class.java).single()
-		) { "no such column: $table.$column" }
+        ).param("table", table).param("column", column).query(String::class.java).single()
+    ) { "no such column: $table.$column" }
 }

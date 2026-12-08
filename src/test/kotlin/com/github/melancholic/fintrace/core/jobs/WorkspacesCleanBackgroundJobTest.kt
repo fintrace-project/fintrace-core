@@ -169,8 +169,7 @@ class WorkspacesCleanBackgroundJobTest(
         assertDoesNotThrow { jobWith(Duration.ofDays(1)) }
     }
 
-    private fun jobWith(window: Duration) =
-        WorkspacesCleanBackgroundJob(retentionService, window, timestampProvider, transactionManager)
+    private fun jobWith(window: Duration) = WorkspacesCleanBackgroundJob(retentionService, window, timestampProvider, transactionManager)
 
     // Rows in every table the cascade has to reach: category events and categories from the seed, plus an account, a transfer and an anchor
     private fun populatedWorkspace(name: String): UUID {

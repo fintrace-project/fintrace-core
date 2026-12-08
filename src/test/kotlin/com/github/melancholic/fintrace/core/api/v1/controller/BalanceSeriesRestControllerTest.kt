@@ -187,7 +187,11 @@ class BalanceSeriesRestControllerTest(
         mvc.perform(get("$seriesPath?granularity=MONTH")).andExpect(status().isUnauthorized)
     }
 
-    private fun anchor(account: UUID, occurredAt: String, value: String) = anchorDAO.create(
+    private fun anchor(
+        account: UUID,
+        occurredAt: String,
+        value: String
+    ) = anchorDAO.create(
         BalanceAnchorProjection(
             id = UUID.randomUUID(),
             workspaceId = workspaceId,

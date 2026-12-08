@@ -5,9 +5,9 @@ import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
 import com.github.melancholic.fintrace.core.domain.command.CommandContext
 import com.github.melancholic.fintrace.core.domain.command.SetCategoryArchivedCommand
 import com.github.melancholic.fintrace.core.domain.event.payload.CategoryEventPayload
-import com.github.melancholic.fintrace.core.domain.event.touchedAt
 import com.github.melancholic.fintrace.core.domain.event.payload.CategoryRevised
 import com.github.melancholic.fintrace.core.domain.event.payload.CategoryRevisedV1
+import com.github.melancholic.fintrace.core.domain.event.touchedAt
 import com.github.melancholic.fintrace.core.domain.projection.CategoryProjection
 import com.github.melancholic.fintrace.core.exception.ApplicationException
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
@@ -62,7 +62,11 @@ class SetCategoryArchivedCommandHandler(
         currentPayload(workspaceId, categoryId) as? CategoryEventPayload
             ?: throw ApplicationException("Latest event for category '$categoryId' is not a category payload")
 
-    private fun buildEventPayload(current: CategoryEventPayload, archived: Boolean, context: CommandContext) = CategoryRevisedV1(
+    private fun buildEventPayload(
+        current: CategoryEventPayload,
+        archived: Boolean,
+        context: CommandContext
+    ) = CategoryRevisedV1(
         id = current.id,
         workspaceId = current.workspaceId,
         parentId = current.parentId,

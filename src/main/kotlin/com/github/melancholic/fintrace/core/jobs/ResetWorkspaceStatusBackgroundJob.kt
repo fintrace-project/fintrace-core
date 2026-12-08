@@ -28,7 +28,9 @@ class ResetWorkspaceStatusBackgroundJob(
                 candidates = runInNewTransaction(platformTransactionManager) {
                     importLifecycleService.recoverAbandoned(CHUNK_SIZE)
                 }
-                logger.info { "Was reset ${candidates.size} workspaces to NEW status due abandoned import (import lease time: $IMPORT_LEASE_TIME)" }
+                logger.info {
+                    "Was reset ${candidates.size} workspaces to NEW status due abandoned import (import lease time: $IMPORT_LEASE_TIME)"
+                }
                 candidates.forEach { workspaceId ->
                     MDC.putCloseable(MDC_WORKSPACE_ID, workspaceId.toString()).use {
                         logger.debug { "Workspace status reset to NEW due abandoned import" }

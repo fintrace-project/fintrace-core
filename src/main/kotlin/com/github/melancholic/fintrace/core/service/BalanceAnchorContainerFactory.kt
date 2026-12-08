@@ -7,7 +7,6 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 
-
 interface BalanceAnchorContainerFactory {
     fun buildBalanceAnchorContainer(anchor: BalanceAnchorProjection): BalanceAnchorContainer
 }
@@ -18,9 +17,8 @@ class BalanceAnchorContainerFactoryImpl(
     private val balanceDAO: BalanceDAO
 ) : BalanceAnchorContainerFactory {
 
-    override fun buildBalanceAnchorContainer(anchor: BalanceAnchorProjection): BalanceAnchorContainer =
-        BalanceAnchorContainer(
-            projection = anchor,
-            difference = balanceDAO.getUnexplainedDifference(anchor.workspaceId, anchor.id)
-        )
+    override fun buildBalanceAnchorContainer(anchor: BalanceAnchorProjection): BalanceAnchorContainer = BalanceAnchorContainer(
+        projection = anchor,
+        difference = balanceDAO.getUnexplainedDifference(anchor.workspaceId, anchor.id)
+    )
 }

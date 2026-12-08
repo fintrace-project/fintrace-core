@@ -11,13 +11,15 @@ import kotlin.test.assertFailsWith
  */
 class CategoriesTreeTraverserTest {
 
-    private data class Node(val id: UUID, val parentId: UUID? = null)
+    private data class Node(
+        val id: UUID,
+        val parentId: UUID? = null
+    )
 
     private fun order(vararg nodes: Node): List<UUID> =
         CategoriesTreeTraverser.parentsFirstOrdering(nodes.toList(), Node::id, Node::parentId).map { it.id }
 
-    private fun cycles(vararg nodes: Node): List<Set<UUID>> =
-        CategoriesTreeTraverser.findCycles(nodes.toList(), Node::id, Node::parentId)
+    private fun cycles(vararg nodes: Node): List<Set<UUID>> = CategoriesTreeTraverser.findCycles(nodes.toList(), Node::id, Node::parentId)
 
     // ---------------------------------------------------------------- ordering
 

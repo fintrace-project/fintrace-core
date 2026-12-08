@@ -10,10 +10,7 @@ import java.util.*
 
 @Component
 class ImportJobHeaderRowMapper : RowMapper<ImportJobHeader> {
-    override fun mapRow(
-        rs: ResultSet,
-        rowNum: Int
-    ): ImportJobHeader = ImportJobHeader(
+    override fun mapRow(rs: ResultSet, rowNum: Int): ImportJobHeader = ImportJobHeader(
         id = rs.getObject("id", UUID::class.java),
         workspaceId = rs.getObject("workspace_id", UUID::class.java),
         status = ImportJobStatus.valueOf(rs.getString("status")),

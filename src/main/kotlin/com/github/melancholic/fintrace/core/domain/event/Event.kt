@@ -36,12 +36,14 @@ fun Event.projectionChanges(): List<ProjectionChange> {
     val projections = mutableListOf(payload.projectionChange())
     touchedAt()?.let { at ->
         payload.touchedIds().forEach { (target, ids) ->
-            projections.add(ProjectionChange.Touch(
-                target = target,
-                workspaceId = workspaceId,
-                ids = ids,
-                touchedAt = at
-            ))
+            projections.add(
+                ProjectionChange.Touch(
+                    target = target,
+                    workspaceId = workspaceId,
+                    ids = ids,
+                    touchedAt = at
+                )
+            )
         }
     }
     return projections

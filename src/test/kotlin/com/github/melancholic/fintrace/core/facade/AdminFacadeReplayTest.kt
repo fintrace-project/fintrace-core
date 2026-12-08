@@ -36,18 +36,18 @@ import kotlin.test.assertTrue
 @SpringBootTest
 @WithMockUser(username = TestWorkspaces.TEST_SUBJECT)
 class AdminFacadeReplayTest(
-	@Autowired private val commandFacade: CommandFacade,
-	@Autowired private val adminFacade: AdminFacade,
-	@Autowired private val jdbc: JdbcClient,
-	@Autowired private val workspaceDAO: WorkspaceDAO,
-	@Autowired private val usersDAO: UsersDAO,
+    @Autowired private val commandFacade: CommandFacade,
+    @Autowired private val adminFacade: AdminFacade,
+    @Autowired private val jdbc: JdbcClient,
+    @Autowired private val workspaceDAO: WorkspaceDAO,
+    @Autowired private val usersDAO: UsersDAO,
     @Autowired private val workspaceService: WorkspaceService,
     @Autowired private val transactions: TransactionTemplate,
     @Autowired private val accountDAO: AccountProjectionDAO,
     @Autowired private val categoryDAO: CategoryProjectionDAO,
 ) {
 
-	private lateinit var workspace: UUID
+    private lateinit var workspace: UUID
 
     /**
      * An operation command needs an existing account and category (1.16), so each workspace gets a
@@ -61,204 +61,218 @@ class AdminFacadeReplayTest(
 
     private fun fixtureOf(workspaceId: UUID): Pair<UUID, UUID> = fixtures.getOrPut(workspaceId) {
         TestWorkspaces.seedAccount(accountDAO, workspaceId) to
-                TestWorkspaces.seedCategory(categoryDAO, workspaceId)
+            TestWorkspaces.seedCategory(categoryDAO, workspaceId)
     }
 
     private fun seededAccountOf(workspaceId: UUID) = fixtureOf(workspaceId).first
 
     private fun seededCategoryOf(workspaceId: UUID) = fixtureOf(workspaceId).second
 
-	@BeforeEach
-	fun clean() {
-		TestWorkspaces.reset(jdbc)
-		workspace = TestWorkspaces.create(workspaceDAO, usersDAO)
-	}
+    @BeforeEach
+    fun clean() {
+        TestWorkspaces.reset(jdbc)
+        workspace = TestWorkspaces.create(workspaceDAO, usersDAO)
+    }
 
-	@Test
-	fun `rebuilds a projection identical to the original`() {
-		repeat(5) { create(amount = "10.${it}000") }
-		val before = operations(workspace)
+    @Test
+    fun `rebuilds a projection identical to the original`() {
+        repeat(5) { create(amount = "10.${it}000") }
+        val before = operations(workspace)
 
-		adminFacade.replayWorkspace(workspace)
+        adminFacade.replayWorkspace(workspace)
 
-		assertEquals(before, operations(workspace))
-		assertEquals(5, before.size, "sanity: the snapshot must not be empty")
-	}
+        assertEquals(before, operations(workspace))
+        assertEquals(5, before.size, "sanity: the snapshot must not be empty")
+    }
 
-	@Test
-	fun `reconstructs a projection that was wiped entirely`() {
-		repeat(3) { create() }
-		val before = operations(workspace)
+    @Test
+    fun `reconstructs a projection that was wiped entirely`() {
+        repeat(3) { create() }
+        val before = operations(workspace)
 
-		// Not just "replay agrees with itself" — the rows are gone, and only the event log
-		// remains to rebuild them from.
-		jdbc.sql("DELETE FROM t_operations").update()
-		assertTrue(operations(workspace).isEmpty(), "sanity: the projection is empty")
+        // Not just "replay agrees with itself" — the rows are gone, and only the event log
+        // remains to rebuild them from.
+        jdbc.sql("DELETE FROM t_operations").update()
+        assertTrue(operations(workspace).isEmpty(), "sanity: the projection is empty")
 
-		adminFacade.replayWorkspace(workspace)
+        adminFacade.replayWorkspace(workspace)
 
-		assertEquals(before, operations(workspace))
-	}
+        assertEquals(before, operations(workspace))
+    }
 
-	@Test
-	fun `appends no events`() {
-		repeat(3) { create() }
-		val eventsBefore = eventIds()
+    @Test
+    fun `appends no events`() {
+        repeat(3) { create() }
+        val eventsBefore = eventIds()
 
-		adminFacade.replayWorkspace(workspace)
+        adminFacade.replayWorkspace(workspace)
 
-		// Replay applies stored events; it must never travel the command path, which would
-		// write new ones and corrupt the log it is rebuilding from.
-		assertEquals(eventsBefore, eventIds())
-	}
+        // Replay applies stored events; it must never travel the command path, which would
+        // write new ones and corrupt the log it is rebuilding from.
+        assertEquals(eventsBefore, eventIds())
+    }
 
-	@Test
-	fun `is idempotent`() {
-		repeat(3) { create() }
+    @Test
+    fun `is idempotent`() {
+        repeat(3) { create() }
 
-		adminFacade.replayWorkspace(workspace)
-		val once = operations(workspace)
-		adminFacade.replayWorkspace(workspace)
+        adminFacade.replayWorkspace(workspace)
+        val once = operations(workspace)
+        adminFacade.replayWorkspace(workspace)
 
-		assertEquals(once, operations(workspace))
-	}
+        assertEquals(once, operations(workspace))
+    }
 
-	@Test
-	fun `leaves other workspaces untouched`() {
-		val other = TestWorkspaces.create(workspaceDAO, usersDAO, name = "other-workspace")
-		repeat(2) { create() }
-		repeat(3) { create(workspaceId = other) }
-		val otherBefore = operations(other)
+    @Test
+    fun `leaves other workspaces untouched`() {
+        val other = TestWorkspaces.create(workspaceDAO, usersDAO, name = "other-workspace")
+        repeat(2) { create() }
+        repeat(3) { create(workspaceId = other) }
+        val otherBefore = operations(other)
 
-		adminFacade.replayWorkspace(workspace)
+        adminFacade.replayWorkspace(workspace)
 
-		assertEquals(2, operations(workspace).size)
-		assertEquals(otherBefore, operations(other), "replay is scoped to one workspace")
-	}
+        assertEquals(2, operations(workspace).size)
+        assertEquals(otherBefore, operations(other), "replay is scoped to one workspace")
+    }
 
-	@Test
-	fun `replaying a workspace with no events is a no-op`() {
-		adminFacade.replayWorkspace(UUID.randomUUID())
+    @Test
+    fun `replaying a workspace with no events is a no-op`() {
+        adminFacade.replayWorkspace(UUID.randomUUID())
 
-		assertEquals(0, operations(workspace).size)
-	}
+        assertEquals(0, operations(workspace).size)
+    }
 
-	@Test
-	fun `replays a revision onto the same row`() {
-		val id = create()
-		commandFacade.processCommand(
-			ReviseOperationCommand(
-				workspaceId = workspace, operationId = id,
-				occurredAt = OCCURRED_AT, amount = BigDecimal("777.0000"),
-                accountId = seededAccountOf(workspace), kind = OperationKind.EXPENSE,
-                categoryId = seededCategoryOf(workspace), comment = null,
-			)
-		)
-		val before = operations(workspace)
+    @Test
+    fun `replays a revision onto the same row`() {
+        val id = create()
+        commandFacade.processCommand(
+            ReviseOperationCommand(
+                workspaceId = workspace,
+                operationId = id,
+                occurredAt = OCCURRED_AT,
+                amount = BigDecimal("777.0000"),
+                accountId = seededAccountOf(workspace),
+                kind = OperationKind.EXPENSE,
+                categoryId = seededCategoryOf(workspace),
+                comment = null,
+            )
+        )
+        val before = operations(workspace)
 
-		jdbc.sql("DELETE FROM t_operations").update()
-		adminFacade.replayWorkspace(workspace)
+        jdbc.sql("DELETE FROM t_operations").update()
+        adminFacade.replayWorkspace(workspace)
 
-		// Two events, one row: the create inserts and the revision overwrites, which only holds
-		// if applying an event is an upsert rather than an insert.
-		assertEquals(before, operations(workspace))
-		assertEquals(1, operations(workspace).size)
+        // Two events, one row: the create inserts and the revision overwrites, which only holds
+        // if applying an event is an upsert rather than an insert.
+        assertEquals(before, operations(workspace))
+        assertEquals(1, operations(workspace).size)
         assertEquals(BigDecimal("-777.0000"), operations(workspace).single().amount, "an EXPENSE rebuilds signed")
-	}
+    }
 
-	@Test
-	fun `replays a cancellation as an absent row`() {
-		val id = create()
-		commandFacade.processCommand(
-			CancelOperationCommand(workspaceId = workspace, operationId = id)
-		)
+    @Test
+    fun `replays a cancellation as an absent row`() {
+        val id = create()
+        commandFacade.processCommand(
+            CancelOperationCommand(workspaceId = workspace, operationId = id)
+        )
 
-		jdbc.sql("DELETE FROM t_operations").update()
-		adminFacade.replayWorkspace(workspace)
+        jdbc.sql("DELETE FROM t_operations").update()
+        adminFacade.replayWorkspace(workspace)
 
-		// The log still holds both events; the rebuilt projection must not hold the row.
-		assertEquals(2, eventIds().size)
-		assertTrue(operations(workspace).isEmpty(), "a cancelled operation must not come back")
-	}
+        // The log still holds both events; the rebuilt projection must not hold the row.
+        assertEquals(2, eventIds().size)
+        assertTrue(operations(workspace).isEmpty(), "a cancelled operation must not come back")
+    }
 
-	@Test
-	fun `rebuilds a mixed history identically`() {
-		val revised = create(amount = "10.0000")
-		val cancelled = create(amount = "20.0000")
-		create(amount = "30.0000")
-		commandFacade.processCommand(
-			ReviseOperationCommand(
-				workspaceId = workspace, operationId = revised,
-				occurredAt = BACK_DATED, amount = BigDecimal("11.0000"),
-                accountId = seededAccountOf(workspace), kind = OperationKind.EXPENSE,
-                categoryId = seededCategoryOf(workspace), comment = null,
-			)
-		)
-		commandFacade.processCommand(
-			CancelOperationCommand(workspaceId = workspace, operationId = cancelled)
-		)
-		val before = operations(workspace)
+    @Test
+    fun `rebuilds a mixed history identically`() {
+        val revised = create(amount = "10.0000")
+        val cancelled = create(amount = "20.0000")
+        create(amount = "30.0000")
+        commandFacade.processCommand(
+            ReviseOperationCommand(
+                workspaceId = workspace,
+                operationId = revised,
+                occurredAt = BACK_DATED,
+                amount = BigDecimal("11.0000"),
+                accountId = seededAccountOf(workspace),
+                kind = OperationKind.EXPENSE,
+                categoryId = seededCategoryOf(workspace),
+                comment = null,
+            )
+        )
+        commandFacade.processCommand(
+            CancelOperationCommand(workspaceId = workspace, operationId = cancelled)
+        )
+        val before = operations(workspace)
 
-		adminFacade.replayWorkspace(workspace)
+        adminFacade.replayWorkspace(workspace)
 
-		assertEquals(before, operations(workspace))
-		assertEquals(2, before.size, "sanity: one of the three was cancelled")
-	}
+        assertEquals(before, operations(workspace))
+        assertEquals(2, before.size, "sanity: one of the three was cancelled")
+    }
 
-	@Test
-	fun `rebuilds two aggregates at once`() {
-		repeat(2) { create() }
-		createAccount(name = "cash")
-		createAccount(name = "savings")
-		val operationsBefore = operations(workspace)
-		val accountsBefore = accounts(workspace)
+    @Test
+    fun `rebuilds two aggregates at once`() {
+        repeat(2) { create() }
+        createAccount(name = "cash")
+        createAccount(name = "savings")
+        val operationsBefore = operations(workspace)
+        val accountsBefore = accounts(workspace)
 
-		// Until now nothing proved the replay path generalises: one table can be rebuilt by a
-		// handler that happens to be right, two cannot.
-		jdbc.sql("DELETE FROM t_operations").update()
-		jdbc.sql("DELETE FROM t_accounts").update()
-		adminFacade.replayWorkspace(workspace)
+        // Until now nothing proved the replay path generalises: one table can be rebuilt by a
+        // handler that happens to be right, two cannot.
+        jdbc.sql("DELETE FROM t_operations").update()
+        jdbc.sql("DELETE FROM t_accounts").update()
+        adminFacade.replayWorkspace(workspace)
 
-		assertEquals(operationsBefore, operations(workspace))
-		assertEquals(accountsBefore, accounts(workspace))
-		assertEquals(2, accountsBefore.size, "sanity: the snapshot must not be empty")
-	}
+        assertEquals(operationsBefore, operations(workspace))
+        assertEquals(accountsBefore, accounts(workspace))
+        assertEquals(2, accountsBefore.size, "sanity: the snapshot must not be empty")
+    }
 
-	@Test
-	fun `replays each aggregate through its own projection`() {
-		val account = createAccount(name = "cash")
-		create()
+    @Test
+    fun `replays each aggregate through its own projection`() {
+        val account = createAccount(name = "cash")
+        create()
 
-		adminFacade.replayWorkspace(workspace)
+        adminFacade.replayWorkspace(workspace)
 
-		// A payload registered under the wrong discriminator would rebuild as the other
-		// aggregate, leaving one table short and the other with a row it cannot map.
-		assertEquals(1, accounts(workspace).size)
-		assertEquals(1, operations(workspace).size)
-		assertEquals(account, accounts(workspace).single().id)
-	}
+        // A payload registered under the wrong discriminator would rebuild as the other
+        // aggregate, leaving one table short and the other with a row it cannot map.
+        assertEquals(1, accounts(workspace).size)
+        assertEquals(1, operations(workspace).size)
+        assertEquals(account, accounts(workspace).single().id)
+    }
 
-	@Test
-	fun `replays an account's revisions onto one row`() {
-		val account = createAccount(name = "before", currency = "CZK")
-		commandFacade.processCommand(ReviseAccountCommand(workspace, account, "after", icon = "new"))
-		commandFacade.processCommand(SetAccountArchivedCommand(workspace, account, archived = true))
-		val before = accounts(workspace)
+    @Test
+    fun `replays an account's revisions onto one row`() {
+        val account = createAccount(name = "before", currency = "CZK")
+        commandFacade.processCommand(ReviseAccountCommand(workspace, account, "after", icon = "new"))
+        commandFacade.processCommand(SetAccountArchivedCommand(workspace, account, archived = true))
+        val before = accounts(workspace)
 
-		jdbc.sql("DELETE FROM t_accounts").update()
-		adminFacade.replayWorkspace(workspace)
+        jdbc.sql("DELETE FROM t_accounts").update()
+        adminFacade.replayWorkspace(workspace)
 
-		assertEquals(before, accounts(workspace))
-		val row = accounts(workspace).single()
-		assertEquals("after", row.name)
-		assertEquals("CZK", row.currency, "the immutable currency survives three events")
-		assertTrue(row.archived)
-	}
+        assertEquals(before, accounts(workspace))
+        val row = accounts(workspace).single()
+        assertEquals("after", row.name)
+        assertEquals("CZK", row.currency, "the immutable currency survives three events")
+        assertTrue(row.archived)
+    }
 
     @Test
     fun `rebuilds an account and the anchor its initial balance created`() {
         val id = commandFacade.processCommand(
-            CreateAccountCommand(workspaceId = workspace, name = "cash", currency = "EUR", icon = null, initialBalance = BigDecimal("1500.0000"))
+            CreateAccountCommand(
+                workspaceId = workspace,
+                name = "cash",
+                currency = "EUR",
+                icon = null,
+                initialBalance = BigDecimal("1500.0000")
+            )
         ).id
         val accountsBefore = accounts(workspace)
         val anchorsBefore = anchors(workspace)
@@ -404,7 +418,7 @@ class AdminFacadeReplayTest(
     }
 
     @Test
-	fun `rebuilds the tree structure and the system codes`() {
+    fun `rebuilds the tree structure and the system codes`() {
         val seeded = TestWorkspaces.createWithCategories(transactions, workspaceService, usersDAO, name = "seeded")
         val root = expenseRoot(seeded)
         val food = createCategory(seeded, parent = root, name = "Food")
@@ -419,12 +433,12 @@ class AdminFacadeReplayTest(
         assertEquals(root, rebuilt.getValue(food).parentId)
         assertEquals(food, rebuilt.values.single { it.name == "Groceries" }.parentId)
         assertEquals(null, rebuilt.getValue(root).parentId, "a root keeps its null parent")
-		assertEquals(
-			"EXPENSE_ROOT",
-			rebuilt.getValue(root).systemCode,
-			"a seeded root rebuilds with the code it was seeded with, not merely as 'a system category'",
-		)
-		assertNull(rebuilt.getValue(food).systemCode)
+        assertEquals(
+            "EXPENSE_ROOT",
+            rebuilt.getValue(root).systemCode,
+            "a seeded root rebuilds with the code it was seeded with, not merely as 'a system category'",
+        )
+        assertNull(rebuilt.getValue(food).systemCode)
     }
 
     @Test
@@ -472,23 +486,23 @@ class AdminFacadeReplayTest(
         assertEquals(categoriesBefore, categories(seeded))
     }
 
-	@Test
-	fun `preserves amount and timestamps exactly`() {
+    @Test
+    fun `preserves amount and timestamps exactly`() {
         create(amount = "1234.5600", occurredAt = BACK_DATED)
 
-		adminFacade.replayWorkspace(workspace)
+        adminFacade.replayWorkspace(workspace)
 
-		val row = operations(workspace).single()
+        val row = operations(workspace).single()
         // Stored signed, so the rebuild has to reproduce the sign, not re-derive it.
-		assertEquals(BigDecimal("-1234.5600"), row.amount)
-		assertEquals(4, row.amount.scale())
-		assertEquals(BACK_DATED, row.occurredAt)
-	}
+        assertEquals(BigDecimal("-1234.5600"), row.amount)
+        assertEquals(4, row.amount.scale())
+        assertEquals(BACK_DATED, row.occurredAt)
+    }
 
-	private fun create(
-		workspaceId: UUID = workspace,
-		amount: String = "100.0000",
-		occurredAt: LocalDateTime = OCCURRED_AT,
+    private fun create(
+        workspaceId: UUID = workspace,
+        amount: String = "100.0000",
+        occurredAt: LocalDateTime = OCCURRED_AT,
         accountId: UUID = seededAccountOf(workspaceId),
         categoryId: UUID? = seededCategoryOf(workspaceId),
     ): UUID = commandFacade.processCommand(
@@ -503,14 +517,22 @@ class AdminFacadeReplayTest(
         )
     ).id
 
-	private fun createAccount(
-		name: String = "account",
-		currency: String = "EUR",
-	): UUID = commandFacade.processCommand(CreateAccountCommand(workspaceId = workspace, name = name, currency = currency, icon = null)).id
+    private fun createAccount(name: String = "account", currency: String = "EUR",): UUID =
+        commandFacade.processCommand(CreateAccountCommand(workspaceId = workspace, name = name, currency = currency, icon = null)).id
 
-    private fun createCategory(workspaceId: UUID, parent: UUID, name: String): UUID = commandFacade
+    private fun createCategory(
+        workspaceId: UUID,
+        parent: UUID,
+        name: String
+    ): UUID = commandFacade
         .processCommand(
-            CreateCategoryCommand.custom(workspaceId = workspaceId, kind = CategoryKind.EXPENSE, name = name, parentId = parent, icon = null)
+            CreateCategoryCommand.custom(
+                workspaceId = workspaceId,
+                kind = CategoryKind.EXPENSE,
+                name = name,
+                parentId = parent,
+                icon = null
+            )
         ).id
 
     private fun expenseRoot(workspaceId: UUID): UUID = jdbc
@@ -536,7 +558,7 @@ class AdminFacadeReplayTest(
                 kind = rs.getString("kind"),
                 icon = rs.getString("icon"),
                 archived = rs.getBoolean("archived"),
-				systemCode = rs.getString("system_code"),
+                systemCode = rs.getString("system_code"),
                 externalRef = rs.getString("external_ref"),
                 recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
                 touchedAt = rs.getObject("touched_at", LocalDateTime::class.java),
@@ -545,44 +567,44 @@ class AdminFacadeReplayTest(
         .list()
         .filterNot { it.id == fixtures[workspaceId]?.second }
 
-	private fun accounts(workspaceId: UUID): List<AccountRow> = jdbc
-		.sql(
-			"""
+    private fun accounts(workspaceId: UUID): List<AccountRow> = jdbc
+        .sql(
+            """
 			SELECT id, workspace_id, name, currency, icon, archived, external_ref, recorded_at, touched_at
 			FROM t_accounts WHERE workspace_id = :ws ORDER BY id
 			"""
-		)
-		.param("ws", workspaceId)
-		.query { rs, _ ->
-			AccountRow(
-				id = rs.getObject("id", UUID::class.java),
-				workspaceId = rs.getObject("workspace_id", UUID::class.java),
-				name = rs.getString("name"),
-				currency = rs.getString("currency").trim(),
-				icon = rs.getString("icon"),
-				archived = rs.getBoolean("archived"),
-				externalRef = rs.getString("external_ref"),
-				recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
-				touchedAt = rs.getObject("touched_at", LocalDateTime::class.java),
-			)
-		}
-		.list()
+        )
+        .param("ws", workspaceId)
+        .query { rs, _ ->
+            AccountRow(
+                id = rs.getObject("id", UUID::class.java),
+                workspaceId = rs.getObject("workspace_id", UUID::class.java),
+                name = rs.getString("name"),
+                currency = rs.getString("currency").trim(),
+                icon = rs.getString("icon"),
+                archived = rs.getBoolean("archived"),
+                externalRef = rs.getString("external_ref"),
+                recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
+                touchedAt = rs.getObject("touched_at", LocalDateTime::class.java),
+            )
+        }
+        .list()
         .filterNot { it.id == fixtures[workspaceId]?.first }
 
-	private fun operations(workspaceId: UUID): List<Row> = jdbc
-		.sql(
-			"""
+    private fun operations(workspaceId: UUID): List<Row> = jdbc
+        .sql(
+            """
 			SELECT id, workspace_id, amount, kind, account_id, category_id, transfer_id,
 			       counterpart_id, comment, external_ref, occurred_at, recorded_at
 			FROM t_operations WHERE workspace_id = :ws ORDER BY id
 			"""
-		)
-		.param("ws", workspaceId)
-		.query { rs, _ ->
-			Row(
-				id = rs.getObject("id", UUID::class.java),
-				workspaceId = rs.getObject("workspace_id", UUID::class.java),
-				amount = rs.getBigDecimal("amount"),
+        )
+        .param("ws", workspaceId)
+        .query { rs, _ ->
+            Row(
+                id = rs.getObject("id", UUID::class.java),
+                workspaceId = rs.getObject("workspace_id", UUID::class.java),
+                amount = rs.getBigDecimal("amount"),
                 kind = rs.getString("kind"),
                 accountId = rs.getObject("account_id", UUID::class.java),
                 categoryId = rs.getObject("category_id", UUID::class.java),
@@ -590,11 +612,11 @@ class AdminFacadeReplayTest(
                 counterpartId = rs.getObject("counterpart_id", UUID::class.java),
                 comment = rs.getString("comment"),
                 externalRef = rs.getString("external_ref"),
-				occurredAt = rs.getObject("occurred_at", LocalDateTime::class.java),
-				recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
-			)
-		}
-		.list()
+                occurredAt = rs.getObject("occurred_at", LocalDateTime::class.java),
+                recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
+            )
+        }
+        .list()
 
     private fun anchorRows(workspaceId: UUID): List<AnchorRow> = jdbc
         .sql(
@@ -617,8 +639,7 @@ class AdminFacadeReplayTest(
         }
         .list()
 
-	private fun eventIds(): List<Long> =
-		jdbc.sql("SELECT id FROM t_events ORDER BY id").query(Long::class.java).list().filterNotNull()
+    private fun eventIds(): List<Long> = jdbc.sql("SELECT id FROM t_events ORDER BY id").query(Long::class.java).list().filterNotNull()
 
     private data class AnchorRow(
         val id: UUID,
@@ -630,17 +651,17 @@ class AdminFacadeReplayTest(
         val recordedAt: LocalDateTime,
     )
 
-	private data class AccountRow(
-		val id: UUID,
-		val workspaceId: UUID,
-		val name: String,
-		val currency: String,
-		val icon: String?,
-		val archived: Boolean,
-		val externalRef: String?,
-		val recordedAt: LocalDateTime,
-		val touchedAt: LocalDateTime?,
-	)
+    private data class AccountRow(
+        val id: UUID,
+        val workspaceId: UUID,
+        val name: String,
+        val currency: String,
+        val icon: String?,
+        val archived: Boolean,
+        val externalRef: String?,
+        val recordedAt: LocalDateTime,
+        val touchedAt: LocalDateTime?,
+    )
 
     private data class CategoryRow(
         val id: UUID,
@@ -656,10 +677,10 @@ class AdminFacadeReplayTest(
         val touchedAt: LocalDateTime?,
     )
 
-	private data class Row(
-		val id: UUID,
-		val workspaceId: UUID,
-		val amount: BigDecimal,
+    private data class Row(
+        val id: UUID,
+        val workspaceId: UUID,
+        val amount: BigDecimal,
         val kind: String,
         val accountId: UUID,
         val categoryId: UUID?,
@@ -667,12 +688,12 @@ class AdminFacadeReplayTest(
         val counterpartId: UUID?,
         val comment: String?,
         val externalRef: String?,
-		val occurredAt: LocalDateTime,
-		val recordedAt: LocalDateTime,
-	)
+        val occurredAt: LocalDateTime,
+        val recordedAt: LocalDateTime,
+    )
 
-	private companion object {
-		val OCCURRED_AT: LocalDateTime = LocalDateTime.parse("2026-03-15T14:30:00")
-		val BACK_DATED: LocalDateTime = LocalDateTime.parse("2020-01-01T08:00:00")
-	}
+    private companion object {
+        val OCCURRED_AT: LocalDateTime = LocalDateTime.parse("2026-03-15T14:30:00")
+        val BACK_DATED: LocalDateTime = LocalDateTime.parse("2020-01-01T08:00:00")
+    }
 }

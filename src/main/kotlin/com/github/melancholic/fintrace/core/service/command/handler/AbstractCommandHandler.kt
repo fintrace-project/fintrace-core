@@ -14,7 +14,11 @@ abstract class AbstractCommandHandler<C : Command<R>, R, P : EventPayload>(
 
     abstract val entityType: EntityType
 
-    protected fun registerEvent(command: C, context: CommandContext, payload: P) = eventsDAO.registerEvent(
+    protected fun registerEvent(
+        command: C,
+        context: CommandContext,
+        payload: P
+    ) = eventsDAO.registerEvent(
         workspaceId = command.workspaceId,
         payload = payload,
         eventType = payload.eventType(),
@@ -23,7 +27,6 @@ abstract class AbstractCommandHandler<C : Command<R>, R, P : EventPayload>(
         importJobId = context.importJobId
     )
 
-    protected fun currentPayload(workspaceId: UUID, aggregateId: UUID): EventPayload =
-        eventsDAO.latestPayload(workspaceId, aggregateId)
-            ?: throw NotFoundEntityException("No events for entity (workspaceId='$workspaceId', id='$aggregateId')")
+    protected fun currentPayload(workspaceId: UUID, aggregateId: UUID): EventPayload = eventsDAO.latestPayload(workspaceId, aggregateId)
+        ?: throw NotFoundEntityException("No events for entity (workspaceId='$workspaceId', id='$aggregateId')")
 }

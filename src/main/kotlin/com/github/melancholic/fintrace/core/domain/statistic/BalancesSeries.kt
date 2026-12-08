@@ -11,7 +11,10 @@ data class BalancesSeries(
     val buckets: List<BalancesSeriesBucket>,
 )
 
-enum class Granularity(val unit: ChronoUnit, val postgresUnit: String) {
+enum class Granularity(
+    val unit: ChronoUnit,
+    val postgresUnit: String
+) {
     DAY(unit = ChronoUnit.DAYS, postgresUnit = "day"),
     WEEK(unit = ChronoUnit.WEEKS, postgresUnit = "week"),
     MONTH(unit = ChronoUnit.MONTHS, postgresUnit = "month"),
@@ -37,4 +40,3 @@ data class BalancesSeriesBucket(
     val start: LocalDate,
     val balance: CurrencyAmounts
 )
-

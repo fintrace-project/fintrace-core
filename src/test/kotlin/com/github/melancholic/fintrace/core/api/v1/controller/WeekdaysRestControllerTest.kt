@@ -89,7 +89,11 @@ class WeekdaysRestControllerTest(
         val savings = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "savings", currency = "EUR")
         operation(wallet, "2026-11-02T09:00:00", "-40.0000")
         TestWorkspaces.seedTransferPair(
-            operationDAO, workspaceId, wallet, savings, occurredAt = LocalDateTime.parse("2026-11-02T10:00:00"),
+            operationDAO,
+            workspaceId,
+            wallet,
+            savings,
+            occurredAt = LocalDateTime.parse("2026-11-02T10:00:00"),
         )
 
         mvc.perform(get("$weekdaysPath?$november").with(user(USER)))
@@ -226,7 +230,11 @@ class WeekdaysRestControllerTest(
     private fun ResultActions.everyWeekdayHas(days: Int): ResultActions =
         (0..6).fold(this) { actions, i -> actions.andExpect(jsonPath("$.weekdays[$i].days").value(days)) }
 
-    private fun operation(account: UUID, occurredAt: String, amount: String) = operationDAO.create(
+    private fun operation(
+        account: UUID,
+        occurredAt: String,
+        amount: String
+    ) = operationDAO.create(
         OperationProjection(
             id = UUID.randomUUID(),
             workspaceId = workspaceId,
@@ -243,7 +251,11 @@ class WeekdaysRestControllerTest(
         )
     )
 
-    private fun anchor(account: UUID, occurredAt: String, value: String) = anchorDAO.create(
+    private fun anchor(
+        account: UUID,
+        occurredAt: String,
+        value: String
+    ) = anchorDAO.create(
         BalanceAnchorProjection(
             id = UUID.randomUUID(),
             workspaceId = workspaceId,

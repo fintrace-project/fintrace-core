@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.*
 
-sealed interface AdminFacade: RestFacade {
+sealed interface AdminFacade : RestFacade {
     fun replayWorkspace(workspaceId: UUID)
 }
 
@@ -22,5 +22,4 @@ class AdminFacadeImpl(
         projectionApplier.clear(workspaceId)
         eventsDAO.loadAll(workspaceId).forEach(projectionApplier::apply)
     }
-
 }

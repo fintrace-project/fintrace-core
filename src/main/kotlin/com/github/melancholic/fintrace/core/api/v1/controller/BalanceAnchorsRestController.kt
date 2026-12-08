@@ -96,7 +96,6 @@ class BalanceAnchorsRestController(
             .ok(mapper.toResponse(container.projection, container.difference))
     }
 
-
     @Operation(summary = "Delete a balance anchor")
     @ApiResponses(
         ApiResponse(responseCode = "204", description = "Deleted; the row is removed, the event remains"),

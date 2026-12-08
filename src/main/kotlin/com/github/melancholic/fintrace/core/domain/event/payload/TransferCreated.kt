@@ -3,7 +3,9 @@ package com.github.melancholic.fintrace.core.domain.event.payload
 import java.time.LocalDateTime
 import java.util.*
 
-sealed interface TransferCreated : TransferStateEventPayload, CreateEventPayload
+sealed interface TransferCreated :
+    TransferStateEventPayload,
+    CreateEventPayload
 
 /**
  * WARNING: Shouldn't be changed ever.

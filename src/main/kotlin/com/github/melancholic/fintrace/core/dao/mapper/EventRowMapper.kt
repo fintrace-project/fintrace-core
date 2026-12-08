@@ -15,10 +15,7 @@ import java.util.*
 class EventRowMapper(
     private val mapper: JsonMapper
 ) : RowMapper<Event> {
-    override fun mapRow(
-        rs: ResultSet,
-        rowNum: Int
-    ): Event = Event(
+    override fun mapRow(rs: ResultSet, rowNum: Int): Event = Event(
         id = rs.getLong("id"),
         workspaceId = rs.getObject("workspace_id", UUID::class.java),
         entityType = EntityType.valueOf(rs.getString("aggregate_type")),

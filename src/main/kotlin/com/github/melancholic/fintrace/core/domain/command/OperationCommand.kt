@@ -12,7 +12,9 @@ sealed interface ExistingOperationCommand<R> : OperationCommand<R> {
     val operationId: UUID
 }
 
-sealed interface OperationStateCommand<R> : OperationCommand<R>, TemporalCommand<R> {
+sealed interface OperationStateCommand<R> :
+    OperationCommand<R>,
+    TemporalCommand<R> {
     val amount: BigDecimal
     val accountId: UUID
     val kind: OperationKind
@@ -50,4 +52,5 @@ data class ReviseOperationCommand(
 data class CancelOperationCommand(
     override val workspaceId: UUID,
     override val operationId: UUID,
-) : ExistingOperationCommand<Unit>, CancelCommand<Unit>
+) : ExistingOperationCommand<Unit>,
+    CancelCommand<Unit>

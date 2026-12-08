@@ -27,12 +27,11 @@ class CancelBalanceAnchorCommandHandler(
         projectionApplier.apply(event)
     }
 
-    private fun buildEventPayload(command: CancelBalanceAnchorCommand, context: CommandContext): BalanceAnchorCanceled {
-        return BalanceAnchorCanceledV1(
+    private fun buildEventPayload(command: CancelBalanceAnchorCommand, context: CommandContext): BalanceAnchorCanceled =
+        BalanceAnchorCanceledV1(
             id = command.anchorId,
             workspaceId = command.workspaceId,
             accountId = command.accountId,
             recordedAt = context.recordedAt
         )
-    }
 }

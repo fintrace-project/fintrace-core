@@ -67,7 +67,10 @@ class EventRecordedByTest(
         val other = insertUser()
 
         transactions.execute {
-            dispatcher.dispatch(cash(initialBalance = BigDecimal("5.0000")), CommandContext(initiator = other, recordedAt = LocalDateTime.now()))
+            dispatcher.dispatch(
+                cash(initialBalance = BigDecimal("5.0000")),
+                CommandContext(initiator = other, recordedAt = LocalDateTime.now())
+            )
         }
 
         val written = events().filter { it.type in setOf("ACCOUNT", "BALANCE_ANCHOR") }
@@ -109,5 +112,9 @@ class EventRecordedByTest(
         }
         .list()
 
-    private data class EventRow(val id: Long, val type: String, val recordedBy: UUID)
+    private data class EventRow(
+        val id: Long,
+        val type: String,
+        val recordedBy: UUID
+    )
 }

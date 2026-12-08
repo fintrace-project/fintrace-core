@@ -4,13 +4,15 @@ import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
 import java.time.LocalDateTime
 import java.util.*
 
-sealed interface BalanceAnchorCanceled : BalanceAnchorEventPayload, CancelEventPayload {
+sealed interface BalanceAnchorCanceled :
+    BalanceAnchorEventPayload,
+    CancelEventPayload {
     override fun affectedIds(): Set<UUID> = setOf(id)
     override fun projectionTarget() = ProjectionTarget.BALANCE_ANCHOR
 }
 
 /**
- * WARNING: Shouldn't be changed ever. 
+ * WARNING: Shouldn't be changed ever.
  * In case of any changes required, have to create a next version of entity.
  */
 data class BalanceAnchorCanceledV1(

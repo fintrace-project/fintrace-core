@@ -163,7 +163,11 @@ class WeekdayFoldsTest {
         }
     }
 
-    private fun spent(day: String, currency: String, expense: String) = CashflowRow(
+    private fun spent(
+        day: String,
+        currency: String,
+        expense: String
+    ) = CashflowRow(
         LocalDate.parse(day).withDayOfYear(1),
         LocalDate.parse(day),
         currency,

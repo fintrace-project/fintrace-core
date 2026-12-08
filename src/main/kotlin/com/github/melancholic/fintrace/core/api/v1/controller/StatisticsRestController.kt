@@ -65,7 +65,10 @@ class StatisticsRestController(
             responseCode = "200",
             description = "One total per currency the accounts hold, ordered by code, as of the end of `asOf`"
         ),
-        ApiResponse(responseCode = "400", description = "Malformed `asOf`, `since` or `includeArchived`, `since` after `asOf`, or an unknown `targetCurrency`"),
+        ApiResponse(
+            responseCode = "400",
+            description = "Malformed `asOf`, `since` or `includeArchived`, `since` after `asOf`, or an unknown `targetCurrency`"
+        ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
     @GetMapping("/balances/currencies")
@@ -95,7 +98,8 @@ class StatisticsRestController(
         ),
         ApiResponse(
             responseCode = "400",
-            description = "Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, or an `accountIds` not in this workspace"
+            description = "Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, " +
+                "or an `accountIds` not in this workspace"
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
@@ -118,11 +122,13 @@ class StatisticsRestController(
     @ApiResponses(
         ApiResponse(
             responseCode = "200",
-            description = "One bucket per calendar period with its income, expense, net and operations per currency, transfers excluded; the period's totals and daily averages beside them"
+            description = "One bucket per calendar period with its income, expense, net and operations per currency, transfers excluded; " +
+                "the period's totals and daily averages beside them"
         ),
         ApiResponse(
             responseCode = "400",
-            description = "Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, or an `accountIds` not in this workspace"
+            description = "Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, " +
+                "or an `accountIds` not in this workspace"
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
@@ -158,7 +164,8 @@ class StatisticsRestController(
         ),
         ApiResponse(
             responseCode = "400",
-            description = "Missing or unknown `kind` or `mode`, an unknown `currency` or `targetCurrency`, `from` after `to`, or an `accountIds` not in this workspace"
+            description = "Missing or unknown `kind` or `mode`, an unknown `currency` or `targetCurrency`, `from` after `to`, " +
+                "or an `accountIds` not in this workspace"
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
         ApiResponse(responseCode = "409", description = "`mode` not supported yet"),
@@ -195,7 +202,8 @@ class StatisticsRestController(
         ),
         ApiResponse(
             responseCode = "400",
-            description = "Missing or unknown `kind`, an unknown `currency` or `targetCurrency`, missing `limit` or outside 1 to 100, `from` after `to`, or an `accountIds` not in this workspace"
+            description = "Missing or unknown `kind`, an unknown `currency` or `targetCurrency`, missing `limit` or outside 1 to 100, " +
+                "`from` after `to`, or an `accountIds` not in this workspace"
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
@@ -229,11 +237,13 @@ class StatisticsRestController(
     @ApiResponses(
         ApiResponse(
             responseCode = "200",
-            description = "Seven rows, Monday first: each weekday's average spending up to today, quiet days at zero, and its ratio to the daily mean; with `day`, that day's spending against its weekday's average"
+            description = "Seven rows, Monday first: each weekday's average spending up to today, quiet days at zero, " +
+                "and its ratio to the daily mean; with `day`, that day's spending against its weekday's average"
         ),
         ApiResponse(
             responseCode = "400",
-            description = "`from` after `to`, `day` outside the period or after today, an unknown `targetCurrency`, or an `accountIds` not in this workspace"
+            description = "`from` after `to`, `day` outside the period or after today, an unknown `targetCurrency`, " +
+                "or an `accountIds` not in this workspace"
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )

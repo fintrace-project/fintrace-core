@@ -91,8 +91,14 @@ class FeedDAOIntegrationTest(
     fun `a transfer is one item with both legs, its side only in an account's feed`() {
         val transferId = UUID.randomUUID()
         TestWorkspaces.seedTransferPair(
-            operationDAO, workspaceId, accountId, otherAccountId, transferId = transferId,
-            sourceAmount = BigDecimal("10.0000"), targetAmount = BigDecimal("11.0000"), occurredAt = MARCH_05,
+            operationDAO,
+            workspaceId,
+            accountId,
+            otherAccountId,
+            transferId = transferId,
+            sourceAmount = BigDecimal("10.0000"),
+            targetAmount = BigDecimal("11.0000"),
+            occurredAt = MARCH_05,
         )
 
         val inWorkspace = feedDAO.page(workspaceFeed(), FeedSeek.Newest, 10).single() as TransferFeedItem
@@ -150,7 +156,9 @@ class FeedDAOIntegrationTest(
 
         val period = feedDAO.page(accountFeed().copy(from = MARCH_05, to = MARCH_15), FeedSeek.Newest, 10)
         val differences = feedDAO.page(
-            accountFeed().copy(types = setOf(FeedItemType.DIFFERENCE)), FeedSeek.Newest, 10
+            accountFeed().copy(types = setOf(FeedItemType.DIFFERENCE)),
+            FeedSeek.Newest,
+            10
         )
 
         assertEquals(listOf(MARCH_10, MARCH_05), period.map { it.position.occurredAt })

@@ -41,7 +41,7 @@ class CreateTransferCommandHandler(
                 operationId = uuidGenerator.nextUUID(),
                 accountId = command.sourceAccountId,
                 amount = command.sourceAmount.negate()
-                ),
+            ),
             target = TransferLegPayload(
                 operationId = uuidGenerator.nextUUID(),
                 accountId = command.targetAccountId,
@@ -54,5 +54,4 @@ class CreateTransferCommandHandler(
 
         return transferLoader.loadTransfer(event.workspaceId, transferId)
     }
-
 }

@@ -15,7 +15,8 @@ class HistoricalRates private constructor(
 ) {
     fun floor(on: LocalDate): Rate? {
         val i = days.binarySearch(Math.toIntExact(on.toEpochDay()))
-        val at = if (i >= 0) i else -i - 2 // If element not found, `binarySearch` returns inverted insertion point (-insertion point - 1), but we need a previous one
+        // If element not found, `binarySearch` returns inverted insertion point (-insertion point - 1), but we need a previous one
+        val at = if (i >= 0) i else -i - 2
         return if (at >= 0) {
             Rate(rates[at], LocalDate.ofEpochDay(days[at].toLong()))
         } else {

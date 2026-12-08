@@ -158,7 +158,11 @@ class CategoryTotalsRestControllerTest(
         expense(food, "2026-01-10T09:00:00", "10.0000")
         income(salary, "2026-01-15T09:00:00", "2000.0000")
         TestWorkspaces.seedTransferPair(
-            operationDAO, workspaceId, wallet, savings, occurredAt = LocalDateTime.parse("2026-01-12T09:00:00"),
+            operationDAO,
+            workspaceId,
+            wallet,
+            savings,
+            occurredAt = LocalDateTime.parse("2026-01-12T09:00:00"),
         )
 
         mvc.perform(get("$totalsPath?kind=INCOME&from=2026-01-01&to=2026-01-31").with(user(USER)))
@@ -294,29 +298,41 @@ class CategoryTotalsRestControllerTest(
         )
     )
 
-    private fun expense(category: UUID, occurredAt: String, magnitude: String, account: UUID = wallet) =
-        operation(OperationKind.EXPENSE, category, occurredAt, BigDecimal(magnitude).negate(), account)
+    private fun expense(
+        category: UUID,
+        occurredAt: String,
+        magnitude: String,
+        account: UUID = wallet
+    ) = operation(OperationKind.EXPENSE, category, occurredAt, BigDecimal(magnitude).negate(), account)
 
-    private fun income(category: UUID, occurredAt: String, magnitude: String) =
-        operation(OperationKind.INCOME, category, occurredAt, BigDecimal(magnitude), wallet)
+    private fun income(
+        category: UUID,
+        occurredAt: String,
+        magnitude: String
+    ) = operation(OperationKind.INCOME, category, occurredAt, BigDecimal(magnitude), wallet)
 
-    private fun operation(kind: OperationKind, category: UUID, occurredAt: String, amount: BigDecimal, account: UUID) =
-        operationDAO.create(
-            OperationProjection(
-                id = UUID.randomUUID(),
-                workspaceId = workspaceId,
-                amount = amount,
-                kind = kind,
-                accountId = account,
-                categoryId = category,
-                transferId = null,
-                counterpartId = null,
-                comment = null,
-                externalRef = null,
-                occurredAt = LocalDateTime.parse(occurredAt),
-                recordedAt = LocalDateTime.parse(occurredAt),
-            )
+    private fun operation(
+        kind: OperationKind,
+        category: UUID,
+        occurredAt: String,
+        amount: BigDecimal,
+        account: UUID
+    ) = operationDAO.create(
+        OperationProjection(
+            id = UUID.randomUUID(),
+            workspaceId = workspaceId,
+            amount = amount,
+            kind = kind,
+            accountId = account,
+            categoryId = category,
+            transferId = null,
+            counterpartId = null,
+            comment = null,
+            externalRef = null,
+            occurredAt = LocalDateTime.parse(occurredAt),
+            recordedAt = LocalDateTime.parse(occurredAt),
         )
+    )
 
     private companion object {
         val USER = TestWorkspaces.TEST_SUBJECT

@@ -277,7 +277,15 @@ class AccountCommandIntegrationTest(
     @Test
     fun `the initial balance anchor is rejected with the account when the command fails`() {
         assertFailsWith<ValidationError> {
-            facade.processCommand(CreateAccountCommand(workspaceId = workspaceId, name = "cash", currency = "ZZZ", icon = null, initialBalance = BigDecimal.TEN))
+            facade.processCommand(
+                CreateAccountCommand(
+                    workspaceId = workspaceId,
+                    name = "cash",
+                    currency = "ZZZ",
+                    icon = null,
+                    initialBalance = BigDecimal.TEN
+                )
+            )
         }
 
         // One transaction: an invalid account must not leave an anchor behind.
@@ -338,10 +346,11 @@ class AccountCommandIntegrationTest(
         currency: String = "EUR",
         icon: String? = null,
         initialBalance: BigDecimal? = null,
-    ): UUID = facade.processCommand(CreateAccountCommand(workspaceId = workspaceId, name = name, currency = currency, icon = icon, initialBalance = initialBalance)).id
+    ): UUID = facade.processCommand(
+        CreateAccountCommand(workspaceId = workspaceId, name = name, currency = currency, icon = icon, initialBalance = initialBalance)
+    ).id
 
-    private fun count(table: String) =
-        jdbc.sql("SELECT count(*) FROM $table").query(Int::class.java).single()
+    private fun count(table: String) = jdbc.sql("SELECT count(*) FROM $table").query(Int::class.java).single()
 
     private fun countIn(workspaceId: UUID) = jdbc
         .sql("SELECT count(*) FROM t_accounts WHERE workspace_id = :ws")

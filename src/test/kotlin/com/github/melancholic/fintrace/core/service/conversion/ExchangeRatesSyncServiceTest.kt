@@ -165,19 +165,17 @@ class ExchangeRatesSyncServiceTest {
         assertEquals(setOf("RSD", "USD"), currenciesCache.cache().asMap().keys)
     }
 
-    private fun service(properties: ConversionProperties = conversionProperties()) =
-        ExchangeRatesSyncServiceImpl(
-            properties,
-            clock,
-            provider,
-            currenciesProvider,
-            cacheManager,
-            statisticDao(),
-            currenciesCache,
-        )
+    private fun service(properties: ConversionProperties = conversionProperties()) = ExchangeRatesSyncServiceImpl(
+        properties,
+        clock,
+        provider,
+        currenciesProvider,
+        cacheManager,
+        statisticDao(),
+        currenciesCache,
+    )
 
-    private fun cached(currency: String, year: Int) =
-        cacheManager.cache().getIfPresent(HistoricalRateKey(currency, year))
+    private fun cached(currency: String, year: Int) = cacheManager.cache().getIfPresent(HistoricalRateKey(currency, year))
 
     private fun statisticDao(): StatisticDAO =
         Proxy.newProxyInstance(StatisticDAO::class.java.classLoader, arrayOf(StatisticDAO::class.java)) { _, method, _ ->

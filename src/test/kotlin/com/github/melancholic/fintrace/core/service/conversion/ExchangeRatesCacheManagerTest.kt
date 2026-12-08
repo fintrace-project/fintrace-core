@@ -16,7 +16,10 @@ class ExchangeRatesCacheManagerTest {
 
     private val loads = mutableListOf<HistoricalRateKey>()
     private val loadingCache: LoadingCache<HistoricalRateKey, HistoricalRates> =
-        Caffeine.newBuilder().build { key -> loads += key; HistoricalRates.of(listOf(usd(JAN_5, "1.0"))) }
+        Caffeine.newBuilder().build { key ->
+            loads += key
+            HistoricalRates.of(listOf(usd(JAN_5, "1.0")))
+        }
     private val manager = ExchangeRatesCacheManagerImpl(loadingCache)
 
     @Test

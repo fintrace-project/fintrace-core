@@ -13,4 +13,5 @@ data class AccountProjection(
     val externalRef: String?,
     override val recordedAt: LocalDateTime,
     override val touchedAt: LocalDateTime? = null
-) : Projection, TouchableProjection
+) : Projection,
+    TouchableProjection

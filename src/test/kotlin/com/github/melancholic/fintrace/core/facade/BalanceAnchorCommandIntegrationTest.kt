@@ -292,8 +292,7 @@ class BalanceAnchorCommandIntegrationTest(
         .param("id", id)
         .update()
 
-    private fun count(table: String) =
-        jdbc.sql("SELECT count(*) FROM $table").query(Int::class.java).single()
+    private fun count(table: String) = jdbc.sql("SELECT count(*) FROM $table").query(Int::class.java).single()
 
     private fun storedValue(id: UUID) = jdbc
         .sql("SELECT value FROM t_balance_anchors WHERE id = :id")
@@ -305,7 +304,7 @@ class BalanceAnchorCommandIntegrationTest(
         .param("id", id)
         .query { rs, _ ->
             rs.getObject("occurred_at", LocalDateTime::class.java) to
-                    rs.getObject("recorded_at", LocalDateTime::class.java)
+                rs.getObject("recorded_at", LocalDateTime::class.java)
         }
         .single()
 
@@ -336,5 +335,9 @@ class BalanceAnchorCommandIntegrationTest(
         }
         .list()
 
-    private data class EventRow(val entityType: String, val entityId: UUID, val eventType: String)
+    private data class EventRow(
+        val entityType: String,
+        val entityId: UUID,
+        val eventType: String
+    )
 }

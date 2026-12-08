@@ -19,10 +19,13 @@ import java.time.Duration
 import java.time.LocalDateTime
 import java.util.*
 
-
 interface ImportLifecycleService {
 
-    fun begin(userId: UUID, workspaceId: UUID, importer: ImporterDetails): ImportJobInfo
+    fun begin(
+        userId: UUID,
+        workspaceId: UUID,
+        importer: ImporterDetails
+    ): ImportJobInfo
 
     fun succeed(
         userId: UUID,
@@ -54,7 +57,11 @@ class ImportLifecycleServiceImpl(
 ) : ImportLifecycleService {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    override fun begin(userId: UUID, workspaceId: UUID, importer: ImporterDetails): ImportJobInfo {
+    override fun begin(
+        userId: UUID,
+        workspaceId: UUID,
+        importer: ImporterDetails
+    ): ImportJobInfo {
         val version = checkImportable(userId, workspaceId)
         val importJobHeader = importJobDAO.create(workspaceId = workspaceId, startedBy = userId, importer = importer)
         if (!workspaceDAO.startImport(userId, workspaceId, importJobHeader.id, version)) {

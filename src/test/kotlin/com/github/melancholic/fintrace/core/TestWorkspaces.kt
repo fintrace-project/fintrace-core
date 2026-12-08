@@ -35,21 +35,21 @@ import java.util.*
  */
 internal object TestWorkspaces {
 
-	/**
-	 * What a test authenticates as: the caller's subject, which `IdentityProvider` resolves against
-	 * `external_id` — `Authentication.getName()`, the `sub` claim when a real token is behind it. No
-	 * user is seeded (§7.4); [ownerId] creates this one.
-	 */
-	const val TEST_SUBJECT = "stub:testuser"
+    /**
+     * What a test authenticates as: the caller's subject, which `IdentityProvider` resolves against
+     * `external_id` — `Authentication.getName()`, the `sub` claim when a real token is behind it. No
+     * user is seeded (§7.4); [ownerId] creates this one.
+     */
+    const val TEST_SUBJECT = "stub:testuser"
 
-	/**
-	 * Wipes every workspace, and with it — by `ON DELETE CASCADE` — every event and projection
-	 * row. Still raw SQL: deletion is soft in the domain, so no DAO can do this. It becomes a call
-	 * to the retention job (task 1.5b) once that exists.
-	 */
-	fun reset(jdbc: JdbcClient) {
-		jdbc.sql("DELETE FROM t_workspaces").update()
-	}
+    /**
+     * Wipes every workspace, and with it — by `ON DELETE CASCADE` — every event and projection
+     * row. Still raw SQL: deletion is soft in the domain, so no DAO can do this. It becomes a call
+     * to the retention job (task 1.5b) once that exists.
+     */
+    fun reset(jdbc: JdbcClient) {
+        jdbc.sql("DELETE FROM t_workspaces").update()
+    }
 
     /**
      * A **bare** workspace: the row and nothing else, so `t_events` starts empty and a test can
@@ -59,12 +59,12 @@ internal object TestWorkspaces {
      * Use [createWithCategories] for anything that needs the system categories — from 1.16 onward
      * that is any test touching an operation, since operations carry a `category_id`.
      */
-	fun create(
-		workspaceDAO: WorkspaceDAO,
-		usersDAO: UsersDAO,
-		name: String = "test-workspace",
-		currency: String = "EUR",
-	): UUID = workspaceDAO.create(ownerId(usersDAO), CreateWorkspaceRequest(name, currency))
+    fun create(
+        workspaceDAO: WorkspaceDAO,
+        usersDAO: UsersDAO,
+        name: String = "test-workspace",
+        currency: String = "EUR",
+    ): UUID = workspaceDAO.create(ownerId(usersDAO), CreateWorkspaceRequest(name, currency))
 
     /**
      * A workspace as the application makes one: created through the service, so the four system
@@ -163,7 +163,12 @@ internal object TestWorkspaces {
         // read side rejects a pair whose legs disagree about recordedAt.
         val recordedAt = LocalDateTime.now()
 
-        fun leg(id: UUID, counterpartId: UUID, accountId: UUID, signed: BigDecimal) = OperationProjection(
+        fun leg(
+            id: UUID,
+            counterpartId: UUID,
+            accountId: UUID,
+            signed: BigDecimal
+        ) = OperationProjection(
             id = id,
             workspaceId = workspaceId,
             amount = signed,
@@ -183,25 +188,29 @@ internal object TestWorkspaces {
         return sourceId to targetId
     }
 
-	/** `touched_at` as stored, `null` for a row nothing has touched; [table] is `t_accounts` or `t_categories`. */
-	fun touchedAt(jdbc: JdbcClient, table: String, id: UUID): LocalDateTime? = jdbc
-		.sql("SELECT touched_at FROM $table WHERE id = :id")
-		.param("id", id)
-		.query(LocalDateTime::class.java)
-		.optional()
-		.orElse(null)
+    /** `touched_at` as stored, `null` for a row nothing has touched; [table] is `t_accounts` or `t_categories`. */
+    fun touchedAt(
+        jdbc: JdbcClient,
+        table: String,
+        id: UUID
+    ): LocalDateTime? = jdbc
+        .sql("SELECT touched_at FROM $table WHERE id = :id")
+        .param("id", id)
+        .query(LocalDateTime::class.java)
+        .optional()
+        .orElse(null)
 
-	/** The `recorded_at` of the newest event about [aggregateId], the time its touch carries. */
-	fun latestRecordedAt(jdbc: JdbcClient, aggregateId: UUID): LocalDateTime = jdbc
-		.sql("SELECT recorded_at FROM t_events WHERE aggregate_id = :id ORDER BY id DESC LIMIT 1")
-		.param("id", aggregateId)
-		.query(LocalDateTime::class.java)
-		.single()!!
+    /** The `recorded_at` of the newest event about [aggregateId], the time its touch carries. */
+    fun latestRecordedAt(jdbc: JdbcClient, aggregateId: UUID): LocalDateTime = jdbc
+        .sql("SELECT recorded_at FROM t_events WHERE aggregate_id = :id ORDER BY id DESC LIMIT 1")
+        .param("id", aggregateId)
+        .query(LocalDateTime::class.java)
+        .single()!!
 
-	/** The test user's id, created by the same insert a caller's first request runs. */
-	fun ownerId(usersDAO: UsersDAO): UUID {
-		usersDAO.createIfAbsent(TEST_SUBJECT, "testuser")
-		return usersDAO.getUserIdByExternalId(TEST_SUBJECT)
-			.orElseThrow { IllegalStateException("The test user could not be created") }
-	}
+    /** The test user's id, created by the same insert a caller's first request runs. */
+    fun ownerId(usersDAO: UsersDAO): UUID {
+        usersDAO.createIfAbsent(TEST_SUBJECT, "testuser")
+        return usersDAO.getUserIdByExternalId(TEST_SUBJECT)
+            .orElseThrow { IllegalStateException("The test user could not be created") }
+    }
 }

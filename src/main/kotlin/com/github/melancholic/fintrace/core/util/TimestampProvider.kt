@@ -19,5 +19,4 @@ class TimestampProviderImpl : TimestampProvider {
     override fun now(): LocalDateTime = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS)
 
     override fun today(): LocalDate = now().toLocalDate()
-
 }

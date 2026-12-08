@@ -14,24 +14,24 @@ import org.springframework.security.web.SecurityFilterChain
 class SecurityConfiguration {
 
     @Bean
-    fun filterChain(http: HttpSecurity): SecurityFilterChain {
-        return http.authorizeHttpRequests { auth ->
-            auth
-                .requestMatchers(*PERMITTED_PATHS).permitAll()
-                .requestMatchers("/admin/**").hasRole(ROLE_ADMIN)
-                .anyRequest().hasRole(ROLE_USER)
-        }
-            .csrf { it.disable() }
-            .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
-            .oauth2ResourceServer { rs ->
-                rs.jwt {
-                    it.jwtAuthenticationConverter(JwtAuthenticationConverter().apply {
-                        setJwtGrantedAuthoritiesConverter(RealmRoleConverter())
-                    })
-                }
-            }
-            .build()
+    fun filterChain(http: HttpSecurity): SecurityFilterChain = http.authorizeHttpRequests { auth ->
+        auth
+            .requestMatchers(*PERMITTED_PATHS).permitAll()
+            .requestMatchers("/admin/**").hasRole(ROLE_ADMIN)
+            .anyRequest().hasRole(ROLE_USER)
     }
+        .csrf { it.disable() }
+        .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+        .oauth2ResourceServer { rs ->
+            rs.jwt {
+                it.jwtAuthenticationConverter(
+                    JwtAuthenticationConverter().apply {
+                        setJwtGrantedAuthoritiesConverter(RealmRoleConverter())
+                    }
+                )
+            }
+        }
+        .build()
 
     companion object {
         val PERMITTED_PATHS = arrayOf(

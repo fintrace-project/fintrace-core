@@ -28,4 +28,5 @@ data class CancelBalanceAnchorCommand(
     override val workspaceId: UUID,
     override val accountId: UUID,
     override val anchorId: UUID
-) : ExistingBalanceAnchorCommand<Unit>, CancelCommand<Unit>
+) : ExistingBalanceAnchorCommand<Unit>,
+    CancelCommand<Unit>

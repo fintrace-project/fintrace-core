@@ -6,7 +6,7 @@ import java.time.LocalDate
 import java.time.Period
 
 @ConfigurationProperties(prefix = "fintrace.core.currency-conversion")
-data class ConversionProperties (
+data class ConversionProperties(
     val baseCurrency: String = "EUR",
     val lookupRateInterval: Period = Period.ofDays(14),
     val retryAfter: Duration = Duration.ofMinutes(1),

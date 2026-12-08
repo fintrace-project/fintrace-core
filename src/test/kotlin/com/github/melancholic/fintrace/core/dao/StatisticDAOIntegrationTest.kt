@@ -6,10 +6,10 @@ import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.BalanceAnchorProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.OperationProjectionDAO
+import com.github.melancholic.fintrace.core.domain.entity.BalanceSeriesRow
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import com.github.melancholic.fintrace.core.domain.projection.BalanceAnchorProjection
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
-import com.github.melancholic.fintrace.core.domain.entity.BalanceSeriesRow
 import com.github.melancholic.fintrace.core.domain.statistic.Granularity
 import com.github.melancholic.fintrace.core.domain.statistic.StatisticBuckets
 import org.junit.jupiter.api.BeforeEach
@@ -250,18 +250,29 @@ class StatisticDAOIntegrationTest(
     ): List<BalanceSeriesRow> {
         val buckets = StatisticBuckets.splitByBuckets(granularity, LocalDate.parse(from), LocalDate.parse(to))
         return statisticDAO.getBalanceSeries(
-            workspaceId, buckets, LocalDate.parse(to).plusDays(1).atStartOfDay(), accountIds, includeArchived,
+            workspaceId,
+            buckets,
+            LocalDate.parse(to).plusDays(1).atStartOfDay(),
+            accountIds,
+            includeArchived,
         )
     }
 
-    private fun row(start: String, currency: String, total: String) =
-        BalanceSeriesRow(LocalDate.parse(start), currency, BigDecimal(total))
+    private fun row(
+        start: String,
+        currency: String,
+        total: String
+    ) = BalanceSeriesRow(LocalDate.parse(start), currency, BigDecimal(total))
 
     private fun archive(account: UUID) {
         jdbc.sql("UPDATE t_accounts SET archived = true WHERE id = :id").param("id", account).update()
     }
 
-    private fun operation(account: UUID, occurredAt: String, amount: String) = operationDAO.create(
+    private fun operation(
+        account: UUID,
+        occurredAt: String,
+        amount: String
+    ) = operationDAO.create(
         OperationProjection(
             id = UUID.randomUUID(),
             workspaceId = workspaceId,
@@ -278,16 +289,20 @@ class StatisticDAOIntegrationTest(
         )
     )
 
-    private fun anchor(account: UUID, occurredAt: String, value: String, workspace: UUID = workspaceId) =
-        anchorDAO.create(
-            BalanceAnchorProjection(
-                id = UUID.randomUUID(),
-                workspaceId = workspace,
-                accountId = account,
-                value = BigDecimal(value),
-                occurredAt = LocalDateTime.parse(occurredAt),
-                externalRef = null,
-                recordedAt = LocalDateTime.parse(occurredAt),
-            )
+    private fun anchor(
+        account: UUID,
+        occurredAt: String,
+        value: String,
+        workspace: UUID = workspaceId
+    ) = anchorDAO.create(
+        BalanceAnchorProjection(
+            id = UUID.randomUUID(),
+            workspaceId = workspace,
+            accountId = account,
+            value = BigDecimal(value),
+            occurredAt = LocalDateTime.parse(occurredAt),
+            externalRef = null,
+            recordedAt = LocalDateTime.parse(occurredAt),
         )
+    )
 }

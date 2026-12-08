@@ -47,12 +47,24 @@ internal object SamplePayloads {
     val operationCanceled = OperationCanceledV1(id = OPERATION, workspaceId = WORKSPACE, recordedAt = RECORDED_AT)
 
     val accountCreated = AccountCreatedV1(
-        id = ACCOUNT, workspaceId = WORKSPACE, name = "cash", currency = "EUR", archived = false, icon = null,
-        recordedAt = RECORDED_AT, externalRef = null,
+        id = ACCOUNT,
+        workspaceId = WORKSPACE,
+        name = "cash",
+        currency = "EUR",
+        archived = false,
+        icon = null,
+        recordedAt = RECORDED_AT,
+        externalRef = null,
     )
     val accountRevised = AccountRevisedV1(
-        id = ACCOUNT, workspaceId = WORKSPACE, name = "wallet", currency = "EUR", archived = false, icon = null,
-        recordedAt = RECORDED_AT, externalRef = null,
+        id = ACCOUNT,
+        workspaceId = WORKSPACE,
+        name = "wallet",
+        currency = "EUR",
+        archived = false,
+        icon = null,
+        recordedAt = RECORDED_AT,
+        externalRef = null,
     )
 
     val categoryCreated = CategoryCreatedV1(
@@ -68,23 +80,46 @@ internal object SamplePayloads {
     private val target = TransferLegPayload(operationId = TARGET_LEG, accountId = OTHER_ACCOUNT, amount = BigDecimal("30.0000"))
 
     val transferCreated = TransferCreatedV1(
-        id = TRANSFER, workspaceId = WORKSPACE, occurredAt = OCCURRED_AT, recordedAt = RECORDED_AT,
-        source = source, target = target, comment = null, externalRef = null,
+        id = TRANSFER,
+        workspaceId = WORKSPACE,
+        occurredAt = OCCURRED_AT,
+        recordedAt = RECORDED_AT,
+        source = source,
+        target = target,
+        comment = null,
+        externalRef = null,
     )
     val transferRevised = TransferRevisedV1(
-        id = TRANSFER, workspaceId = WORKSPACE, occurredAt = OCCURRED_AT, recordedAt = RECORDED_AT,
-        source = source, target = target, comment = "revised", externalRef = null,
+        id = TRANSFER,
+        workspaceId = WORKSPACE,
+        occurredAt = OCCURRED_AT,
+        recordedAt = RECORDED_AT,
+        source = source,
+        target = target,
+        comment = "revised",
+        externalRef = null,
     )
     val transferCanceled = TransferCanceledV1(
-        id = TRANSFER, workspaceId = WORKSPACE, legIds = setOf(SOURCE_LEG, TARGET_LEG), recordedAt = RECORDED_AT,
+        id = TRANSFER,
+        workspaceId = WORKSPACE,
+        legIds = setOf(SOURCE_LEG, TARGET_LEG),
+        recordedAt = RECORDED_AT,
     )
 
     val anchorCreated = BalanceAnchorCreatedV1(
-        id = ANCHOR, workspaceId = WORKSPACE, accountId = ACCOUNT, value = BigDecimal("100.0000"),
-        occurredAt = OCCURRED_AT, recordedAt = RECORDED_AT, externalRef = null,
+        id = ANCHOR,
+        workspaceId = WORKSPACE,
+        accountId = ACCOUNT,
+        value = BigDecimal("100.0000"),
+        occurredAt = OCCURRED_AT,
+        recordedAt = RECORDED_AT,
+        externalRef = null,
     )
     val anchorCanceled = BalanceAnchorCanceledV1(
-        id = ANCHOR, workspaceId = WORKSPACE, accountId = ACCOUNT, recordedAt = RECORDED_AT,
+        id = ANCHOR,
+        workspaceId = WORKSPACE,
+        accountId = ACCOUNT,
+        recordedAt = RECORDED_AT,
     )
 
     val all: List<EventPayload> = listOf(

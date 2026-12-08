@@ -4,7 +4,11 @@ import java.util.*
 
 object CategoriesTreeTraverser {
 
-    private fun <T> traverse(items: List<T>, id: (T) -> UUID, parentId: (T) -> UUID?): ParentOrdering<T> {
+    private fun <T> traverse(
+        items: List<T>,
+        id: (T) -> UUID,
+        parentId: (T) -> UUID?
+    ): ParentOrdering<T> {
         val visited = linkedSetOf<UUID>()
         val cycles = mutableListOf<Set<UUID>>()
 
@@ -51,6 +55,8 @@ object CategoriesTreeTraverser {
         return res.ordered
     }
 
-    private data class ParentOrdering<T>(val ordered: List<T>, val cycles: List<Set<UUID>>)
+    private data class ParentOrdering<T>(
+        val ordered: List<T>,
+        val cycles: List<Set<UUID>>
+    )
 }
-

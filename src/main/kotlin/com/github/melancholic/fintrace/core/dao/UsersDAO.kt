@@ -43,10 +43,7 @@ class UsersDAOImpl(
             .update()
     }
 
-    override fun mergeUser(
-        userId: UUID,
-        claims: IUserClaims
-    ): Optional<User> = jdbc.sql(MERGE_USER)
+    override fun mergeUser(userId: UUID, claims: IUserClaims): Optional<User> = jdbc.sql(MERGE_USER)
         .param("id", userId)
         .param("username", claims.username)
         .query(userRowMapper)

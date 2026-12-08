@@ -10,12 +10,12 @@ import java.math.BigDecimal
 @Mapper
 interface OperationMapper {
 
-	@Mapping(source = "amount", target = "amount", qualifiedByName = ["signedToUnsignedAmount"])
-	fun toResponse(projection: OperationProjection): OperationResponse
+    @Mapping(source = "amount", target = "amount", qualifiedByName = ["signedToUnsignedAmount"])
+    fun toResponse(projection: OperationProjection): OperationResponse
 
-	@Mapping(source = "amount", target = "amount", qualifiedByName = ["signedToUnsignedAmount"])
-	fun toResponseList(projections: List<OperationProjection>): List<OperationResponse>
+    @Mapping(source = "amount", target = "amount", qualifiedByName = ["signedToUnsignedAmount"])
+    fun toResponseList(projections: List<OperationProjection>): List<OperationResponse>
 
-	@Named("signedToUnsignedAmount")
-	fun signedToUnsignedAmount(amount: BigDecimal): BigDecimal = amount.abs()
+    @Named("signedToUnsignedAmount")
+    fun signedToUnsignedAmount(amount: BigDecimal): BigDecimal = amount.abs()
 }

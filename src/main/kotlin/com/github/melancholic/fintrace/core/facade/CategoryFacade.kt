@@ -15,7 +15,11 @@ import java.util.*
 
 sealed interface CategoryFacade : RestFacade {
     fun create(workspaceId: UUID, request: CreateCategoryRequest): CategoryProjection
-    fun reviseCategory(workspaceId: UUID, categoryId: UUID, request: UpdateCategoryRequest): CategoryProjection
+    fun reviseCategory(
+        workspaceId: UUID,
+        categoryId: UUID,
+        request: UpdateCategoryRequest
+    ): CategoryProjection
 }
 
 @Service
@@ -27,10 +31,7 @@ class CategoryFacadeImpl(
     private val categoryDao: CategoryProjectionDAO,
 ) : CategoryFacade {
 
-    override fun create(
-        workspaceId: UUID,
-        request: CreateCategoryRequest
-    ): CategoryProjection {
+    override fun create(workspaceId: UUID, request: CreateCategoryRequest): CategoryProjection {
         // Checked here as well as in processCommand, so the parent lookup never runs on someone else's workspace
         val userId = identityProvider.currentUserId()
         val workspace = workspaceService.requireWritable(userId, workspaceId)
@@ -61,5 +62,4 @@ class CategoryFacadeImpl(
             icon = request.icon
         )
     )
-
 }
