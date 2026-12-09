@@ -65,6 +65,7 @@ fun List<CashflowRow>.toWeekdays(
                 average = averages[weekday]?.withRatioTo(mean, targetCurrency) ?: CurrencyAmounts.EMPTY
             )
         },
+        perDay = mean.rounded(targetCurrency),
         day = day?.let { date ->
             val average = requireNotNull(averages[date.dayOfWeek]) { "day $date is outside $from to $to" }
             WeekdayDay(
@@ -83,6 +84,11 @@ private fun weekdayCounts(from: LocalDate, to: LocalDate): Map<DayOfWeek, Long> 
         total / 7 + if (offset < total % 7) 1 else 0
     }
 }
+
+private fun List<ConvertibleAmount>.rounded(targetCurrency: String) = CurrencyAmounts(
+    byCurrency = map { CurrencyAmount(it.currency, it.total.setScale(4, RoundingMode.HALF_EVEN)) },
+    converted = toConvertedAmount(targetCurrency)
+)
 
 private fun List<ConvertibleAmount>.withRatioTo(base: List<ConvertibleAmount>, targetCurrency: String): CurrencyAmounts {
     val baseOf = base.associateBy { it.currency }

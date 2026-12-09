@@ -81,7 +81,30 @@ class WeekdaysRestControllerTest(
             .andExpect(jsonPath("$.weekdays[0].average.converted.ratio").value(7.0))
             // Tuesday's income is not spending
             .andExpect(jsonPath("$.weekdays[1].average.byCurrency[0].total").value(0.0))
+            .andExpect(jsonPath("$.perDay.byCurrency[0].currency").value("EUR"))
+            .andExpect(jsonPath("$.perDay.byCurrency[0].total").value(1.4286))
+            .andExpect(jsonPath("$.perDay.byCurrency[0].ratio").doesNotExist())
+            .andExpect(jsonPath("$.perDay.converted.total").value(1.43))
             .andExpect(jsonPath("$.day").doesNotExist())
+    }
+
+    @Test
+    fun `perDay divides by the period as asked, not by the year its query reads`() {
+        // Wednesday 2026-11-04 to Friday 2026-11-13: ten days
+        operation(wallet, "2026-10-26T09:00:00", "-1000.0000")
+        operation(wallet, "2026-11-05T09:00:00", "-25.0000")
+
+        mvc.perform(get("$weekdaysPath?from=2026-11-04&to=2026-11-13").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.perDay.byCurrency[0].total").value(2.5))
+            .andExpect(jsonPath("$.weekdays[3].average.byCurrency[0].ratio").value(5.0))
+        // cashflow on the same bounds starts its year bucket on 1 January: 1025 over 317 days
+        mvc.perform(
+            get("/api/v1/workspaces/$workspaceId/statistics/cashflow?from=2026-11-04&to=2026-11-13&granularity=YEAR")
+                .with(user(USER))
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.totals.perDay.expense.byCurrency[0].total").value(3.2334))
     }
 
     @Test
@@ -128,10 +151,12 @@ class WeekdaysRestControllerTest(
     @Test
     fun `a to after today counts only the days up to today`() {
         val today = LocalDate.now()
+        operation(wallet, "${today.minusDays(6)}T00:00:00", "-7.0000")
 
         mvc.perform(get("$weekdaysPath?from=${today.minusDays(6)}&to=${today.plusDays(10)}").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.to").value(today.toString()))
+            .andExpect(jsonPath("$.perDay.byCurrency[0].total").value(1.0))
             .everyWeekdayHas(days = 1)
     }
 
@@ -145,6 +170,7 @@ class WeekdaysRestControllerTest(
             .andExpect(jsonPath("$.from").value(from.toString()))
             .andExpect(jsonPath("$.to").value(to.toString()))
             .andExpect(jsonPath("$.weekdays.length()").value(7))
+            .andExpect(jsonPath("$.perDay.byCurrency.length()").value(0))
             .everyWeekdayHas(days = 0)
     }
 

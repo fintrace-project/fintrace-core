@@ -136,6 +136,7 @@ data class WeekdaysResponse(
     val from: LocalDate,
     val to: LocalDate,
     val weekdays: List<WeekdayResponse>,
+    val perDay: CurrencyAmountsResponse,
     @field:JsonInclude(JsonInclude.Include.NON_NULL)
     val day: WeekdayDayResponse? = null,
 )

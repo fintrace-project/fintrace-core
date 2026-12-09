@@ -4079,6 +4079,9 @@
               "$ref" : "#/components/schemas/WeekdayResponse"
             }
           },
+          "perDay" : {
+            "$ref" : "#/components/schemas/CurrencyAmountsResponse"
+          },
           "day" : {
             "oneOf" : [ {
               "$ref" : "#/components/schemas/WeekdayDayResponse"
@@ -4087,7 +4090,7 @@
             } ]
           }
         },
-        "required" : [ "from", "to", "weekdays" ]
+        "required" : [ "from", "perDay", "to", "weekdays" ]
       },
       "CategoryTotalResponse" : {
         "type" : "object",

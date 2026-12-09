@@ -49,6 +49,47 @@ class WeekdayFoldsTest {
     }
 
     @Test
+    fun `perDay is the period's spending over all its days, quiet ones included`() {
+        val weekdays = listOf(spent("2026-11-02", "EUR", "40")).toWeekdays(from, to, null, "EUR", rates("EUR" to "1"))
+
+        assertEquals(listOf(amount("EUR", "1.4286")), weekdays.perDay.byCurrency)
+        assertEquals(BigDecimal("1.43"), weekdays.perDay.converted?.total)
+        assertNull(weekdays.perDay.converted?.ratio)
+    }
+
+    @Test
+    fun `perDay divides by the period as asked, not by its whole year`() {
+        // Wednesday 2026-11-04 to Friday 2026-11-13: ten days; the YEAR bucket also answers October
+        val weekdays = listOf(spent("2026-10-26", "EUR", "1000"), spent("2026-11-05", "EUR", "25"))
+            .toWeekdays(LocalDate.parse("2026-11-04"), LocalDate.parse("2026-11-13"), null, "EUR", noRates)
+
+        assertEquals(listOf(amount("EUR", "2.5")), weekdays.perDay.byCurrency)
+    }
+
+    @Test
+    fun `perDay is the base every weekday's ratio is measured against`() {
+        // ten days: 30 on the one Monday, 20 on one of two Thursdays, a mean of 5
+        val weekdays = listOf(spent("2026-11-09", "EUR", "30"), spent("2026-11-05", "EUR", "20"))
+            .toWeekdays(LocalDate.parse("2026-11-04"), LocalDate.parse("2026-11-13"), null, "EUR", noRates)
+
+        val perDay = weekdays.perDay.byCurrency.single().total
+        listOf(MONDAY, THURSDAY, FRIDAY).forEach { weekday ->
+            val average = weekdays.row(weekday).average.byCurrency.single()
+            assertEquals(average.total, (perDay * average.ratio!!).setScale(4))
+        }
+    }
+
+    @Test
+    fun `perDay converts only the currencies with rates, every currency still listed`() {
+        val weekdays = listOf(spent("2026-11-02", "EUR", "40"), spent("2026-11-02", "USD", "20"))
+            .toWeekdays(from, to, null, "EUR", rates("EUR" to "1"))
+
+        assertEquals(listOf(amount("EUR", "1.4286"), amount("USD", "0.7143")), weekdays.perDay.byCurrency)
+        assertEquals(listOf("EUR"), weekdays.perDay.converted?.coveredCurrencies)
+        assertEquals(BigDecimal("1.43"), weekdays.perDay.converted?.total)
+    }
+
+    @Test
     fun `a period with no spending answers zero averages and no ratio`() {
         val weekdays = listOf(quiet("EUR")).toWeekdays(from, to, null, "EUR", rates("EUR" to "1"))
 
@@ -56,6 +97,7 @@ class WeekdayFoldsTest {
             assertEquals(amount("EUR", "0"), it.average.byCurrency.single())
             assertNull(it.average.converted?.ratio)
         }
+        assertEquals(listOf(amount("EUR", "0")), weekdays.perDay.byCurrency)
     }
 
     @Test
@@ -92,6 +134,7 @@ class WeekdayFoldsTest {
             assertEquals(emptyList(), it.average.byCurrency)
             assertNull(it.average.converted)
         }
+        assertEquals(CurrencyAmounts.EMPTY, weekdays.perDay)
     }
 
     @Test
