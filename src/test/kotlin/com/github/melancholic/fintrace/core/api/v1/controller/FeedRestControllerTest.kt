@@ -258,6 +258,90 @@ class FeedRestControllerTest(
     }
 
     @Test
+    fun `accountIds keep those accounts' operations and every transfer touching one of them`() {
+        val savings = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "savings", currency = "EUR")
+        operation(day(1), "-1.0000")
+        operation(day(2), "-1.0000", account = otherAccountId)
+        TestWorkspaces.seedTransferPair(operationDAO, workspaceId, savings, otherAccountId, occurredAt = day(3))
+        TestWorkspaces.seedTransferPair(operationDAO, workspaceId, accountId, savings, occurredAt = day(4))
+
+        val card = body("$workspaceFeed?accountIds=$otherAccountId")
+
+        assertEquals(listOf("TRANSFER", "OPERATION"), types(card))
+        assertEquals(listOf(3, 2), days(card))
+        assertEquals(listOf(4, 3, 2, 1), days(body("$workspaceFeed?accountIds=$accountId,$otherAccountId")))
+    }
+
+    @Test
+    fun `a transfer between two picked accounts is still one item, with no side`() {
+        TestWorkspaces.seedTransferPair(operationDAO, workspaceId, accountId, otherAccountId, occurredAt = day(1))
+
+        read("$workspaceFeed?accountIds=$accountId,$otherAccountId")
+            .andExpect(jsonPath("$.items.length()").value(1))
+            .andExpect(jsonPath("$.items[0].type").value("TRANSFER"))
+            .andExpect(jsonPath("$.items[0].side").doesNotExist())
+    }
+
+    @Test
+    fun `categoryIds match the whole subtree, archived subcategories included, and never a transfer`() {
+        val child = TestWorkspaces.seedCategory(categoryDAO, workspaceId, name = "child", parentId = categoryId)
+        val archived = TestWorkspaces.seedCategory(categoryDAO, workspaceId, name = "gone", parentId = child, archived = true)
+        val sibling = TestWorkspaces.seedCategory(categoryDAO, workspaceId, name = "sibling")
+        operation(day(1), "-1.0000")
+        operation(day(2), "-1.0000", category = child)
+        operation(day(3), "-1.0000", category = archived)
+        operation(day(4), "-1.0000", category = sibling)
+        TestWorkspaces.seedTransferPair(operationDAO, workspaceId, accountId, otherAccountId, occurredAt = day(5))
+
+        assertEquals(listOf(3, 2, 1), days(body("$workspaceFeed?categoryIds=$categoryId")))
+        assertEquals(listOf(3, 2), days(body("$workspaceFeed?categoryIds=$child")))
+        assertEquals(listOf(4, 3, 2), days(body("$workspaceFeed?categoryIds=$child,$sibling")))
+        assertEquals(emptyList(), days(body("$workspaceFeed?categoryIds=$categoryId&kinds=TRANSFER")))
+    }
+
+    @Test
+    fun `accountIds and categoryIds narrow together`() {
+        val sibling = TestWorkspaces.seedCategory(categoryDAO, workspaceId, name = "sibling")
+        operation(day(1), "-1.0000")
+        operation(day(2), "-1.0000", account = otherAccountId)
+        operation(day(3), "-1.0000", category = sibling)
+
+        assertEquals(listOf(1), days(body("$workspaceFeed?accountIds=$accountId&categoryIds=$categoryId")))
+    }
+
+    @Test
+    fun `a filtered page says nothing follows when only filtered-out items do`() {
+        operation(day(1), "-1.0000", account = otherAccountId)
+        operation(day(2), "-1.0000")
+        operation(day(3), "-1.0000", account = otherAccountId)
+
+        val page = body("$workspaceFeed?accountIds=$accountId&size=1")
+
+        assertEquals(listOf(2), days(page))
+        assertNull(older(page))
+        assertNull(newer(page))
+        assertEquals(listOf(2), days(body("$workspaceFeed?accountIds=$accountId&at=${cursor(body("$workspaceFeed?size=1"))}")))
+    }
+
+    @Test
+    fun `an account or category that is not this workspace's is refused, naming the field`() {
+        val elsewhere = TestWorkspaces.create(workspaceDAO, usersDAO, name = "other-workspace")
+        val foreignAccount = TestWorkspaces.seedAccount(accountDAO, elsewhere, name = "foreign", currency = "EUR")
+        val foreignCategory = TestWorkspaces.seedCategory(categoryDAO, elsewhere)
+
+        listOf(
+            "accountIds=$foreignAccount" to "accountIds",
+            "accountIds=$accountId,${UUID.randomUUID()}" to "accountIds",
+            "categoryIds=$foreignCategory" to "categoryIds",
+            "categoryIds=${UUID.randomUUID()}" to "categoryIds",
+        ).forEach { (query, field) ->
+            read("$workspaceFeed?$query")
+                .andExpect(status().isBadRequest)
+                .andExpect(jsonPath("$.errors[0].field").value(field))
+        }
+    }
+
+    @Test
     fun `kinds the workspace's feed never has are refused`() {
         listOf("BALANCE_ANCHOR", "DIFFERENCE", "DIFFERENCE,OPERATION").forEach {
             read("$workspaceFeed?kinds=$it")
@@ -511,7 +595,8 @@ class FeedRestControllerTest(
     private fun operation(
         occurredAt: LocalDateTime,
         amount: String,
-        account: UUID = accountId
+        account: UUID = accountId,
+        category: UUID = categoryId,
     ): UUID = operationDAO.create(
         OperationProjection(
             id = UUID.randomUUID(),
@@ -519,7 +604,7 @@ class FeedRestControllerTest(
             amount = BigDecimal(amount),
             kind = if (amount.startsWith("-")) OperationKind.EXPENSE else OperationKind.INCOME,
             accountId = account,
-            categoryId = categoryId,
+            categoryId = category,
             transferId = null,
             counterpartId = null,
             comment = null,

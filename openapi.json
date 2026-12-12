@@ -2656,6 +2656,32 @@
             },
             "uniqueItems" : true
           }
+        }, {
+          "name" : "accountIds",
+          "in" : "query",
+          "description" : "Operations on these accounts and transfers touching any of them",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "uniqueItems" : true
+          }
+        }, {
+          "name" : "categoryIds",
+          "in" : "query",
+          "description" : "Operations in these categories or their subcategories; transfers have none",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "uniqueItems" : true
+          }
         } ],
         "responses" : {
           "200" : {
@@ -2669,7 +2695,7 @@
             }
           },
           "400" : {
-            "description" : "Malformed cursor, more than one cursor, `size` out of range, `from` not before `to`, or a kind this feed never has",
+            "description" : "Malformed cursor, more than one cursor, `size` out of range, `from` not before `to`, a kind this feed never has, or an account or category not in this workspace",
             "content" : {
               "application/problem+json" : {
                 "schema" : {

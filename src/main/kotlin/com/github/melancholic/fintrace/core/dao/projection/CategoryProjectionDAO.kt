@@ -24,7 +24,7 @@ interface CategoryProjectionDAO : TouchableProjectionDAO<CategoryProjection> {
     override fun touch(
         workspaceId: UUID,
         ids: Set<UUID>,
-        touchedAt: LocalDateTime
+        touchedAt: LocalDateTime,
     )
 
     fun getByIdAsOptional(workspaceId: UUID, categoryId: UUID): Optional<CategoryProjection>
@@ -38,7 +38,7 @@ interface CategoryProjectionDAO : TouchableProjectionDAO<CategoryProjection> {
 
 @Repository
 class CategoryProjectionDAOImpl(
-    private val jdbc: JdbcClient
+    private val jdbc: JdbcClient,
 ) : CategoryProjectionDAO {
     override fun create(projection: CategoryProjection): UUID = try {
         jdbc.sql(INSERT)
@@ -57,7 +57,7 @@ class CategoryProjectionDAOImpl(
     } catch (_: DuplicateKeyException) {
         throw ActionConflictException(
             CoreErrorCode.ID_TAKEN,
-            "Couldn't create category '${projection.id}': that id is already taken"
+            "Couldn't create category '${projection.id}': that id is already taken",
         )
     }
 
@@ -84,7 +84,7 @@ class CategoryProjectionDAOImpl(
     override fun touch(
         workspaceId: UUID,
         ids: Set<UUID>,
-        touchedAt: LocalDateTime
+        touchedAt: LocalDateTime,
     ) {
         jdbc.sql(TOUCH)
             .param("workspaceId", workspaceId)

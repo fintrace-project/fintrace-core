@@ -150,7 +150,7 @@ class WorkspacesRestController(
         ApiResponse(
             responseCode = "400",
             description = "Malformed cursor, more than one cursor, `size` out of range, `from` not before `to`, " +
-                "or a kind this feed never has"
+                "a kind this feed never has, or an account or category not in this workspace"
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
@@ -173,6 +173,10 @@ class WorkspacesRestController(
         @RequestParam("to", required = false) to: LocalDateTime? = null,
         @Parameter(description = "`OPERATION` and `TRANSFER` only")
         @RequestParam("kinds", required = false) kinds: Set<FeedItemType> = FeedItemType.WORKSPACE_FEED_KINDS,
+        @Parameter(description = "Operations on these accounts and transfers touching any of them")
+        @RequestParam("accountIds", required = false) accountIds: Set<UUID> = emptySet(),
+        @Parameter(description = "Operations in these categories or their subcategories; transfers have none")
+        @RequestParam("categoryIds", required = false) categoryIds: Set<UUID> = emptySet(),
     ): ResponseEntity<PagedListResponse<WorkspaceFeedItemDTO>> {
         val (items, older, newer) = feedFacade.getFeedItems(
             workspaceId = workspaceId,
@@ -183,7 +187,9 @@ class WorkspacesRestController(
                 at = at,
                 from = from,
                 to = to,
-                kinds = kinds
+                kinds = kinds,
+                accountIds = accountIds,
+                categoryIds = categoryIds,
             )
         )
 

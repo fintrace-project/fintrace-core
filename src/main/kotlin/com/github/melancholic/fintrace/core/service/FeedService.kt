@@ -1,6 +1,7 @@
 package com.github.melancholic.fintrace.core.service
 
 import com.github.melancholic.fintrace.core.dao.FeedDAO
+import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
 import com.github.melancholic.fintrace.core.domain.entity.*
 import com.github.melancholic.fintrace.core.exception.ValidationError
 import com.github.melancholic.fintrace.core.util.FeedPositionCodec.decode
@@ -20,6 +21,7 @@ sealed interface FeedService {
 @Service
 class FeedServiceImpl(
     private val feedDAO: FeedDAO,
+    private val categoryDAO: CategoryProjectionDAO,
 ) : FeedService {
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -38,7 +40,11 @@ class FeedServiceImpl(
             accountId = accountId,
             from = request.from,
             to = request.to,
-            types = request.kinds
+            types = request.kinds,
+            accountIds = request.accountIds,
+            categoryIds = request.categoryIds
+                .flatMap { categoryDAO.findSubtreeIds(workspaceId, it) }
+                .toSet(),
         )
 
         val seek = seekOf(request.older, request.newer, request.at)

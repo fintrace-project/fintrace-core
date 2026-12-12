@@ -57,6 +57,15 @@ class FeedDAOImpl(
             "limit" to limit,
         )
 
+        if (filter.accountIds.isNotEmpty()) {
+            conditions += "(account_id IN (:accountIds) OR source_account_id IN (:accountIds) OR target_account_id IN (:accountIds))"
+            params["accountIds"] = filter.accountIds
+        }
+        if (filter.categoryIds.isNotEmpty()) {
+            conditions += "category_id IN (:categoryIds)"
+            params["categoryIds"] = filter.categoryIds
+        }
+
         filter.from?.let {
             conditions += "occurred_at >= :from"
             params["from"] = it

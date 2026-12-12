@@ -21,6 +21,11 @@ interface CategoryValidationService {
     fun validate(createCommand: CreateCategoryCommand)
     fun validate(reviseCommand: ReviseCategoryCommand)
     fun validate(setArchivedCommand: SetCategoryArchivedCommand)
+    fun checkExists(
+        workspaceId: UUID,
+        categoryIds: Set<UUID>,
+        fieldName: String
+    )
 }
 
 @Service
@@ -63,6 +68,18 @@ class CategoryValidationServiceImpl(
                     "Couldn't restore category '${category.id}': its parent '${category.parentId}' is archived; restore the parent first"
                 )
             }
+        }
+    }
+
+    override fun checkExists(
+        workspaceId: UUID,
+        categoryIds: Set<UUID>,
+        fieldName: String
+    ) {
+        val known = categoryDAO.getAllCategories(workspaceId, includeArchived = true).map { it.id }.toSet()
+        val unknown = categoryIds - known
+        if (unknown.isNotEmpty()) {
+            throw ValidationError("Categories not found (workspaceId='$workspaceId', categoryIds=$unknown)", fieldName)
         }
     }
 

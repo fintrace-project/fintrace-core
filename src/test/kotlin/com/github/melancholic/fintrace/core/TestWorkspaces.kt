@@ -121,14 +121,16 @@ internal object TestWorkspaces {
         workspaceId: UUID,
         kind: CategoryKind = CategoryKind.EXPENSE,
         name: String = "seeded-category",
+        parentId: UUID? = null,
+        archived: Boolean = false,
     ): UUID = categoryDAO.create(
         CategoryProjection(
             id = UUID.randomUUID(),
             workspaceId = workspaceId,
-            parentId = null,
+            parentId = parentId,
             name = name,
             kind = kind,
-            archived = false,
+            archived = archived,
             systemCode = null,
             icon = null,
             externalRef = null,

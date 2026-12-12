@@ -7,6 +7,8 @@ import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.security.IdentityProvider
 import com.github.melancholic.fintrace.core.service.FeedService
 import com.github.melancholic.fintrace.core.service.WorkspaceService
+import com.github.melancholic.fintrace.core.validation.AccountValidationService
+import com.github.melancholic.fintrace.core.validation.CategoryValidationService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.*
@@ -25,6 +27,8 @@ class FeedFacadeImpl(
     private val workspaceService: WorkspaceService,
     private val identityProvider: IdentityProvider,
     private val accountDAO: AccountProjectionDAO,
+    private val accountValidationService: AccountValidationService,
+    private val categoryValidationService: CategoryValidationService,
     private val feedService: FeedService
 ) : FeedFacade {
 
@@ -37,6 +41,12 @@ class FeedFacadeImpl(
         workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
         if (accountId != null && !accountDAO.exists(workspaceId, accountId)) {
             throw NotFoundEntityException("Account with id=$accountId not found in workspace")
+        }
+        if (request.accountIds.isNotEmpty()) {
+            accountValidationService.checkExists(workspaceId, request.accountIds, true, "accountIds")
+        }
+        if (request.categoryIds.isNotEmpty()) {
+            categoryValidationService.checkExists(workspaceId, request.categoryIds, "categoryIds")
         }
         return feedService.getFeed(workspaceId = workspaceId, accountId = accountId, request = request)
     }

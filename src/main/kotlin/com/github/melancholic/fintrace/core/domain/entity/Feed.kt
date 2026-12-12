@@ -29,7 +29,9 @@ data class FeedFilter(
     val accountId: UUID? = null,
     val from: LocalDateTime?,
     val to: LocalDateTime?,
-    val types: Set<FeedItemType>
+    val types: Set<FeedItemType>,
+    val accountIds: Set<UUID> = emptySet(),
+    val categoryIds: Set<UUID> = emptySet(),
 )
 
 sealed interface FeedSeek {
@@ -97,7 +99,9 @@ data class FeedRequest(
     val at: String?,
     val from: LocalDateTime?,
     val to: LocalDateTime?,
-    val kinds: Set<FeedItemType>
+    val kinds: Set<FeedItemType>,
+    val accountIds: Set<UUID> = emptySet(),
+    val categoryIds: Set<UUID> = emptySet(),
 )
 
 data class FeedPage(
