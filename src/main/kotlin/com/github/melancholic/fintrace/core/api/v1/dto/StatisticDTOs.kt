@@ -55,6 +55,7 @@ data class BalancesSeriesResponse(
     val from: LocalDate,
     val to: LocalDate,
     val buckets: List<BalancesSeriesBucketResponse>,
+    val totals: CurrencyAmountsResponse,
 )
 
 data class BalancesSeriesBucketResponse(

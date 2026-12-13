@@ -144,11 +144,26 @@ class StatisticServiceImpl(
             includeArchived
         )
 
+        // Change starts at the first activity day's closing balance, or before a requested `from`
+        val openingDay = if (startDate == null) from else buckets.firstStart.minusDays(1)
+        val opening = SeriesOpening(
+            openingDay,
+            statisticDAO.getBalanceSeries(
+                workspaceId,
+                splitByBuckets(Granularity.DAY, openingDay, openingDay),
+                openingDay.plusDays(1).atStartOfDay(),
+                accountIds,
+                includeArchived
+            )
+        )
+        val convert = converterTo(targetCurrency)
+
         return BalancesSeries(
             granularity = granularity,
             from = buckets.firstStart,
             to = buckets.end,
-            buckets = rows.toSeriesBuckets(granularity, to, targetCurrency, converterTo(targetCurrency))
+            buckets = rows.toSeriesBuckets(granularity, to, opening, targetCurrency, convert),
+            totals = rows.toSeriesTotals(granularity, to, opening, targetCurrency, convert)
         )
     }
 
@@ -334,7 +349,8 @@ class StatisticServiceImpl(
             granularity = granularity,
             from = window.firstStart,
             to = window.end,
-            buckets = emptyList()
+            buckets = emptyList(),
+            totals = CurrencyAmounts.EMPTY,
         )
     }
 

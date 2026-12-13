@@ -9,6 +9,7 @@ data class BalancesSeries(
     val from: LocalDate,
     val to: LocalDate,
     val buckets: List<BalancesSeriesBucket>,
+    val totals: CurrencyAmounts,
 )
 
 enum class Granularity(

@@ -117,6 +117,68 @@ class BalanceSeriesRestControllerTest(
     }
 
     @Test
+    fun `each bucket's change is measured from the previous bucket's end, the first from the day before from`() {
+        anchor(wallet, "2025-12-20T09:00:00", "50.0000")
+        anchor(wallet, "2026-01-10T09:00:00", "80.0000")
+        anchor(wallet, "2026-02-10T09:00:00", "60.0000")
+
+        mvc.perform(get("$seriesPath?granularity=MONTH&from=2026-01-01&to=2026-02-28").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.buckets.length()").value(2))
+            .andExpect(jsonPath("$.buckets[0].balance.byCurrency[0].change").value(30.0000))
+            .andExpect(jsonPath("$.buckets[0].balance.byCurrency[0].changeRatio").value(0.6))
+            .andExpect(jsonPath("$.buckets[0].balance.converted.change").value(30.00))
+            .andExpect(jsonPath("$.buckets[1].balance.byCurrency[0].change").value(-20.0000))
+            .andExpect(jsonPath("$.buckets[1].balance.byCurrency[0].changeRatio").value(-0.25))
+    }
+
+    @Test
+    fun `totals carry the last balance and its change over the whole series`() {
+        anchor(wallet, "2025-12-20T09:00:00", "50.0000")
+        anchor(wallet, "2026-02-10T09:00:00", "60.0000")
+
+        mvc.perform(get("$seriesPath?granularity=MONTH&from=2026-01-01&to=2026-02-28").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.totals.byCurrency[0].total").value(60.0000))
+            .andExpect(jsonPath("$.totals.byCurrency[0].change").value(10.0000))
+            .andExpect(jsonPath("$.totals.byCurrency[0].changeRatio").value(0.2))
+            .andExpect(jsonPath("$.totals.converted.total").value(60.00))
+            .andExpect(jsonPath("$.totals.converted.change").value(10.00))
+    }
+
+    @Test
+    fun `from the first activity the first change is measured from that day's closing balance`() {
+        anchor(wallet, "2026-01-10T09:00:00", "100.0000")
+        anchor(wallet, "2026-01-10T18:00:00", "90.0000")
+        anchor(wallet, "2026-02-10T09:00:00", "135.0000")
+
+        mvc.perform(get("$seriesPath?granularity=YEAR&to=2026-03-31").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.buckets.length()").value(1))
+            .andExpect(jsonPath("$.buckets[0].balance.byCurrency[0].change").value(45.0000))
+            .andExpect(jsonPath("$.buckets[0].balance.byCurrency[0].changeRatio").value(0.5))
+            .andExpect(jsonPath("$.totals.byCurrency[0].change").value(45.0000))
+    }
+
+    @Test
+    fun `a requested from is measured from the day before it, opening balances counted as change`() {
+        anchor(wallet, "2026-01-10T09:00:00", "100.0000")
+
+        mvc.perform(get("$seriesPath?granularity=YEAR&from=2026-01-01&to=2026-03-31").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.buckets[0].balance.byCurrency[0].change").value(100.0000))
+            .andExpect(jsonPath("$.buckets[0].balance.byCurrency[0].changeRatio").doesNotExist())
+    }
+
+    @Test
+    fun `an empty series answers empty totals`() {
+        mvc.perform(get("$seriesPath?granularity=MONTH").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.totals.byCurrency.length()").value(0))
+            .andExpect(jsonPath("$.totals.converted").doesNotExist())
+    }
+
+    @Test
     fun `filters by accountIds`() {
         val savings = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "savings", currency = "GBP")
         anchor(wallet, "2026-01-10T09:00:00", "100.0000")
