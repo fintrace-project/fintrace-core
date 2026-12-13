@@ -163,7 +163,8 @@ class StatisticServiceImpl(
             from = buckets.firstStart,
             to = buckets.end,
             buckets = rows.toSeriesBuckets(granularity, to, opening, targetCurrency, convert),
-            totals = rows.toSeriesTotals(granularity, to, opening, targetCurrency, convert)
+            totals = rows.toSeriesTotals(granularity, to, opening, targetCurrency, convert),
+            opening = opening.toAmounts(targetCurrency, convert)
         )
     }
 
@@ -351,6 +352,7 @@ class StatisticServiceImpl(
             to = window.end,
             buckets = emptyList(),
             totals = CurrencyAmounts.EMPTY,
+            opening = CurrencyAmounts.EMPTY,
         )
     }
 

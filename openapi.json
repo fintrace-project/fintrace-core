@@ -4369,9 +4369,12 @@
           },
           "totals" : {
             "$ref" : "#/components/schemas/CurrencyAmountsResponse"
+          },
+          "opening" : {
+            "$ref" : "#/components/schemas/CurrencyAmountsResponse"
           }
         },
-        "required" : [ "buckets", "from", "granularity", "to", "totals" ]
+        "required" : [ "buckets", "from", "granularity", "opening", "to", "totals" ]
       },
       "BalancesByCurrenciesResponse" : {
         "type" : "object",

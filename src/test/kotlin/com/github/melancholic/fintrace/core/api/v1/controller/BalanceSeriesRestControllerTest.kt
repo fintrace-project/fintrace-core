@@ -158,6 +158,8 @@ class BalanceSeriesRestControllerTest(
             .andExpect(jsonPath("$.buckets[0].balance.byCurrency[0].change").value(45.0000))
             .andExpect(jsonPath("$.buckets[0].balance.byCurrency[0].changeRatio").value(0.5))
             .andExpect(jsonPath("$.totals.byCurrency[0].change").value(45.0000))
+            .andExpect(jsonPath("$.opening.byCurrency[0].total").value(90.0000))
+            .andExpect(jsonPath("$.opening.converted.total").value(90.00))
     }
 
     @Test
@@ -168,6 +170,7 @@ class BalanceSeriesRestControllerTest(
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.buckets[0].balance.byCurrency[0].change").value(100.0000))
             .andExpect(jsonPath("$.buckets[0].balance.byCurrency[0].changeRatio").doesNotExist())
+            .andExpect(jsonPath("$.opening.byCurrency[0].total").value(0))
     }
 
     @Test
@@ -176,6 +179,7 @@ class BalanceSeriesRestControllerTest(
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.totals.byCurrency.length()").value(0))
             .andExpect(jsonPath("$.totals.converted").doesNotExist())
+            .andExpect(jsonPath("$.opening.byCurrency.length()").value(0))
     }
 
     @Test

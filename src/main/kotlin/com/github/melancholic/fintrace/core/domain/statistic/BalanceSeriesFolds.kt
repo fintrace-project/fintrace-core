@@ -33,6 +33,13 @@ fun List<BalanceSeriesRow>.toSeriesTotals(
     return ends.last().amountsSince(ends.first(), targetCurrency, convert)
 }
 
+fun SeriesOpening.toAmounts(targetCurrency: String, convert: Converter): CurrencyAmounts = rows.convertedSums(
+    currency = BalanceSeriesRow::currency,
+    total = BalanceSeriesRow::total,
+    dateOf = { date },
+    convert = convert
+).toAmounts(targetCurrency)
+
 private class BucketEnd(
     val start: LocalDate,
     val date: LocalDate,

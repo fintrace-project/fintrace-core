@@ -128,6 +128,16 @@ class BalanceSeriesFoldsTest {
         assertAmount("20", totals.converted!!.change)
     }
 
+    @Test
+    fun `the opening converts at its own day`() {
+        val dates = mutableListOf<LocalDate>()
+        val amounts = opening(LocalDate.parse("2026-01-10"), "50").toAmounts("EUR", recording(dates))
+
+        assertAmount("50", amounts.byCurrency.single().total)
+        assertAmount("100", amounts.converted!!.total)
+        assertEquals(listOf(LocalDate.parse("2026-01-10")), dates)
+    }
+
     private fun assertAmount(expected: String, actual: BigDecimal?) =
         assertEquals(0, BigDecimal(expected).compareTo(actual), "expected $expected, was $actual")
 
