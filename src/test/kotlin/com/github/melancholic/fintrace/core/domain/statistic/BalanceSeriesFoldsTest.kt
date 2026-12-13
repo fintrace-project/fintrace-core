@@ -117,6 +117,29 @@ class BalanceSeriesFoldsTest {
     }
 
     @Test
+    fun `a start that did not convert leaves the total whole and answers no converted change`() {
+        val jan31 = LocalDate.parse("2026-01-31")
+        val convert: Converter = { amount, date ->
+            if (date == jan31) {
+                ConvertibleAmount(amount.currency, amount.total, amount.total * BigDecimal("2"), date)
+            } else {
+                ConvertibleAmount(amount.currency, amount.total, null, null)
+            }
+        }
+        val bucket = listOf(row("2026-01-01", "80"))
+            .toSeriesBuckets(Granularity.MONTH, feb28, opening(dec31, "50"), "EUR", convert)
+            .single()
+
+        val converted = bucket.balance.converted!!
+        assertAmount("160", converted.total)
+        assertEquals(listOf("USD"), converted.coveredCurrencies)
+        assertNull(converted.change)
+        assertNull(converted.changeRatio)
+        assertEquals(jan31, converted.ratesAsOf)
+        assertAmount("30", bucket.balance.byCurrency.single().change)
+    }
+
+    @Test
     fun `the totals measure the last bucket from the opening`() {
         val totals = listOf(row("2026-01-01", "80"), row("2026-02-01", "60"))
             .toSeriesTotals(Granularity.MONTH, feb28, opening(dec31, "50"), "EUR", recording(mutableListOf()))

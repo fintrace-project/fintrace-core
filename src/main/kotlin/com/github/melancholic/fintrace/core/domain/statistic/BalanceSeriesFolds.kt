@@ -63,4 +63,4 @@ private fun BucketEnd.amountsSince(
     targetCurrency: String,
     convert: Converter
 ) = totals.map { (currency, total) -> CurrencyBalance(currency, total, start.totals[currency] ?: BigDecimal.ZERO) }
-    .toCurrencyAmounts(targetCurrency, asOf = date, since = start.date, convert = convert)
+    .toBucketAmounts(targetCurrency, asOf = date, since = start.date, convert = convert)

@@ -32,6 +32,29 @@ internal fun List<CurrencyBalance>.toCurrencyAmounts(
     )
 }
 
+internal fun List<CurrencyBalance>.toBucketAmounts(
+    targetCurrency: String,
+    asOf: LocalDate,
+    since: LocalDate,
+    convert: Converter
+): CurrencyAmounts {
+    val byCurrency = map { it.toCurrencyAmount() }
+    val converted = map { convert(CurrencyAmount(it.currency, it.total), asOf) }
+        .toConvertedAmount(targetCurrency)
+        ?: return CurrencyAmounts(byCurrency, null)
+
+    val atStart = filter { it.currency in converted.coveredCurrencies }.map { it.startAt(since, convert) }
+    if (atStart.any { it.converted == null }) return CurrencyAmounts(byCurrency, converted)
+
+    val startTotal = atStart.sumOf { roundToMinorUnits(it.converted!!, targetCurrency) }
+    val change = converted.total - startTotal
+    val ratesAsOf = listOfNotNull(converted.ratesAsOf, atStart.mapNotNull { it.rateDate }.minOrNull()).min()
+    return CurrencyAmounts(
+        byCurrency,
+        converted.copy(change = change, changeRatio = changeRatioOf(change, startTotal), ratesAsOf = ratesAsOf)
+    )
+}
+
 private fun CurrencyBalance.toCurrencyAmount(): CurrencyAmount {
     val start = startTotal ?: return CurrencyAmount(currency, total)
     val change = total - start
