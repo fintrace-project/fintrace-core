@@ -1,5 +1,6 @@
 package com.github.melancholic.fintrace.core.validation
 
+import com.github.melancholic.fintrace.core.config.IconsProperties
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
 import com.github.melancholic.fintrace.core.domain.command.CreateAccountCommand
 import com.github.melancholic.fintrace.core.domain.command.ReviseAccountCommand
@@ -7,6 +8,7 @@ import com.github.melancholic.fintrace.core.domain.command.SetAccountArchivedCom
 import com.github.melancholic.fintrace.core.domain.projection.AccountProjection
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.exception.ValidationError
+import com.github.melancholic.fintrace.core.service.DefaultIconRegistry
 import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
 import java.util.*
@@ -50,7 +52,7 @@ class AccountCommandValidationServiceTest {
     }
 
     private fun service(known: Set<Pair<UUID, UUID>> = emptySet(), dao: FakeAccountDAO = FakeAccountDAO(known)) =
-        dao to AccountCommandValidationServiceImpl(AccountValidationServiceImpl(dao))
+        dao to AccountCommandValidationServiceImpl(AccountValidationServiceImpl(dao, ICONS))
 
     @Test
     fun `accepts a well-formed account`() {
@@ -101,13 +103,30 @@ class AccountCommandValidationServiceTest {
     }
 
     @Test
-    fun `rejects an icon longer than the column`() {
+    fun `accepts an icon from the set`() {
         val (_, validation) = service()
-        val tooLong = "x".repeat(ValidationConstants.MAX_ICON_LENGTH + 1)
 
-        assertFailsWith<ValidationError> {
-            validation.validate(CreateAccountCommand(workspaceId = WORKSPACE, name = "cash", currency = "EUR", icon = tooLong))
+        validation.validate(CreateAccountCommand(workspaceId = WORKSPACE, name = "cash", currency = "EUR", icon = KNOWN_ICON))
+    }
+
+    @Test
+    fun `rejects an icon outside the set on create`() {
+        val (_, validation) = service()
+
+        val error = assertFailsWith<ValidationError> {
+            validation.validate(CreateAccountCommand(workspaceId = WORKSPACE, name = "cash", currency = "EUR", icon = "no-such-icon"))
         }
+        assertEquals("icon", error.field)
+    }
+
+    @Test
+    fun `rejects an icon outside the set on revise`() {
+        val (_, validation) = service(known = setOf(WORKSPACE to ACCOUNT))
+
+        val error = assertFailsWith<ValidationError> {
+            validation.validate(ReviseAccountCommand(WORKSPACE, ACCOUNT, "renamed", icon = "no-such-icon"))
+        }
+        assertEquals("icon", error.field)
     }
 
     @Test
@@ -160,5 +179,7 @@ class AccountCommandValidationServiceTest {
         val WORKSPACE: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-000000000001")
         val OTHER_WORKSPACE: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-000000000002")
         val ACCOUNT: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-4567890abcde")
+        const val KNOWN_ICON = "icon.finance.wallet"
+        val ICONS = DefaultIconRegistry(IconsProperties(listOf(KNOWN_ICON)))
     }
 }

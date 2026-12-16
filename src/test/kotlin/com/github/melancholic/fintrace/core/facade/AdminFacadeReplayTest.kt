@@ -249,7 +249,7 @@ class AdminFacadeReplayTest(
     @Test
     fun `replays an account's revisions onto one row`() {
         val account = createAccount(name = "before", currency = "CZK")
-        commandFacade.processCommand(ReviseAccountCommand(workspace, account, "after", icon = "new"))
+        commandFacade.processCommand(ReviseAccountCommand(workspace, account, "after", icon = "icon.finance.savings"))
         commandFacade.processCommand(SetAccountArchivedCommand(workspace, account, archived = true))
         val before = accounts(workspace)
 

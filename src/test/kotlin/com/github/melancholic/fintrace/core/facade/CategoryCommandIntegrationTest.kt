@@ -17,6 +17,7 @@ import com.github.melancholic.fintrace.core.domain.event.payload.CategoryCreated
 import com.github.melancholic.fintrace.core.domain.event.payload.CategoryEventPayload
 import com.github.melancholic.fintrace.core.domain.event.payload.EventPayload
 import com.github.melancholic.fintrace.core.domain.projection.CategoryProjection
+import com.github.melancholic.fintrace.core.exception.ValidationError
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -165,13 +166,35 @@ class CategoryCommandIntegrationTest(
         val food = create(parent = expenseRoot().id, name = "Food")
 
         val renamed = facade.processCommand(
-            ReviseCategoryCommand(workspaceId, food.id, food.parentId, "Dining", icon = "fork")
+            ReviseCategoryCommand(workspaceId, food.id, food.parentId, "Dining", icon = "icon.food.restaurant")
         )
 
         assertEquals("Dining", renamed.name)
         assertEquals(CategoryKind.EXPENSE, renamed.kind, "kind is carried forward")
         assertNull(renamed.systemCode, "a revision does not promote a user category to a system one")
         assertFalse(renamed.archived)
+    }
+
+    @Test
+    fun `refuses an icon outside the set on create`() {
+        val error = assertFailsWith<ValidationError> {
+            create(parent = expenseRoot().id, name = "Food", icon = "no-such-icon")
+        }
+
+        assertEquals("icon", error.field)
+    }
+
+    @Test
+    fun `refuses an icon outside the set on revise`() {
+        val food = create(parent = expenseRoot().id, name = "Food")
+
+        val error = assertFailsWith<ValidationError> {
+            facade.processCommand(
+                ReviseCategoryCommand(workspaceId, food.id, food.parentId, "Dining", icon = "no-such-icon")
+            )
+        }
+
+        assertEquals("icon", error.field)
     }
 
     @Test

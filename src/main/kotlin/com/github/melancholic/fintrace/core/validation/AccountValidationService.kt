@@ -3,8 +3,8 @@ package com.github.melancholic.fintrace.core.validation
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.exception.ValidationError
+import com.github.melancholic.fintrace.core.service.IconRegistry
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.ACCOUNT_NAME_PATTERN
-import com.github.melancholic.fintrace.core.validation.ValidationConstants.MAX_ICON_LENGTH
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.MAX_NAME_LENGTH
 import org.springframework.stereotype.Service
 import java.util.*
@@ -16,15 +16,17 @@ interface AccountValidationService {
         workspaceId: UUID,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        fieldName: String
+        fieldName: String,
     )
+
     fun checkName(name: String?)
     fun checkIcon(icon: String?)
 }
 
 @Service
 class AccountValidationServiceImpl(
-    private val accountDAO: AccountProjectionDAO
+    private val accountDAO: AccountProjectionDAO,
+    private val iconRegistry: IconRegistry,
 ) : AccountValidationService {
 
     override fun checkExists(workspaceId: UUID, accountId: UUID) {
@@ -37,7 +39,7 @@ class AccountValidationServiceImpl(
         workspaceId: UUID,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        fieldName: String
+        fieldName: String,
     ) {
         if (!accountDAO.allExists(workspaceId, accountIds, includeArchived)) {
             throw ValidationError("Not all accounts found (workspaceId='$workspaceId', accountIds=$accountIds)", fieldName)
@@ -51,7 +53,7 @@ class AccountValidationServiceImpl(
         if (name.length > MAX_NAME_LENGTH) {
             throw ValidationError(
                 "Account name must be at most $MAX_NAME_LENGTH characters, was ${name.length}",
-                "name"
+                "name",
             )
         }
         if (!NAME_REGEX.matches(name)) {
@@ -60,11 +62,8 @@ class AccountValidationServiceImpl(
     }
 
     override fun checkIcon(icon: String?) {
-        if (icon != null && icon.length > MAX_ICON_LENGTH) {
-            throw ValidationError(
-                "Account icon must be at most $MAX_ICON_LENGTH characters, was ${icon.length}",
-                "icon"
-            )
+        if (icon != null && !iconRegistry.contains(icon)) {
+            throw ValidationError("Account icon `$icon` is unknown", "icon")
         }
     }
 

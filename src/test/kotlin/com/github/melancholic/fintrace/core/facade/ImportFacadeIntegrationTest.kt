@@ -296,6 +296,46 @@ class ImportFacadeIntegrationTest(
         assertEquals(setOf(LUNCH), problem.affectedIDs)
     }
 
+    @Test
+    fun `refuses an imported account whose icon is outside the set`() {
+        val payload = envelope(
+            ImportPayloadRequest(
+                accounts = listOf(
+                    ImportAccountRequest(
+                        id = CASH,
+                        externalRef = null,
+                        name = "cash",
+                        currency = "EUR",
+                        icon = "no-such-icon",
+                        initialBalance = null,
+                        initialBalanceAt = null,
+                    ),
+                ),
+            )
+        )
+
+        val job = importFacade.importWorkspaceData(workspaceId, payload)
+
+        assertEquals(ImportJobStatus.FAILED, job.status)
+        val problem = job.problems.single()
+        assertEquals(EntityType.ACCOUNT, problem.aggregateType)
+        assertEquals(setOf(CASH), problem.affectedIDs)
+    }
+
+    @Test
+    fun `refuses an imported category whose icon is outside the set`() {
+        val payload = envelope(
+            ImportPayloadRequest(categories = listOf(category(FOOD, parentId = null).copy(icon = "no-such-icon")))
+        )
+
+        val job = importFacade.importWorkspaceData(workspaceId, payload)
+
+        assertEquals(ImportJobStatus.FAILED, job.status)
+        val problem = job.problems.single()
+        assertEquals(EntityType.CATEGORY, problem.aggregateType)
+        assertEquals(setOf(FOOD), problem.affectedIDs)
+    }
+
     // ---------------------------------------------------------------- guards
 
     @Test

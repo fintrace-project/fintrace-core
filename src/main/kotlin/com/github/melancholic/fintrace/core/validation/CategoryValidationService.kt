@@ -11,8 +11,8 @@ import com.github.melancholic.fintrace.core.exception.ActionConflictException
 import com.github.melancholic.fintrace.core.exception.CoreErrorCode
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.exception.ValidationError
+import com.github.melancholic.fintrace.core.service.IconRegistry
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.CATEGORY_NAME_PATTERN
-import com.github.melancholic.fintrace.core.validation.ValidationConstants.MAX_ICON_LENGTH
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.MAX_NAME_LENGTH
 import org.springframework.stereotype.Service
 import java.util.*
@@ -24,13 +24,14 @@ interface CategoryValidationService {
     fun checkExists(
         workspaceId: UUID,
         categoryIds: Set<UUID>,
-        fieldName: String
+        fieldName: String,
     )
 }
 
 @Service
 class CategoryValidationServiceImpl(
-    private val categoryDAO: CategoryProjectionDAO
+    private val categoryDAO: CategoryProjectionDAO,
+    private val iconRegistry: IconRegistry,
 ) : CategoryValidationService {
 
     override fun validate(createCommand: CreateCategoryCommand) {
@@ -65,7 +66,7 @@ class CategoryValidationServiceImpl(
             if (parent.archived) {
                 throw ActionConflictException(
                     CoreErrorCode.CATEGORY_ARCHIVED,
-                    "Couldn't restore category '${category.id}': its parent '${category.parentId}' is archived; restore the parent first"
+                    "Couldn't restore category '${category.id}': its parent '${category.parentId}' is archived; restore the parent first",
                 )
             }
         }
@@ -74,7 +75,7 @@ class CategoryValidationServiceImpl(
     override fun checkExists(
         workspaceId: UUID,
         categoryIds: Set<UUID>,
-        fieldName: String
+        fieldName: String,
     ) {
         val known = categoryDAO.getAllCategories(workspaceId, includeArchived = true).map { it.id }.toSet()
         val unknown = categoryIds - known
@@ -87,7 +88,7 @@ class CategoryValidationServiceImpl(
         if (category.systemCode != null) {
             throw ActionConflictException(
                 CoreErrorCode.SYSTEM_CATEGORY,
-                "Can't modify system category"
+                "Can't modify system category",
             )
         }
     }
@@ -103,7 +104,7 @@ class CategoryValidationServiceImpl(
         if (name.length > MAX_NAME_LENGTH) {
             throw ValidationError(
                 "Category name must be at most $MAX_NAME_LENGTH characters, was ${name.length}",
-                "name"
+                "name",
             )
         }
         if (!NAME_REGEX.matches(name)) {
@@ -112,18 +113,15 @@ class CategoryValidationServiceImpl(
     }
 
     private fun checkIcon(icon: String?) {
-        if (icon != null && icon.length > MAX_ICON_LENGTH) {
-            throw ValidationError(
-                "Category icon must be at most $MAX_ICON_LENGTH characters, was ${icon.length}",
-                "icon"
-            )
+        if (icon != null && !iconRegistry.contains(icon)) {
+            throw ValidationError("Category icon `$icon` is unknown", "icon")
         }
     }
 
     private fun checkParent(
         workspaceId: UUID,
         category: CategoryProjection,
-        newParentId: UUID?
+        newParentId: UUID?,
     ) {
         newParentId ?: throw ValidationError("Category parent must not be null", "parentId")
 
@@ -153,7 +151,7 @@ class CategoryValidationServiceImpl(
     private fun checkParentForCreation(
         workspaceId: UUID,
         parentId: UUID?,
-        kind: CategoryKind
+        kind: CategoryKind,
     ) {
         parentId ?: throw ValidationError("Category parent must not be null", "parentId")
 
@@ -163,7 +161,7 @@ class CategoryValidationServiceImpl(
         if (parent.archived) {
             throw ActionConflictException(
                 CoreErrorCode.CATEGORY_ARCHIVED,
-                "Can't create category under archived category"
+                "Can't create category under archived category",
             )
         }
 
@@ -178,19 +176,19 @@ class CategoryValidationServiceImpl(
 
     private class NotFoundCategoryException(
         workspaceId: UUID,
-        categoryId: UUID
+        categoryId: UUID,
     ) : NotFoundEntityException("Category not found (workspaceId='$workspaceId', categoryId='$categoryId')")
 
     private class CategoryKindConflictException :
         ActionConflictException(
             CoreErrorCode.CATEGORY_KIND_MISMATCH,
-            "Category kind should be the same as the parent id"
+            "Category kind should be the same as the parent id",
         )
 
     private class CantNestCategoryUnderOthersException :
         ActionConflictException(
             CoreErrorCode.CATEGORY_PARENT_REFUSED,
-            "Can't nest a category under an $ROOT_OTHERS_CAT_NAME category"
+            "Can't nest a category under an $ROOT_OTHERS_CAT_NAME category",
         )
 
     private companion object {

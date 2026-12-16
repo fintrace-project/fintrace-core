@@ -1,0 +1,145 @@
+fintrace:
+  icons:
+    names:
+      - icon.general.income
+      - icon.general.expense
+      - icon.general.others
+      - icon.general.misc
+
+      - icon.finance.card
+      - icon.finance.account
+      - icon.finance.safe
+      - icon.finance.cash
+      - icon.finance.wallet
+      - icon.finance.savings
+      - icon.finance.interest
+      - icon.finance.loan
+      - icon.finance.insurance
+      - icon.finance.investment
+      - icon.finance.crypto
+      - icon.finance.taxes
+      - icon.finance.fines
+      - icon.finance.fees
+      - icon.finance.exchange
+      - icon.finance.refund
+      - icon.finance.cashback
+
+      - icon.work.salary
+      - icon.work.freelance
+      - icon.work.bonus
+      - icon.work.business
+      - icon.work.rental
+      - icon.work.pension
+
+      - icon.food.groceries
+      - icon.food.restaurant
+      - icon.food.cafe
+      - icon.food.fast-food
+      - icon.food.bakery
+      - icon.food.sweets
+      - icon.food.lunch
+      - icon.food.fruit
+      - icon.food.delivery
+      - icon.food.alcohol
+      - icon.food.bar
+
+      - icon.transport.public-transport
+      - icon.transport.train
+      - icon.transport.tram
+      - icon.transport.taxi
+      - icon.transport.vehicle
+      - icon.transport.fuel
+      - icon.transport.parking
+      - icon.transport.car-service
+      - icon.transport.bike
+      - icon.transport.flight
+      - icon.transport.ferry
+
+      - icon.travel.trip
+      - icon.travel.hotel
+      - icon.travel.sightseeing
+      - icon.travel.abroad
+      - icon.travel.camping
+      - icon.travel.museum
+
+      - icon.home.house
+      - icon.home.rent
+      - icon.home.utilities
+      - icon.home.water
+      - icon.home.heating
+      - icon.home.internet
+      - icon.home.phone
+      - icon.home.tv
+      - icon.home.furniture
+      - icon.home.repair
+      - icon.home.renovation
+      - icon.home.appliances
+      - icon.home.garden
+      - icon.home.bills
+
+      - icon.health.medical
+      - icon.health.doctor
+      - icon.health.hospital
+      - icon.health.pharmacy
+      - icon.health.vaccination
+      - icon.health.dental
+      - icon.health.optics
+      - icon.health.therapy
+      - icon.health.fitness
+
+      - icon.personal.beauty
+      - icon.personal.smoking
+      - icon.personal.documents
+
+      - icon.shopping.clothes
+      - icon.shopping.shoes
+      - icon.shopping.accessories
+      - icon.shopping.jewelry
+      - icon.shopping.purchases
+      - icon.shopping.electronics
+      - icon.shopping.gadgets
+      - icon.shopping.parcels
+      - icon.shopping.gift
+
+      - icon.family.kids
+      - icon.family.toys
+      - icon.family.school
+      - icon.family.pets
+      - icon.family.pet-supplies
+      - icon.family.relatives
+      - icon.family.partner
+      - icon.family.men
+      - icon.family.women
+      - icon.family.couple
+      - icon.family.family
+
+      - icon.leisure.education
+      - icon.leisure.books
+      - icon.leisure.photo
+      - icon.leisure.hobby
+      - icon.leisure.hiking
+      - icon.leisure.flowers
+
+      - icon.entertainment.events
+      - icon.entertainment.cinema
+      - icon.entertainment.theatre
+      - icon.entertainment.concerts
+      - icon.entertainment.games
+      - icon.entertainment.party
+      - icon.entertainment.sport-events
+      - icon.entertainment.nightlife
+      - icon.entertainment.attractions
+
+      - icon.online.shopping
+      - icon.online.subscriptions
+      - icon.online.streaming
+      - icon.online.music
+      - icon.online.apps
+      - icon.online.cloud
+      - icon.online.software
+      - icon.online.hosting
+      - icon.online.ai
+
+      - icon.giving.charity
+      - icon.giving.religion
+      - icon.giving.flowers

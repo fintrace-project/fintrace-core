@@ -68,11 +68,11 @@ class CategoriesRestControllerTest(
     fun `creates a category and returns its state`() {
         // kind is absent from the request: it comes from the branch (§4.7), so the response is the
         // first place a client learns it.
-        mvc.perform(createRequest(parent = expenseRootId(), name = "Food", icon = "burger"))
+        mvc.perform(createRequest(parent = expenseRootId(), name = "Food", icon = "icon.food.fast-food"))
             .andExpect(status().isCreated)
             .andExpect(jsonPath("$.id").exists())
             .andExpect(jsonPath("$.name").value("Food"))
-            .andExpect(jsonPath("$.icon").value("burger"))
+            .andExpect(jsonPath("$.icon").value("icon.food.fast-food"))
             .andExpect(jsonPath("$.kind").value("EXPENSE"))
             .andExpect(jsonPath("$.archived").value(false))
             .andExpect(jsonPath("$.systemCode").value(nullValue()))
@@ -93,11 +93,18 @@ class CategoriesRestControllerTest(
     fun `renames a category`() {
         val food = createdId(parent = expenseRootId(), name = "Food")
 
-        mvc.perform(reviseRequest(food, parent = expenseRootId(), name = "Dining", icon = "fork"))
+        mvc.perform(reviseRequest(food, parent = expenseRootId(), name = "Dining", icon = "icon.food.restaurant"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.name").value("Dining"))
-            .andExpect(jsonPath("$.icon").value("fork"))
+            .andExpect(jsonPath("$.icon").value("icon.food.restaurant"))
             .andExpect(jsonPath("$.kind").value("EXPENSE"))
+    }
+
+    @Test
+    fun `refuses an icon outside the set, naming the field`() {
+        mvc.perform(createRequest(parent = expenseRootId(), name = "Food", icon = "no-such-icon"))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("icon"))
     }
 
     @Test

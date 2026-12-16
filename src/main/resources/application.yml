@@ -62,3 +62,8 @@ logging:
     com.github.melancholic.fintrace: ${LOG_LEVEL:INFO}
   pattern:
     correlation: "%X{traceId:-} [user=%X{userId:-}|workspace=%X{workspaceId:-}] "
+
+---
+spring:
+  config:
+    import: classpath:icons.yml

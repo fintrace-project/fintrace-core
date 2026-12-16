@@ -3017,6 +3017,31 @@
           }
         }
       }
+    },
+    "/api/v1/icons" : {
+      "get" : {
+        "tags" : [ "Icons" ],
+        "summary" : "List the icon names",
+        "operationId" : "getRegisteredIcons",
+        "responses" : {
+          "200" : {
+            "description" : "Every name an icon field accepts, in a fixed order",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListResponseIconEntryResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "description" : "Not authorized"
+          }
+        }
+      }
     }
   },
   "components" : {
@@ -4768,6 +4793,27 @@
           }
         },
         "required" : [ "userId" ]
+      },
+      "IconEntryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "ListResponseIconEntryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/IconEntryResponse"
+            }
+          }
+        },
+        "required" : [ "items" ]
       }
     },
     "securitySchemes" : {

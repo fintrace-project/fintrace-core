@@ -52,12 +52,12 @@ class AccountsRestControllerTest(
     fun `creates an account and returns its state`() {
         // The response carries what the client could not know: the id, the server's recordedAt,
         // and the archived flag it never sent.
-        mvc.perform(createRequest(body(name = "cash-eur", currency = "EUR", icon = "wallet")))
+        mvc.perform(createRequest(body(name = "cash-eur", currency = "EUR", icon = "icon.finance.wallet")))
             .andExpect(status().isCreated)
             .andExpect(jsonPath("$.id").exists())
             .andExpect(jsonPath("$.name").value("cash-eur"))
             .andExpect(jsonPath("$.currency").value("EUR"))
-            .andExpect(jsonPath("$.icon").value("wallet"))
+            .andExpect(jsonPath("$.icon").value("icon.finance.wallet"))
             .andExpect(jsonPath("$.archived").value(false))
             .andExpect(jsonPath("$.recordedAt").exists())
     }
@@ -74,14 +74,14 @@ class AccountsRestControllerTest(
 
     @Test
     fun `returns the account with the fields the mapper exposes`() {
-        val id = createdId(name = "cash-eur", currency = "EUR", icon = "wallet")
+        val id = createdId(name = "cash-eur", currency = "EUR", icon = "icon.finance.wallet")
 
         mvc.perform(get("$accountsPath/$id").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.id").value(id.toString()))
             .andExpect(jsonPath("$.name").value("cash-eur"))
             .andExpect(jsonPath("$.currency").value("EUR"))
-            .andExpect(jsonPath("$.icon").value("wallet"))
+            .andExpect(jsonPath("$.icon").value("icon.finance.wallet"))
             .andExpect(jsonPath("$.archived").value(false))
             .andExpect(jsonPath("$.recordedAt").exists())
     }
@@ -119,15 +119,15 @@ class AccountsRestControllerTest(
         mvc.perform(
             put("$accountsPath/$id").with(user(USER)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"name":"after","icon":"new"}""")
+                .content("""{"name":"after","icon":"icon.finance.savings"}""")
         )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.name").value("after"))
-            .andExpect(jsonPath("$.icon").value("new"))
+            .andExpect(jsonPath("$.icon").value("icon.finance.savings"))
 
         mvc.perform(get("$accountsPath/$id").with(user(USER)))
             .andExpect(jsonPath("$.name").value("after"))
-            .andExpect(jsonPath("$.icon").value("new"))
+            .andExpect(jsonPath("$.icon").value("icon.finance.savings"))
     }
 
     @Test

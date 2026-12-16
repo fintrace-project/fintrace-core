@@ -57,7 +57,7 @@ class AccountCommandIntegrationTest(
 
     @Test
     fun `creates an account and its event`() {
-        val id = create(name = "cash-eur", currency = "EUR", icon = "wallet")
+        val id = create(name = "cash-eur", currency = "EUR", icon = "icon.finance.wallet")
 
         assertEquals(1, count("t_accounts"))
         assertEquals(1, count("t_events"))
@@ -65,7 +65,7 @@ class AccountCommandIntegrationTest(
         val row = account(id)
         assertEquals("cash-eur", row.name)
         assertEquals("EUR", row.currency)
-        assertEquals("wallet", row.icon)
+        assertEquals("icon.finance.wallet", row.icon)
         assertEquals(false, row.archived, "a new account is not archived")
     }
 
@@ -101,14 +101,14 @@ class AccountCommandIntegrationTest(
 
     @Test
     fun `renames an account in place`() {
-        val id = create(name = "before", icon = "old")
+        val id = create(name = "before", icon = "icon.finance.cash")
 
-        facade.processCommand(ReviseAccountCommand(workspaceId, id, name = "after", icon = "new"))
+        facade.processCommand(ReviseAccountCommand(workspaceId, id, name = "after", icon = "icon.finance.savings"))
 
         assertEquals(1, count("t_accounts"), "a revision replaces rather than adds")
         assertEquals(2, count("t_events"))
         assertEquals("after", account(id).name)
-        assertEquals("new", account(id).icon)
+        assertEquals("icon.finance.savings", account(id).icon)
     }
 
     @Test
@@ -135,7 +135,7 @@ class AccountCommandIntegrationTest(
 
     @Test
     fun `a revision can clear the icon`() {
-        val id = create(icon = "wallet")
+        val id = create(icon = "icon.finance.wallet")
 
         facade.processCommand(ReviseAccountCommand(workspaceId, id, name = "cash", icon = null))
 
@@ -156,14 +156,14 @@ class AccountCommandIntegrationTest(
 
     @Test
     fun `archiving keeps the name and currency`() {
-        val id = create(name = "savings", currency = "GBP", icon = "piggy")
+        val id = create(name = "savings", currency = "GBP", icon = "icon.finance.savings")
 
         facade.processCommand(SetAccountArchivedCommand(workspaceId, id, archived = true))
 
         val row = account(id)
         assertEquals("savings", row.name)
         assertEquals("GBP", row.currency)
-        assertEquals("piggy", row.icon)
+        assertEquals("icon.finance.savings", row.icon)
     }
 
     @Test
