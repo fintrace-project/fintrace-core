@@ -28,8 +28,8 @@ class IconRegistryTest(
     }
 
     @Test
-    fun `the registry holds the file's names in the file's order`() {
-        assertEquals(properties.names, names.toList())
+    fun `the registry holds the file's names in name order`() {
+        assertEquals(properties.names.sorted(), names.toList())
     }
 
     @Test
