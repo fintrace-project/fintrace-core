@@ -99,7 +99,6 @@ fintrace:
       - icon.shopping.electronics
       - icon.shopping.gadgets
       - icon.shopping.parcels
-      - icon.shopping.gift
 
       - icon.family.kids
       - icon.family.toys
@@ -142,4 +141,5 @@ fintrace:
 
       - icon.giving.charity
       - icon.giving.religion
+      - icon.giving.gift
       - icon.giving.flowers
