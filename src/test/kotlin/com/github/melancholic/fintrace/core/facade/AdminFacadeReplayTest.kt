@@ -20,7 +20,6 @@ import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
 import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -377,18 +376,18 @@ class AdminFacadeReplayTest(
                 workspaceId = ws,
                 accountId = card,
                 value = BigDecimal("30.0000"),
-                occurredAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS),
+                occurredAt = OCCURRED_AT,
             )
         )
         val deletedAnchor = commandFacade.processCommand(
             CreateBalanceAnchorCommand(
                 workspaceId = ws,
-                accountId = cash,
+                accountId = card,
                 value = BigDecimal("25.0000"),
-                occurredAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS),
+                occurredAt = OCCURRED_AT.plusDays(1),
             )
         ).projection.id
-        commandFacade.processCommand(CancelBalanceAnchorCommand(workspaceId = ws, accountId = cash, anchorId = deletedAnchor))
+        commandFacade.processCommand(CancelBalanceAnchorCommand(workspaceId = ws, accountId = card, anchorId = deletedAnchor))
 
         val categoriesBefore = categories(ws)
         val accountsBefore = accounts(ws)
