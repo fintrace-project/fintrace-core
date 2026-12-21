@@ -348,6 +348,8 @@ class WorkspaceDAOImpl(
                 AND status = 'DELETED'
         """
 
+        const val ABANDONED_IMPORT = "status = 'IMPORTING' AND import_started_at < :staleBefore"
+
         const val RESET_STATUS_IF_ABANDONED_IMPORT = """
             UPDATE $TABLE_NAME
             SET
@@ -356,7 +358,7 @@ class WorkspaceDAOImpl(
                 import_job_id = NULL,
                 updated_at = :updatedAt,
                 version = version + 1
-            WHERE id = :workspaceId AND status = 'IMPORTING' AND import_started_at < :staleBefore
+            WHERE id = :workspaceId AND $ABANDONED_IMPORT
             RETURNING $ALL_FIELDS
         """
 
@@ -370,7 +372,7 @@ class WorkspaceDAOImpl(
                 version = version + 1
             WHERE id IN (
                 SELECT id FROM $TABLE_NAME
-                WHERE status = 'IMPORTING' AND import_started_at < :staleBefore
+                WHERE $ABANDONED_IMPORT
                 ORDER BY import_started_at
                 LIMIT :chunkSize
             )

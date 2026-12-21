@@ -15,7 +15,6 @@ import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.TransactionDefinition
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
-import java.time.Duration
 import java.time.LocalDateTime
 import java.util.*
 
@@ -169,7 +168,7 @@ class ImportLifecycleServiceImpl(
     private fun isAbandoned(workspace: Workspace): Boolean {
         if (workspace.status != WorkspaceStatus.IMPORTING) return false
         val startedAt = workspace.importStartedAt ?: return false
-        return Duration.between(startedAt, LocalDateTime.now()).toSeconds() > IMPORT_LEASE_TIME
+        return startedAt.isBefore(staleBefore())
     }
 
     private fun staleBefore(): LocalDateTime = LocalDateTime.now().minusSeconds(IMPORT_LEASE_TIME)
