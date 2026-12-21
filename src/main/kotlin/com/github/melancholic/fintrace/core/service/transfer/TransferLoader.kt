@@ -27,6 +27,13 @@ class TransferLoaderImpl(
         val target = operationProjectionDAO.getById(workspaceId, targetId)
         val targetCurrency = accountProjectionDAO.getById(workspaceId, target.accountId).currency
 
+        if (source.counterpartId != target.id || target.counterpartId != source.id) {
+            throw BrokenTransferException(
+                "Broken transfer transfer parties: the legs do not point at each other " +
+                    "(source: ${source.id} -> ${source.counterpartId}, target: ${target.id} -> ${target.counterpartId})"
+            )
+        }
+
         return Transfer(
             id = transferId,
             workspaceId = workspaceId,
