@@ -22,7 +22,8 @@ interface StatisticDAO {
         workspaceId: UUID,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        includeTransfers: Boolean
+        includeTransfers: Boolean,
+        currency: String? = null
     ): LocalDate?
 
     fun getBalanceSeries(
@@ -76,12 +77,14 @@ class StatisticDAOImpl(
         workspaceId: UUID,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        includeTransfers: Boolean
+        includeTransfers: Boolean,
+        currency: String?
     ): LocalDate? = jdbc.sql(SELECT_FIRST_OPERATION_DATE)
         .param("workspaceId", workspaceId)
         .param("accountIds", accountIds.takeIf { it.isNotEmpty() }?.toTypedArray())
         .param("includeArchived", includeArchived)
         .param("includeTransfers", includeTransfers)
+        .param("currency", currency)
         .query(LocalDate::class.java)
         .optional()
         .orElse(null)
@@ -206,6 +209,7 @@ class StatisticDAOImpl(
               AND (:includeArchived OR NOT a.archived)
               AND (:includeTransfers OR o.kind <> 'TRANSFER')
               AND (CAST(:accountIds AS uuid[]) IS NULL OR a.id = ANY (CAST(:accountIds AS uuid[])))
+              AND (CAST(:currency AS char(3)) IS NULL OR a.currency = CAST(:currency AS char(3)))
         """
 
         const val SELECT_BALANCE_SERIES = """

@@ -192,6 +192,17 @@ class TopCategoriesRestControllerTest(
     }
 
     @Test
+    fun `without from it starts at the first operation in the requested currency`() {
+        val pounds = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "pounds", currency = "GBP")
+        expense(food, "2026-01-10T09:00:00", "10.0000")
+        expense(transport, "2026-02-03T09:00:00", "50.0000", account = pounds)
+
+        mvc.perform(get("$topPath?kind=EXPENSE&currency=GBP&limit=3").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.from").value("2026-02-03"))
+    }
+
+    @Test
     fun `filters by accountIds`() {
         val card = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "card", currency = "EUR")
         expense(food, "2026-01-10T09:00:00", "10.0000")

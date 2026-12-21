@@ -213,6 +213,17 @@ class CategoryTotalsRestControllerTest(
     }
 
     @Test
+    fun `without from it starts at the first operation in the requested currency`() {
+        val pounds = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "pounds", currency = "GBP")
+        expense(food, "2026-01-10T09:00:00", "10.0000")
+        expense(food, "2026-02-03T09:00:00", "4.0000", account = pounds)
+
+        mvc.perform(get("$totalsPath?kind=EXPENSE&currency=GBP").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.from").value("2026-02-03"))
+    }
+
+    @Test
     fun `a workspace with no operation answers no rows, from and to today`() {
         val today = LocalDate.now().toString()
 

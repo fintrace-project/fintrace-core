@@ -295,7 +295,7 @@ class StatisticServiceImpl(
     ): CategoryDays {
         val to = endDate ?: timestampProvider.today()
         val from = startDate
-            ?: statisticDAO.firstOperationDate(workspaceId, accountIds, includeArchived, false)
+            ?: statisticDAO.firstOperationDate(workspaceId, accountIds, includeArchived, false, currency)
             ?: return CategoryDays(to, to, emptyList())
         if (from.isAfter(to)) {
             if (startDate != null) {
