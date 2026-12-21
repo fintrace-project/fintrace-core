@@ -5,7 +5,9 @@ import com.github.melancholic.fintrace.core.domain.entity.CategorySystemCode
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.CATEGORY_NAME_PATTERN
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.MAX_ICON_LENGTH
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.MAX_NAME_LENGTH
+import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.Pattern
 import org.hibernate.validator.constraints.Length
 import java.time.LocalDateTime
@@ -29,6 +31,40 @@ data class UpdateCategoryRequest(
     val parentId: UUID,
     @Length(max = MAX_ICON_LENGTH)
     val icon: String?
+)
+
+data class CreateCategoryTreeRequest(
+    @NotEmpty
+    @Valid
+    val nodes: List<CategoryTreeTopNodeRequest>
+)
+
+data class CategoryTreeTopNodeRequest(
+    val parentId: UUID,
+    @Length(max = MAX_NAME_LENGTH)
+    @NotBlank
+    @Pattern(regexp = CATEGORY_NAME_PATTERN)
+    val name: String,
+    @Length(max = MAX_ICON_LENGTH)
+    val icon: String?,
+    @Valid
+    val children: List<CategoryTreeNodeRequest> = emptyList()
+)
+
+data class CategoryTreeNodeRequest(
+    @Length(max = MAX_NAME_LENGTH)
+    @NotBlank
+    @Pattern(regexp = CATEGORY_NAME_PATTERN)
+    val name: String,
+    @Length(max = MAX_ICON_LENGTH)
+    val icon: String?,
+    @Valid
+    val children: List<CategoryTreeNodeRequest> = emptyList()
+)
+
+data class CategoryTreeNodeResponse(
+    val category: CategoryResponse,
+    val children: List<CategoryTreeNodeResponse>
 )
 
 data class CategoryResponse(

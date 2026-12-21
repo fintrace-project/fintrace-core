@@ -8,7 +8,9 @@ import com.github.melancholic.fintrace.core.api.v1.dto.UpdateCategoryRequest
 import com.github.melancholic.fintrace.core.config.ROOT_OTHERS_CAT_NAME
 import com.github.melancholic.fintrace.core.dao.UsersDAO
 import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
+import com.github.melancholic.fintrace.core.domain.command.CategoryTreeNode
 import com.github.melancholic.fintrace.core.domain.command.CreateCategoryCommand
+import com.github.melancholic.fintrace.core.domain.command.CreateCategoryTreeCommand
 import com.github.melancholic.fintrace.core.domain.command.ReviseCategoryCommand
 import com.github.melancholic.fintrace.core.domain.command.SetCategoryArchivedCommand
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
@@ -17,6 +19,8 @@ import com.github.melancholic.fintrace.core.domain.event.payload.CategoryCreated
 import com.github.melancholic.fintrace.core.domain.event.payload.CategoryEventPayload
 import com.github.melancholic.fintrace.core.domain.event.payload.EventPayload
 import com.github.melancholic.fintrace.core.domain.projection.CategoryProjection
+import com.github.melancholic.fintrace.core.exception.ActionConflictException
+import com.github.melancholic.fintrace.core.exception.CoreErrorCode
 import com.github.melancholic.fintrace.core.exception.ValidationError
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -473,6 +477,122 @@ class CategoryCommandIntegrationTest(
 
         assertEquals(expenseRoot().id, category(food.id).parentId)
     }
+
+    // ---------------------------------------------------------------- a tree in one command (4.32)
+
+    @Test
+    fun `creates a two-level tree under both roots, in the request's order, at one moment`() {
+        val baseline = events().size
+
+        val result = facade.processCommand(
+            tree(
+                node(expenseRoot().id, CategoryKind.EXPENSE, "Food", children = listOf(child("Cafe"), child("Shop"))),
+                node(incomeRoot().id, CategoryKind.INCOME, "Salary", children = listOf(child("Bonus", CategoryKind.INCOME))),
+            )
+        )
+
+        assertEquals(listOf("Food", "Salary"), result.map { it.category.name })
+        assertEquals(listOf("Cafe", "Shop"), result[0].children.map { it.category.name })
+        assertEquals(expenseRoot().id, result[0].category.parentId)
+        assertEquals(incomeRoot().id, result[1].category.parentId)
+        result[0].children.forEach {
+            assertEquals(result[0].category.id, category(it.category.id).parentId)
+            assertEquals(CategoryKind.EXPENSE, category(it.category.id).kind)
+        }
+        assertEquals(CategoryKind.INCOME, category(result[1].children.single().category.id).kind)
+
+        val created = events().drop(baseline)
+        assertEquals(5, created.size)
+        assertTrue(created.all { it.entityType == "CATEGORY" && it.eventType == "CREATED" })
+        assertEquals(1, created.map { payload(it.payload).recordedAt }.toSet().size, "one command, one moment")
+    }
+
+    @Test
+    fun `creates a tree of any depth`() {
+        val result = facade.processCommand(
+            tree(node(expenseRoot().id, CategoryKind.EXPENSE, "Home", children = listOf(child("Bills", children = listOf(child("Water"))))))
+        )
+
+        val bills = result.single().children.single()
+        val water = bills.children.single()
+        assertEquals(bills.category.id, category(water.category.id).parentId)
+    }
+
+    @Test
+    fun `a tree activates a NEW workspace once, touched at its moment`() {
+        val result = facade.processCommand(
+            tree(node(expenseRoot().id, CategoryKind.EXPENSE, "Food", children = listOf(child("Cafe"))))
+        )
+
+        assertEquals("ACTIVE", workspaceStatus())
+        assertEquals(result.single().category.recordedAt, TestWorkspaces.touchedAt(jdbc, "t_workspaces", workspaceId))
+    }
+
+    @Test
+    fun `an invalid child fails the whole tree, naming its path, and leaves the workspace untouched`() {
+        val before = categories().size
+        val version = workspaceVersion()
+
+        val error = assertFailsWith<ValidationError> {
+            facade.processCommand(
+                tree(node(expenseRoot().id, CategoryKind.EXPENSE, "Food", children = listOf(child("Cafe"), child("bad name!"))))
+            )
+        }
+
+        assertEquals("nodes[0].children[1].name", error.field)
+        assertEquals(before, categories().size)
+        assertEquals("NEW", workspaceStatus())
+        assertEquals(version, workspaceVersion())
+    }
+
+    @Test
+    fun `an unknown icon in a tree names the node's path`() {
+        val error = assertFailsWith<ValidationError> {
+            facade.processCommand(
+                tree(
+                    node(expenseRoot().id, CategoryKind.EXPENSE, "Food"),
+                    node(
+                        incomeRoot().id,
+                        CategoryKind.INCOME,
+                        "Salary",
+                        children = listOf(child("Bonus", CategoryKind.INCOME, icon = "no.such.icon"))
+                    ),
+                )
+            )
+        }
+
+        assertEquals("nodes[1].children[0].icon", error.field)
+    }
+
+    @Test
+    fun `a tree under an Others keeps the conflict's code and names the node`() {
+        val error = assertFailsWith<ActionConflictException> {
+            facade.processCommand(tree(node(othersOf(CategoryKind.EXPENSE).id, CategoryKind.EXPENSE, "Food")))
+        }
+
+        assertEquals(CoreErrorCode.CATEGORY_PARENT_REFUSED, error.code)
+        assertTrue(error.message!!.startsWith("nodes[0]"), error.message)
+    }
+
+    private fun workspaceVersion() = jdbc.sql("SELECT version FROM t_workspaces WHERE id = :id")
+        .param("id", workspaceId).query(Long::class.java).single()
+
+    private fun tree(vararg nodes: CategoryTreeNode) = CreateCategoryTreeCommand(workspaceId, nodes.toList())
+
+    private fun node(
+        parentId: UUID,
+        kind: CategoryKind,
+        name: String,
+        icon: String? = null,
+        children: List<CategoryTreeNode> = emptyList(),
+    ) = CategoryTreeNode(parentId, kind, name, icon, children)
+
+    private fun child(
+        name: String,
+        kind: CategoryKind = CategoryKind.EXPENSE,
+        icon: String? = null,
+        children: List<CategoryTreeNode> = emptyList(),
+    ) = CategoryTreeNode(null, kind, name, icon, children)
 
     // ---------------------------------------------------------------- helpers
 

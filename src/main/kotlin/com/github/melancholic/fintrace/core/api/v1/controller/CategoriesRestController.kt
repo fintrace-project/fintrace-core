@@ -1,7 +1,9 @@
 package com.github.melancholic.fintrace.core.api.v1.controller
 
 import com.github.melancholic.fintrace.core.api.v1.dto.CategoryResponse
+import com.github.melancholic.fintrace.core.api.v1.dto.CategoryTreeNodeResponse
 import com.github.melancholic.fintrace.core.api.v1.dto.CreateCategoryRequest
+import com.github.melancholic.fintrace.core.api.v1.dto.CreateCategoryTreeRequest
 import com.github.melancholic.fintrace.core.api.v1.dto.ListResponse
 import com.github.melancholic.fintrace.core.api.v1.dto.UpdateCategoryRequest
 import com.github.melancholic.fintrace.core.api.v1.mapper.CategoryMapper
@@ -16,6 +18,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder
@@ -54,6 +57,30 @@ class CategoriesRestController(
         return ResponseEntity
             .created(location)
             .body(mapper.toResponse(category))
+    }
+
+    @Operation(summary = "Create a category tree")
+    @ApiResponses(
+        ApiResponse(
+            responseCode = "201",
+            description = "Created all or nothing, in the request's order; each `kind` from its top-level parent's branch"
+        ),
+        ApiResponse(
+            responseCode = "400",
+            description = "Malformed body, over 200 nodes, no such parent, or an invalid node named by its path"
+        ),
+        ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
+        ApiResponse(responseCode = "409", description = "A parent is archived or an Others, named by the node's path"),
+    )
+    @PostMapping("/tree")
+    fun createCategoryTree(
+        @PathVariable("workspaceId") workspaceId: UUID,
+        @Valid @RequestBody request: CreateCategoryTreeRequest
+    ): ResponseEntity<ListResponse<CategoryTreeNodeResponse>> {
+        val tree = facade.createTree(workspaceId, request)
+        return ResponseEntity
+            .status(HttpStatus.CREATED)
+            .body(ListResponse(mapper.toTreeResponseList(tree)))
     }
 
     @Operation(summary = "Fetch a category")

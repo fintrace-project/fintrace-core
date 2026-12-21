@@ -1386,6 +1386,80 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspaceId}/categories/tree" : {
+      "post" : {
+        "tags" : [ "Categories" ],
+        "summary" : "Create a category tree",
+        "operationId" : "createCategoryTree",
+        "parameters" : [ {
+          "name" : "workspaceId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateCategoryTreeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created all or nothing, in the request's order; each `kind` from its top-level parent's branch",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListResponseCategoryTreeNodeResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Malformed body, over 200 nodes, no such parent, or an invalid node named by its path",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoreProblem"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "No such workspace for this caller",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoreProblem"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "A parent is archived or an Others, named by the node's path",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoreProblem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not authenticated"
+          },
+          "403" : {
+            "description" : "Not authorized"
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspaceId}/archive" : {
       "post" : {
         "tags" : [ "Workspaces" ],
@@ -3906,6 +3980,84 @@
           }
         },
         "required" : [ "name", "parentId" ]
+      },
+      "CategoryTreeNodeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "[\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M} \\-_\\[\\]()',’\\&#@№]*"
+          },
+          "icon" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "CategoryTreeTopNodeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "parentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "[\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M} \\-_\\[\\]()',’\\&#@№]*"
+          },
+          "icon" : {
+            "type" : [ "string", "null" ]
+          },
+          "children" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryTreeNodeRequest"
+            }
+          }
+        },
+        "required" : [ "name", "parentId" ]
+      },
+      "CreateCategoryTreeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "nodes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryTreeTopNodeRequest"
+            },
+            "minItems" : 1
+          }
+        },
+        "required" : [ "nodes" ]
+      },
+      "CategoryTreeNodeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "$ref" : "#/components/schemas/CategoryResponse"
+          },
+          "children" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryTreeNodeResponse"
+            }
+          }
+        },
+        "required" : [ "category", "children" ]
+      },
+      "ListResponseCategoryTreeNodeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryTreeNodeResponse"
+            }
+          }
+        },
+        "required" : [ "items" ]
       },
       "CreateAccountRequest" : {
         "type" : "object",

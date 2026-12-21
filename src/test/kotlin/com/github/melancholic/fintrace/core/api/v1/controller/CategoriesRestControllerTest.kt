@@ -3,8 +3,11 @@ package com.github.melancholic.fintrace.core.api.v1.controller
 import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
 import com.github.melancholic.fintrace.core.api.v1.dto.CreateWorkspaceRequest
+import com.github.melancholic.fintrace.core.dao.UsersDAO
+import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
 import com.github.melancholic.fintrace.core.facade.WorkspaceFacade
 import org.hamcrest.Matchers.containsInAnyOrder
+import org.hamcrest.Matchers.hasItem
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -39,6 +42,8 @@ class CategoriesRestControllerTest(
     @Autowired private val mvc: MockMvc,
     @Autowired private val jdbc: JdbcClient,
     @Autowired private val workspaceFacade: WorkspaceFacade,
+    @Autowired private val workspaceDAO: WorkspaceDAO,
+    @Autowired private val usersDAO: UsersDAO,
 ) {
 
     private lateinit var workspaceId: UUID
@@ -260,6 +265,93 @@ class CategoriesRestControllerTest(
         mvc.perform(post("$categoriesPath/$food/restore")).andExpect(status().isUnauthorized)
 
         assertEquals(5, count(), "four seeded plus Food; nothing written for an unauthenticated caller")
+    }
+
+    // ---------------------------------------------------------------- POST /tree (4.32)
+
+    @Test
+    fun `creates a tree and answers it nested, in the request's order`() {
+        val body = """
+            {"nodes":[
+              {"parentId":"${expenseRootId()}","name":"Food","icon":"icon.food.groceries",
+               "children":[{"name":"Cafe","icon":"icon.food.cafe"},{"name":"Shop","children":[{"name":"Bakery"}]}]},
+              {"parentId":"${incomeRootId()}","name":"Salary"}
+            ]}
+        """
+        mvc.perform(treeRequest(body))
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.items.length()").value(2))
+            .andExpect(jsonPath("$.items[0].category.name").value("Food"))
+            .andExpect(jsonPath("$.items[0].category.id").exists())
+            .andExpect(jsonPath("$.items[0].category.kind").value("EXPENSE"))
+            .andExpect(jsonPath("$.items[0].category.icon").value("icon.food.groceries"))
+            .andExpect(jsonPath("$.items[0].children[0].category.name").value("Cafe"))
+            .andExpect(jsonPath("$.items[0].children[0].category.icon").value("icon.food.cafe"))
+            .andExpect(jsonPath("$.items[0].children[1].children[0].category.name").value("Bakery"))
+            .andExpect(jsonPath("$.items[0].children[1].children[0].category.kind").value("EXPENSE"))
+            .andExpect(jsonPath("$.items[1].category.kind").value("INCOME"))
+            .andExpect(jsonPath("$.items[1].children.length()").value(0))
+
+        assertEquals(9, count(), "four seeded plus five")
+    }
+
+    @Test
+    fun `refuses a blank child name in a tree, naming its path`() {
+        mvc.perform(treeRequest("""{"nodes":[{"parentId":"${expenseRootId()}","name":"Food","children":[{"name":" "}]}]}"""))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[*].field", hasItem("nodes[0].children[0].name")))
+        assertEquals(4, count())
+    }
+
+    @Test
+    fun `refuses a tree under an unknown parent, naming it`() {
+        mvc.perform(treeRequest("""{"nodes":[{"parentId":"${UUID.randomUUID()}","name":"Food"}]}"""))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("nodes[0].parentId"))
+    }
+
+    @Test
+    fun `takes a tree of 200 categories and refuses one of 201`() {
+        val root = expenseRootId()
+        fun of(size: Int) = """{"nodes":[{"parentId":"$root","name":"Many","children":[${
+            (1 until size).joinToString(",") { """{"name":"C$it"}""" }
+        }]}]}"""
+
+        mvc.perform(treeRequest(of(201)))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("nodes"))
+        assertEquals(4, count())
+
+        mvc.perform(treeRequest(of(200))).andExpect(status().isCreated)
+        assertEquals(204, count())
+    }
+
+    @Test
+    fun `refuses an empty tree`() {
+        mvc.perform(treeRequest("""{"nodes":[]}""")).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `a tree in someone else's workspace is 404, in an archived one 409`() {
+        val theirs = workspaceDAO.create(otherUser(), CreateWorkspaceRequest("theirs", "EUR"))
+        val body = """{"nodes":[{"parentId":"${expenseRootId()}","name":"Food"}]}"""
+
+        mvc.perform(treeRequest(body, "/api/v1/workspaces/$theirs/categories/tree"))
+            .andExpect(status().isNotFound)
+
+        jdbc.sql("UPDATE t_workspaces SET status = 'ARCHIVED' WHERE id = :id").param("id", workspaceId).update()
+        mvc.perform(treeRequest(body))
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.code").value("WORKSPACE_READ_ONLY"))
+    }
+
+    private fun treeRequest(body: String, path: String = "$categoriesPath/tree") = post(path).with(user(USER)).with(csrf())
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(body)
+
+    private fun otherUser(): UUID {
+        usersDAO.createIfAbsent("stub:someone-else", "someone-else")
+        return usersDAO.getUserIdByExternalId("stub:someone-else").orElseThrow()
     }
 
     private fun createRequest(

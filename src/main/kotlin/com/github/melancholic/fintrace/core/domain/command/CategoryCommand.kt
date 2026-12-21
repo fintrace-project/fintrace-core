@@ -79,3 +79,21 @@ data class SetCategoryArchivedCommand(
     val archived: Boolean
 ) : ExistingCategoryCommand<CategoryProjection>,
     ReviseCommand<CategoryProjection>
+
+data class CreateCategoryTreeCommand(
+    override val workspaceId: UUID,
+    val nodes: List<CategoryTreeNode>
+) : CategoryCommand<List<CategoryTreeResult>>
+
+data class CategoryTreeNode(
+    val parentId: UUID?,
+    val kind: CategoryKind,
+    val name: String,
+    val icon: String?,
+    val children: List<CategoryTreeNode>
+)
+
+data class CategoryTreeResult(
+    val category: CategoryProjection,
+    val children: List<CategoryTreeResult>
+)
