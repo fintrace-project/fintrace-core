@@ -5,6 +5,8 @@ import com.github.melancholic.fintrace.core.domain.entity.CategorySystemCode
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.CATEGORY_NAME_PATTERN
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.MAX_ICON_LENGTH
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.MAX_NAME_LENGTH
+import io.swagger.v3.oas.annotations.media.ArraySchema
+import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
@@ -59,6 +61,7 @@ data class CategoryTreeNodeRequest(
     @Length(max = MAX_ICON_LENGTH)
     val icon: String?,
     @Valid
+    @ArraySchema(schema = Schema(implementation = CategoryTreeNodeRequest::class))
     val children: List<CategoryTreeNodeRequest> = emptyList()
 )
 

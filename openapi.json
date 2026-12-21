@@ -3991,6 +3991,12 @@
           },
           "icon" : {
             "type" : [ "string", "null" ]
+          },
+          "children" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryTreeNodeRequest"
+            }
           }
         },
         "required" : [ "name" ]

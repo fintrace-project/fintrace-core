@@ -111,6 +111,21 @@ class OpenApiDocumentTest(
     }
 
     @Test
+    fun `documents the category tree, its nodes nesting at every depth`() {
+        val schemas = "$.components.schemas"
+        val nodes = "#/components/schemas/CategoryTreeNodeRequest"
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/categories/tree'].post.responses.201").exists())
+            .andExpect(jsonPath("$schemas.CategoryTreeTopNodeRequest.properties.children.items['\$ref']").value(nodes))
+            // A generated client could send no grandchild without it
+            .andExpect(jsonPath("$schemas.CategoryTreeNodeRequest.properties.children.items['\$ref']").value(nodes))
+            .andExpect(
+                jsonPath("$schemas.CategoryTreeNodeResponse.properties.children.items['\$ref']")
+                    .value("#/components/schemas/CategoryTreeNodeResponse")
+            )
+    }
+
+    @Test
     fun `documents the tree conflicts`() {
         // A generated client has to know a move can be refused, or a cross-branch move or a cycle
         // looks like a server fault to it.

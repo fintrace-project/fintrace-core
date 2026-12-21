@@ -304,6 +304,41 @@ class CategoriesRestControllerTest(
     }
 
     @Test
+    fun `refuses an invalid grandchild in a tree, naming its path`() {
+        val body = """
+            {"nodes":[{"parentId":"${expenseRootId()}","name":"Food",
+              "children":[{"name":"Cafe","children":[{"name":"bad name!"}]}]}]}
+        """
+        mvc.perform(treeRequest(body))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[*].field", hasItem("nodes[0].children[0].children[0].name")))
+        assertEquals(4, count())
+    }
+
+    @Test
+    fun `refuses an unknown icon on a grandchild, naming its path`() {
+        val body = """
+            {"nodes":[{"parentId":"${expenseRootId()}","name":"Food",
+              "children":[{"name":"Cafe","children":[{"name":"Espresso","icon":"icon.no.such"}]}]}]}
+        """
+        mvc.perform(treeRequest(body))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+            .andExpect(jsonPath("$.errors[0].field").value("nodes[0].children[0].children[0].icon"))
+        assertEquals(4, count())
+    }
+
+    @Test
+    fun `refuses a tree under an Others with the conflict's code`() {
+        val others = jdbc.sql("SELECT id FROM t_categories WHERE workspace_id = :ws AND system_code = 'EXPENSE_OTHERS'")
+            .param("ws", workspaceId).query(UUID::class.java).single()
+        mvc.perform(treeRequest("""{"nodes":[{"parentId":"$others","name":"Food"}]}"""))
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.code").value("CATEGORY_PARENT_REFUSED"))
+        assertEquals(4, count())
+    }
+
+    @Test
     fun `refuses a tree under an unknown parent, naming it`() {
         mvc.perform(treeRequest("""{"nodes":[{"parentId":"${UUID.randomUUID()}","name":"Food"}]}"""))
             .andExpect(status().isBadRequest)
