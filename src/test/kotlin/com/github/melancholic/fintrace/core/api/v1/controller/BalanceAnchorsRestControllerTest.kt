@@ -1,5 +1,6 @@
 package com.github.melancholic.fintrace.core.api.v1.controller
 
+import com.github.melancholic.fintrace.core.CALLER_ZONE
 import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
 import com.github.melancholic.fintrace.core.dao.UsersDAO
@@ -96,6 +97,7 @@ class BalanceAnchorsRestControllerTest(
         mvc.perform(createRequest("20.0000")).andExpect(status().isCreated)
         mvc.perform(
             post("/api/v1/workspaces/$workspaceId/accounts/$otherAccountId/balance-anchors")
+                .param("timeZone", CALLER_ZONE.id)
                 .with(user(USER)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content(body("99.0000"))
         ).andExpect(status().isCreated)
@@ -137,6 +139,7 @@ class BalanceAnchorsRestControllerTest(
     fun `rejects an anchor on an account that does not exist`() {
         mvc.perform(
             post("/api/v1/workspaces/$workspaceId/accounts/${UUID.randomUUID()}/balance-anchors")
+                .param("timeZone", CALLER_ZONE.id)
                 .with(user(USER)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content(body())
         ).andExpect(status().isNotFound)
@@ -263,6 +266,7 @@ class BalanceAnchorsRestControllerTest(
     }
 
     private fun createRequest(value: String = "100.0000") = post(anchorsPath)
+        .param("timeZone", CALLER_ZONE.id)
         .with(user(USER))
         .with(csrf())
         .contentType(MediaType.APPLICATION_JSON)

@@ -275,7 +275,8 @@ class AdminFacadeReplayTest(
                 name = "cash",
                 currency = "EUR",
                 icon = null,
-                initialBalance = BigDecimal("1500.0000")
+                initialBalance = BigDecimal("1500.0000"),
+                initialBalanceAt = OCCURRED_AT,
             )
         ).id
         val accountsBefore = accounts(workspace)
@@ -346,7 +347,14 @@ class AdminFacadeReplayTest(
             ReviseCategoryCommand(workspaceId = ws, categoryId = snacks, parentId = food, name = "Snacks", icon = null)
         )
         val cash = commandFacade.processCommand(
-            CreateAccountCommand(workspaceId = ws, name = "cash", currency = "EUR", icon = null, initialBalance = BigDecimal("100.0000"))
+            CreateAccountCommand(
+                workspaceId = ws,
+                name = "cash",
+                currency = "EUR",
+                icon = null,
+                initialBalance = BigDecimal("100.0000"),
+                initialBalanceAt = OCCURRED_AT,
+            )
         ).id
         val card = commandFacade.processCommand(CreateAccountCommand(workspaceId = ws, name = "card", currency = "EUR", icon = null)).id
         commandFacade.processCommand(ReviseAccountCommand(workspaceId = ws, accountId = card, name = "debit-card", icon = null))

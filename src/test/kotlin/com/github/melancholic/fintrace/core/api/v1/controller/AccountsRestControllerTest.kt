@@ -1,5 +1,6 @@
 package com.github.melancholic.fintrace.core.api.v1.controller
 
+import com.github.melancholic.fintrace.core.CALLER_ZONE
 import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
 import com.github.melancholic.fintrace.core.dao.UsersDAO
@@ -278,6 +279,7 @@ class AccountsRestControllerTest(
     private fun anchorCount() = jdbc.sql("SELECT count(*) FROM t_balance_anchors").query(Int::class.java).single()
 
     private fun createRequest(body: String = body()) = post(accountsPath)
+        .param("timeZone", CALLER_ZONE.id)
         .with(user(USER))
         .with(csrf())
         .contentType(MediaType.APPLICATION_JSON)

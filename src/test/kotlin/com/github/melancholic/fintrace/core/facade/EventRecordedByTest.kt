@@ -17,6 +17,7 @@ import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.util.*
 import kotlin.test.assertEquals
 
@@ -94,6 +95,7 @@ class EventRecordedByTest(
         currency = "EUR",
         icon = null,
         initialBalance = initialBalance,
+        initialBalanceAt = initialBalance?.let { OffsetDateTime.now() },
     )
 
     private fun insertUser(): UUID = UUID.randomUUID().also { id ->

@@ -7,11 +7,13 @@ import com.github.melancholic.fintrace.core.domain.entity.CategoryTotalRow
 import com.github.melancholic.fintrace.core.domain.statistic.*
 import com.github.melancholic.fintrace.core.exception.ValidationError
 import com.github.melancholic.fintrace.core.service.conversion.CurrencyConversionService
+import com.github.melancholic.fintrace.core.service.conversion.RATES_ZONE
 import com.github.melancholic.fintrace.core.util.TimestampProvider
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.*
 
 sealed interface StatisticService {
@@ -32,6 +34,7 @@ sealed interface StatisticService {
 
     fun getBalancesSeries(
         workspaceId: UUID,
+        zone: ZoneId,
         granularity: Granularity,
         startDate: LocalDate?,
         endDate: LocalDate?,
@@ -42,6 +45,7 @@ sealed interface StatisticService {
 
     fun getCashflow(
         workspaceId: UUID,
+        zone: ZoneId,
         granularity: Granularity,
         startDate: LocalDate?,
         endDate: LocalDate?,
@@ -53,6 +57,7 @@ sealed interface StatisticService {
 
     fun getCategoryTotals(
         workspaceId: UUID,
+        zone: ZoneId,
         currency: String?,
         kind: CategoryKind,
         startDate: LocalDate?,
@@ -64,6 +69,7 @@ sealed interface StatisticService {
 
     fun getTopCategories(
         workspaceId: UUID,
+        zone: ZoneId,
         limit: Int,
         currency: String?,
         kind: CategoryKind,
@@ -76,6 +82,7 @@ sealed interface StatisticService {
 
     fun getWeekdays(
         workspaceId: UUID,
+        zone: ZoneId,
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
@@ -116,6 +123,7 @@ class StatisticServiceImpl(
 
     override fun getBalancesSeries(
         workspaceId: UUID,
+        zone: ZoneId,
         granularity: Granularity,
         startDate: LocalDate?,
         endDate: LocalDate?,
@@ -123,7 +131,7 @@ class StatisticServiceImpl(
         includeArchived: Boolean,
         targetCurrency: String,
     ): BalancesSeries {
-        val to = endDate ?: timestampProvider.today()
+        val to = endDate ?: timestampProvider.today(zone)
         val from = startDate
             ?: statisticDAO.firstActivityDate(workspaceId, accountIds, includeArchived)
             ?: return emptySeries(granularity, to)
@@ -170,6 +178,7 @@ class StatisticServiceImpl(
 
     override fun getCashflow(
         workspaceId: UUID,
+        zone: ZoneId,
         granularity: Granularity,
         startDate: LocalDate?,
         endDate: LocalDate?,
@@ -181,7 +190,7 @@ class StatisticServiceImpl(
         if (includeTransfers && accountIds.size != 1) {
             throw ValidationError("'includeTransfers' needs exactly one account in 'accountIds'", "includeTransfers")
         }
-        val to = endDate ?: timestampProvider.today()
+        val to = endDate ?: timestampProvider.today(zone)
         val from = startDate
             ?: statisticDAO.firstOperationDate(workspaceId, accountIds, includeArchived, includeTransfers)
             ?: return emptyCashflow(granularity, to)
@@ -216,6 +225,7 @@ class StatisticServiceImpl(
 
     override fun getCategoryTotals(
         workspaceId: UUID,
+        zone: ZoneId,
         currency: String?,
         kind: CategoryKind,
         startDate: LocalDate?,
@@ -224,12 +234,14 @@ class StatisticServiceImpl(
         includeArchived: Boolean,
         targetCurrency: String,
     ): CategoryTotals {
-        val days = categoryDays(workspaceId, currency, kind, startDate, endDate, accountIds, includeArchived)
+        val days =
+            categoryDays(workspaceId, currency, kind, startDate, endDate ?: timestampProvider.today(zone), accountIds, includeArchived)
         return days.toTotals(kind, targetCurrency)
     }
 
     override fun getTopCategories(
         workspaceId: UUID,
+        zone: ZoneId,
         limit: Int,
         currency: String?,
         kind: CategoryKind,
@@ -239,13 +251,15 @@ class StatisticServiceImpl(
         includeArchived: Boolean,
         targetCurrency: String,
     ): TopCategories {
-        val days = categoryDays(workspaceId, currency, kind, startDate, endDate, accountIds, includeArchived)
+        val days =
+            categoryDays(workspaceId, currency, kind, startDate, endDate ?: timestampProvider.today(zone), accountIds, includeArchived)
         return days.toTotals(kind, targetCurrency)
             .toTop(limit, days.rows, targetCurrency, converterTo(targetCurrency))
     }
 
     override fun getWeekdays(
         workspaceId: UUID,
+        zone: ZoneId,
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
@@ -253,7 +267,7 @@ class StatisticServiceImpl(
         targetCurrency: String,
         day: LocalDate?,
     ): Weekdays {
-        val today = timestampProvider.today()
+        val today = timestampProvider.today(zone)
         val requestedTo = endDate ?: today
         if (startDate != null && startDate.isAfter(requestedTo)) {
             throw ValidationError("'from' $startDate is after 'to' $requestedTo", "from")
@@ -289,11 +303,10 @@ class StatisticServiceImpl(
         currency: String?,
         kind: CategoryKind,
         startDate: LocalDate?,
-        endDate: LocalDate?,
+        to: LocalDate,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
     ): CategoryDays {
-        val to = endDate ?: timestampProvider.today()
         val from = startDate
             ?: statisticDAO.firstOperationDate(workspaceId, accountIds, includeArchived, false, currency)
             ?: return CategoryDays(to, to, emptyList())
@@ -368,7 +381,8 @@ class StatisticServiceImpl(
     }
 
     private fun converterTo(targetCurrency: String): Converter {
-        val today = timestampProvider.today()
+        // No rate exists yet for a day still ahead in UTC, wherever the caller is
+        val today = timestampProvider.today(RATES_ZONE)
         return { amount, date -> currencyConversionService.convertTo(amount, targetCurrency, minOf(date, today)) }
     }
 

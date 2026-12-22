@@ -216,6 +216,7 @@ class ImportFacadeIntegrationTest(
                 currency = "EUR",
                 icon = null,
                 initialBalance = BigDecimal("10.0000"),
+                initialBalanceAt = OffsetDateTime.now(),
             )
         )
 

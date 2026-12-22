@@ -11,8 +11,8 @@ import com.github.melancholic.fintrace.core.domain.entity.BalanceAnchorContainer
 import com.github.melancholic.fintrace.core.facade.CommandFacade
 import com.github.melancholic.fintrace.core.facade.ProjectionFacade
 import com.github.melancholic.fintrace.core.util.TimestampProvider
-import com.github.melancholic.fintrace.core.util.atSystemOffset
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -20,6 +20,7 @@ import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder
+import java.time.ZoneId
 import java.util.*
 
 @RestController
@@ -35,7 +36,7 @@ class BalanceAnchorsRestController(
     @Operation(summary = "Record a balance anchor")
     @ApiResponses(
         ApiResponse(responseCode = "201", description = "Created; `Location` points at it"),
-        ApiResponse(responseCode = "400", description = "Malformed body"),
+        ApiResponse(responseCode = "400", description = "Malformed body, or a missing or unknown `timeZone`"),
         ApiResponse(responseCode = "404", description = "No such account in this workspace"),
         ApiResponse(responseCode = "409", description = "The account is archived, or the workspace is"),
     )
@@ -43,6 +44,8 @@ class BalanceAnchorsRestController(
     fun createNewBalanceAnchor(
         @PathVariable("workspaceId") workspaceId: UUID,
         @PathVariable("accountId") accountId: UUID,
+        @Parameter(description = "The caller's IANA time zone; the anchor is dated now at its offset")
+        @RequestParam("timeZone") zone: ZoneId,
         @Valid @RequestBody request: CreateBalanceAnchorRequest
     ): ResponseEntity<BalanceAnchorResponse> {
         val (projection, difference) = commandFacade.processCommand(
@@ -50,7 +53,7 @@ class BalanceAnchorsRestController(
                 workspaceId = workspaceId,
                 accountId = accountId,
                 value = request.value,
-                occurredAt = timestampProvider.now().atSystemOffset(),
+                occurredAt = timestampProvider.now().atZone(zone).toOffsetDateTime(),
             )
         )
 
