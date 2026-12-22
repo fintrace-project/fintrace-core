@@ -12,6 +12,7 @@ import com.github.melancholic.fintrace.core.dao.projection.OperationProjectionDA
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import com.github.melancholic.fintrace.core.domain.projection.BalanceAnchorProjection
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
+import com.github.melancholic.fintrace.core.getInCallerZone
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -64,7 +65,7 @@ class CashflowRestControllerTest(
         operation(wallet, "2026-01-10T09:00:00", "100.0000")
         operation(wallet, "2026-01-20T09:00:00", "-30.5000")
 
-        mvc.perform(get("$cashflowPath?granularity=MONTH&from=2026-01-15&to=2026-02-10").with(user(USER)))
+        mvc.perform(getInCallerZone("$cashflowPath?granularity=MONTH&from=2026-01-15&to=2026-02-10").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.granularity").value("MONTH"))
             .andExpect(jsonPath("$.from").value("2026-01-01"))
@@ -86,7 +87,7 @@ class CashflowRestControllerTest(
         operation(wallet, "2026-01-20T09:00:00", "-31.0000")
 
         // January asked for whole: 31 days
-        mvc.perform(get("$cashflowPath?granularity=MONTH&from=2026-01-01&to=2026-01-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$cashflowPath?granularity=MONTH&from=2026-01-01&to=2026-01-31").with(user(USER)))
             .andExpect(jsonPath("$.totals.income.byCurrency[0].total").value(100.0000))
             .andExpect(jsonPath("$.totals.expense.byCurrency[0].total").value(31.0000))
             .andExpect(jsonPath("$.totals.net.byCurrency[0].total").value(69.0000))
@@ -103,7 +104,7 @@ class CashflowRestControllerTest(
     fun `a period with spending and no income answers its totals and no ratios`() {
         operation(wallet, "2026-01-20T09:00:00", "-12.0000")
 
-        mvc.perform(get("$cashflowPath?granularity=DAY&from=2026-01-20&to=2026-01-20").with(user(USER)))
+        mvc.perform(getInCallerZone("$cashflowPath?granularity=DAY&from=2026-01-20&to=2026-01-20").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.totals.expense.byCurrency[0].total").value(12.0000))
             .andExpect(jsonPath("$.totals.expenseRatio.length()").value(0))
@@ -114,7 +115,7 @@ class CashflowRestControllerTest(
     fun `an omitted targetCurrency converts buckets and totals into the workspace default`() {
         operation(wallet, "2026-01-10T09:00:00", "100.0000")
 
-        mvc.perform(get("$cashflowPath?granularity=MONTH&from=2026-01-01&to=2026-01-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$cashflowPath?granularity=MONTH&from=2026-01-01&to=2026-01-31").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.buckets[0].income.converted.currency").value("EUR"))
             .andExpect(jsonPath("$.buckets[0].income.converted.total").value(100.00))
@@ -123,7 +124,7 @@ class CashflowRestControllerTest(
 
     @Test
     fun `targetCurrency=usd is 400 naming targetCurrency`() {
-        mvc.perform(get("$cashflowPath?granularity=MONTH&targetCurrency=usd").with(user(USER)))
+        mvc.perform(getInCallerZone("$cashflowPath?granularity=MONTH&targetCurrency=usd").with(user(USER)))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.errors[0].field").value("targetCurrency"))
     }
@@ -133,7 +134,7 @@ class CashflowRestControllerTest(
         anchor(wallet, "2021-01-01T09:00:00", "100.0000")
         operation(wallet, "2026-01-10T09:00:00", "-5.0000")
 
-        mvc.perform(get("$cashflowPath?granularity=MONTH&to=2026-02-28").with(user(USER)))
+        mvc.perform(getInCallerZone("$cashflowPath?granularity=MONTH&to=2026-02-28").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.from").value("2026-01-01"))
             .andExpect(jsonPath("$.buckets.length()").value(2))
@@ -144,7 +145,7 @@ class CashflowRestControllerTest(
         anchor(wallet, "2026-01-01T09:00:00", "100.0000")
         val today = LocalDate.now()
 
-        mvc.perform(get("$cashflowPath?granularity=MONTH").with(user(USER)))
+        mvc.perform(getInCallerZone("$cashflowPath?granularity=MONTH").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.buckets.length()").value(0))
             .andExpect(jsonPath("$.from").value(today.withDayOfMonth(1).toString()))
@@ -162,7 +163,7 @@ class CashflowRestControllerTest(
         operation(savings, "2026-01-10T09:00:00", "5.0000")
 
         mvc.perform(
-            get("$cashflowPath?granularity=MONTH&from=2026-01-01&to=2026-01-31&accountIds=$savings").with(user(USER))
+            getInCallerZone("$cashflowPath?granularity=MONTH&from=2026-01-01&to=2026-01-31&accountIds=$savings").with(user(USER))
         )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.buckets[0].income.byCurrency.length()").value(1))
@@ -175,11 +176,11 @@ class CashflowRestControllerTest(
         transfer(wallet, "2026-01-10T09:00:00", "40.0000")
         val path = "$cashflowPath?granularity=MONTH&from=2026-01-01&to=2026-01-31&accountIds=$wallet"
 
-        mvc.perform(get("$path&includeTransfers=true").with(user(USER)))
+        mvc.perform(getInCallerZone("$path&includeTransfers=true").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.totals.income.byCurrency[0].total").value(40.0000))
             .andExpect(jsonPath("$.totals.count[0].count").value(1))
-        mvc.perform(get(path).with(user(USER)))
+        mvc.perform(getInCallerZone(path).with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.totals.income.byCurrency[0].total").value(0))
             .andExpect(jsonPath("$.totals.count[0].count").value(0))
@@ -190,10 +191,10 @@ class CashflowRestControllerTest(
         val savings = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "savings", currency = "EUR")
         val path = "$cashflowPath?granularity=MONTH&from=2026-01-01&to=2026-01-31&includeTransfers=true"
 
-        mvc.perform(get(path).with(user(USER)))
+        mvc.perform(getInCallerZone(path).with(user(USER)))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.errors[0].field").value("includeTransfers"))
-        mvc.perform(get("$path&accountIds=$wallet&accountIds=$savings").with(user(USER)))
+        mvc.perform(getInCallerZone("$path&accountIds=$wallet&accountIds=$savings").with(user(USER)))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.errors[0].field").value("includeTransfers"))
     }
@@ -201,7 +202,7 @@ class CashflowRestControllerTest(
     @Test
     fun `refuses an account that is not this workspace's`() {
         mvc.perform(
-            get("$cashflowPath?granularity=MONTH&from=2026-01-01&to=2026-01-31&accountIds=${UUID.randomUUID()}")
+            getInCallerZone("$cashflowPath?granularity=MONTH&from=2026-01-01&to=2026-01-31&accountIds=${UUID.randomUUID()}")
                 .with(user(USER))
         )
             .andExpect(status().isBadRequest)
@@ -210,35 +211,35 @@ class CashflowRestControllerTest(
 
     @Test
     fun `refuses from after to`() {
-        mvc.perform(get("$cashflowPath?granularity=MONTH&from=2026-03-01&to=2026-01-01").with(user(USER)))
+        mvc.perform(getInCallerZone("$cashflowPath?granularity=MONTH&from=2026-03-01&to=2026-01-01").with(user(USER)))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.errors[0].field").value("from"))
     }
 
     @Test
     fun `refuses more than 2000 buckets, naming granularity`() {
-        mvc.perform(get("$cashflowPath?granularity=DAY&from=2020-01-01&to=2026-01-01").with(user(USER)))
+        mvc.perform(getInCallerZone("$cashflowPath?granularity=DAY&from=2020-01-01&to=2026-01-01").with(user(USER)))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.errors[0].field").value("granularity"))
     }
 
     @Test
     fun `requires a known granularity`() {
-        mvc.perform(get(cashflowPath).with(user(USER))).andExpect(status().isBadRequest)
-        mvc.perform(get("$cashflowPath?granularity=FORTNIGHT").with(user(USER))).andExpect(status().isBadRequest)
+        mvc.perform(getInCallerZone(cashflowPath).with(user(USER))).andExpect(status().isBadRequest)
+        mvc.perform(getInCallerZone("$cashflowPath?granularity=FORTNIGHT").with(user(USER))).andExpect(status().isBadRequest)
     }
 
     @Test
     fun `answers not found for a workspace the caller cannot reach`() {
         mvc.perform(
-            get("/api/v1/workspaces/${UUID.randomUUID()}/statistics/cashflow?granularity=MONTH").with(user(USER))
+            getInCallerZone("/api/v1/workspaces/${UUID.randomUUID()}/statistics/cashflow?granularity=MONTH").with(user(USER))
         )
             .andExpect(status().isNotFound)
     }
 
     @Test
     fun `rejects an unauthenticated read`() {
-        mvc.perform(get("$cashflowPath?granularity=MONTH")).andExpect(status().isUnauthorized)
+        mvc.perform(getInCallerZone("$cashflowPath?granularity=MONTH")).andExpect(status().isUnauthorized)
     }
 
     private fun operation(

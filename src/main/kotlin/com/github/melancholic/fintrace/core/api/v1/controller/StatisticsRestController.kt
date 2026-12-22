@@ -9,12 +9,14 @@ import com.github.melancholic.fintrace.core.domain.statistic.Granularity
 import com.github.melancholic.fintrace.core.facade.StatisticFacade
 import com.github.melancholic.fintrace.core.util.TimestampProvider
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.*
 
 @RestController
@@ -38,16 +40,17 @@ class StatisticsRestController(
             responseCode = "200",
             description = "One row per account, in its own currency, as of the end of `asOf`",
         ),
-        ApiResponse(responseCode = "400", description = "Malformed `asOf` or `includeArchived`"),
+        ApiResponse(responseCode = "400", description = "Malformed `asOf` or `includeArchived`, or a missing or unknown `timeZone`"),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
     @GetMapping("/balances/accounts")
     fun getBalancesByAccounts(
         @PathVariable("workspaceId") workspaceId: UUID,
+        @Parameter(description = ZONE_DESCRIPTION) @RequestParam("timeZone") zone: ZoneId,
         @RequestParam("asOf", required = false) asOfRequested: LocalDate?,
         @RequestParam(value = "includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
     ): ResponseEntity<BalancesByAccountsResponse> {
-        val asOf = asOfRequested ?: timestampProvider.today()
+        val asOf = asOfRequested ?: timestampProvider.today(zone)
         val balancesList: List<AccountBalance> =
             statisticFacade.getBalancesByAccounts(workspaceId, asOf, includeArchived)
         return ResponseEntity
@@ -67,19 +70,21 @@ class StatisticsRestController(
         ),
         ApiResponse(
             responseCode = "400",
-            description = "Malformed `asOf`, `since` or `includeArchived`, `since` after `asOf`, or an unknown `targetCurrency`",
+            description = "Malformed `asOf`, `since` or `includeArchived`, `since` after `asOf`, an unknown `targetCurrency`, " +
+                "or a missing or unknown `timeZone`",
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
     @GetMapping("/balances/currencies")
     fun getBalancesByCurrencies(
         @PathVariable("workspaceId") workspaceId: UUID,
+        @Parameter(description = ZONE_DESCRIPTION) @RequestParam("timeZone") zone: ZoneId,
         @RequestParam("asOf", required = false) asOfRequested: LocalDate?,
         @RequestParam("since", required = false) since: LocalDate?,
         @RequestParam(value = "includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
         @RequestParam("targetCurrency", required = false) targetCurrency: String?,
     ): ResponseEntity<BalancesByCurrenciesResponse> {
-        val asOf = asOfRequested ?: timestampProvider.today()
+        val asOf = asOfRequested ?: timestampProvider.today(zone)
         val result = statisticFacade.getBalancesByCurrencies(workspaceId, asOf, includeArchived, targetCurrency, since)
         return ResponseEntity
             .ok(
@@ -98,14 +103,15 @@ class StatisticsRestController(
         ),
         ApiResponse(
             responseCode = "400",
-            description = "Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, " +
-                "or an `accountIds` not in this workspace",
+            description = "Missing or unknown `granularity` or `timeZone`, more than 2,000 buckets, `from` after `to`, " +
+                "an unknown `targetCurrency`, or an `accountIds` not in this workspace",
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
     @GetMapping("/balances/series")
     fun getBalancesSeries(
         @PathVariable("workspaceId") workspaceId: UUID,
+        @Parameter(description = ZONE_DESCRIPTION) @RequestParam("timeZone") zone: ZoneId,
         @RequestParam("granularity", required = true) granularity: Granularity,
         @RequestParam("from", required = false) startDate: LocalDate?,
         @RequestParam("to", required = false) endDate: LocalDate?,
@@ -114,7 +120,16 @@ class StatisticsRestController(
         @RequestParam("targetCurrency", required = false) targetCurrency: String?,
     ): ResponseEntity<BalancesSeriesResponse> {
         val result =
-            statisticFacade.getBalancesSeries(workspaceId, granularity, startDate, endDate, accountIds, includeArchived, targetCurrency)
+            statisticFacade.getBalancesSeries(
+                workspaceId,
+                zone,
+                granularity,
+                startDate,
+                endDate,
+                accountIds,
+                includeArchived,
+                targetCurrency
+            )
         return ResponseEntity.ok(balanceSeriesMapper.toResponse(result))
     }
 
@@ -127,14 +142,15 @@ class StatisticsRestController(
         ),
         ApiResponse(
             responseCode = "400",
-            description = "Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, " +
-                "or an `accountIds` not in this workspace",
+            description = "Missing or unknown `granularity` or `timeZone`, more than 2,000 buckets, `from` after `to`, " +
+                "an unknown `targetCurrency`, or an `accountIds` not in this workspace",
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
     @GetMapping("/cashflow")
     fun getCashflow(
         @PathVariable("workspaceId") workspaceId: UUID,
+        @Parameter(description = ZONE_DESCRIPTION) @RequestParam("timeZone") zone: ZoneId,
         @RequestParam("granularity", required = true) granularity: Granularity,
         @RequestParam("from", required = false) startDate: LocalDate?,
         @RequestParam("to", required = false) endDate: LocalDate?,
@@ -145,6 +161,7 @@ class StatisticsRestController(
     ): ResponseEntity<CashflowResponse> {
         val result = statisticFacade.getCashflow(
             workspaceId,
+            zone,
             granularity,
             startDate,
             endDate,
@@ -164,7 +181,8 @@ class StatisticsRestController(
         ),
         ApiResponse(
             responseCode = "400",
-            description = "Missing or unknown `kind` or `mode`, an unknown `currency` or `targetCurrency`, `from` after `to`, " +
+            description =
+            "Missing or unknown `kind`, `mode` or `timeZone`, an unknown `currency` or `targetCurrency`, `from` after `to`, " +
                 "or an `accountIds` not in this workspace",
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
@@ -173,6 +191,7 @@ class StatisticsRestController(
     @GetMapping("/categories/totals")
     fun getCategoryTotals(
         @PathVariable("workspaceId") workspaceId: UUID,
+        @Parameter(description = ZONE_DESCRIPTION) @RequestParam("timeZone") zone: ZoneId,
         @RequestParam("currency", required = false) currency: String?,
         @RequestParam("kind", required = true) kind: CategoryKind,
         @RequestParam("from", required = false) startDate: LocalDate?,
@@ -183,6 +202,7 @@ class StatisticsRestController(
     ): ResponseEntity<CategoryTotalsResponse> {
         val result = statisticFacade.getCategoryTotals(
             workspaceId,
+            zone,
             currency,
             kind,
             startDate,
@@ -202,14 +222,16 @@ class StatisticsRestController(
         ),
         ApiResponse(
             responseCode = "400",
-            description = "Missing or unknown `kind`, an unknown `currency` or `targetCurrency`, missing `limit` or outside 1 to 100, " +
-                "`from` after `to`, or an `accountIds` not in this workspace",
+            description =
+            "Missing or unknown `kind` or `timeZone`, an unknown `currency` or `targetCurrency`, missing `limit` or outside " +
+                "1 to 100, `from` after `to`, or an `accountIds` not in this workspace",
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
     @GetMapping("/categories/top")
     fun getTopCategories(
         @PathVariable("workspaceId") workspaceId: UUID,
+        @Parameter(description = ZONE_DESCRIPTION) @RequestParam("timeZone") zone: ZoneId,
         @RequestParam("limit", required = true) limit: Int,
         @RequestParam("currency", required = false) currency: String?,
         @RequestParam("kind", required = true) kind: CategoryKind,
@@ -221,6 +243,7 @@ class StatisticsRestController(
     ): ResponseEntity<TopCategoriesResponse> {
         val result = statisticFacade.getTopCategories(
             workspaceId,
+            zone,
             limit,
             currency,
             kind,
@@ -243,13 +266,14 @@ class StatisticsRestController(
         ApiResponse(
             responseCode = "400",
             description = "`from` after `to`, `day` outside the period or after today, an unknown `targetCurrency`, " +
-                "or an `accountIds` not in this workspace",
+                "an `accountIds` not in this workspace, or a missing or unknown `timeZone`",
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
     @GetMapping("/weekdays")
     fun getWeekdays(
         @PathVariable("workspaceId") workspaceId: UUID,
+        @Parameter(description = ZONE_DESCRIPTION) @RequestParam("timeZone") zone: ZoneId,
         @RequestParam("from", required = false) startDate: LocalDate?,
         @RequestParam("to", required = false) endDate: LocalDate?,
         @RequestParam("accountIds", required = false) accountIds: Set<UUID> = setOf(),
@@ -259,6 +283,7 @@ class StatisticsRestController(
     ): ResponseEntity<WeekdaysResponse> {
         val result = statisticFacade.getWeekdays(
             workspaceId,
+            zone,
             startDate,
             endDate,
             accountIds,
@@ -267,5 +292,9 @@ class StatisticsRestController(
             day,
         )
         return ResponseEntity.ok(weekdaysMapper.toResponse(result))
+    }
+
+    private companion object {
+        const val ZONE_DESCRIPTION = "The caller's IANA time zone; it decides which day is today"
     }
 }

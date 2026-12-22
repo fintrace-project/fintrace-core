@@ -11,7 +11,7 @@ import java.time.temporal.ChronoUnit
  */
 interface TimestampProvider {
     fun now(): Instant
-    fun today(zone: ZoneId = ZoneId.systemDefault()): LocalDate
+    fun today(zone: ZoneId): LocalDate
 }
 
 @Component

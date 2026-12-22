@@ -13,6 +13,7 @@ import com.github.melancholic.fintrace.core.dao.projection.OperationProjectionDA
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import com.github.melancholic.fintrace.core.domain.projection.BalanceAnchorProjection
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
+import com.github.melancholic.fintrace.core.getInCallerZone
 import org.hamcrest.Matchers.closeTo
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.hasKey
@@ -72,7 +73,7 @@ class StatisticsRestControllerTest(
         TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "savings", currency = "GBP")
         operation(MARCH_01, "-300.0000")
 
-        mvc.perform(get(balancesPath).with(user(USER)))
+        mvc.perform(getInCallerZone(balancesPath).with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.balances.length()").value(2))
             .andExpect(jsonPath("$.balances[?(@.accountId=='$accountId')].balance").value(-300.0000))
@@ -81,7 +82,7 @@ class StatisticsRestControllerTest(
 
     @Test
     fun `echoes the asOf the account balances are for`() {
-        mvc.perform(get("$balancesPath?asOf=2026-03-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$balancesPath?asOf=2026-03-31").with(user(USER)))
             .andExpect(jsonPath("$.asOf").value("2026-03-31"))
     }
 
@@ -91,7 +92,7 @@ class StatisticsRestControllerTest(
         anchor(MARCH_15, "1500.0000")
         operation(MARCH_20, "-50.0000")
 
-        mvc.perform(get("$balancesPath?asOf=2026-03-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$balancesPath?asOf=2026-03-31").with(user(USER)))
             .andExpect(jsonPath("$.balances[0].balance").value(1450.0000))
     }
 
@@ -99,9 +100,9 @@ class StatisticsRestControllerTest(
     fun `asOf includes the whole of that day`() {
         operation(MARCH_10, "-200.0000")
 
-        mvc.perform(get("$balancesPath?asOf=2026-03-10").with(user(USER)))
+        mvc.perform(getInCallerZone("$balancesPath?asOf=2026-03-10").with(user(USER)))
             .andExpect(jsonPath("$.balances[0].balance").value(-200.0000))
-        mvc.perform(get("$balancesPath?asOf=2026-03-09").with(user(USER)))
+        mvc.perform(getInCallerZone("$balancesPath?asOf=2026-03-09").with(user(USER)))
             .andExpect(jsonPath("$.balances[0].balance").value(0))
     }
 
@@ -112,10 +113,10 @@ class StatisticsRestControllerTest(
 
         // §11.4: `includeArchived` defaults to true here — the opposite of the accounts listing,
         // because a report that silently drops a closed account misstates the totals.
-        mvc.perform(get(balancesPath).with(user(USER)))
+        mvc.perform(getInCallerZone(balancesPath).with(user(USER)))
             .andExpect(jsonPath("$.balances.length()").value(2))
 
-        mvc.perform(get("$balancesPath?includeArchived=false").with(user(USER)))
+        mvc.perform(getInCallerZone("$balancesPath?includeArchived=false").with(user(USER)))
             .andExpect(jsonPath("$.balances.length()").value(1))
     }
 
@@ -124,7 +125,7 @@ class StatisticsRestControllerTest(
         val other = TestWorkspaces.create(workspaceDAO, usersDAO, name = "other-workspace")
         TestWorkspaces.seedAccount(accountDAO, other, name = "theirs")
 
-        mvc.perform(get(balancesPath).with(user(USER)))
+        mvc.perform(getInCallerZone(balancesPath).with(user(USER)))
             .andExpect(jsonPath("$.balances.length()").value(1))
     }
 
@@ -134,31 +135,31 @@ class StatisticsRestControllerTest(
         operation(OffsetDateTime.now().plusDays(1), "-99.0000")
 
         // Today's spending is in, tomorrow's is not.
-        mvc.perform(get(balancesPath).with(user(USER)))
+        mvc.perform(getInCallerZone(balancesPath).with(user(USER)))
             .andExpect(jsonPath("$.balances[0].balance").value(-10.0000))
     }
 
     @Test
     fun `answers not found for a workspace the caller cannot reach`() {
-        mvc.perform(get("/api/v1/workspaces/${UUID.randomUUID()}/statistics/balances/accounts").with(user(USER)))
+        mvc.perform(getInCallerZone("/api/v1/workspaces/${UUID.randomUUID()}/statistics/balances/accounts").with(user(USER)))
             .andExpect(status().isNotFound)
     }
 
     @Test
     fun `rejects a malformed asOf`() {
-        mvc.perform(get("$balancesPath?asOf=not-a-date").with(user(USER)))
+        mvc.perform(getInCallerZone("$balancesPath?asOf=not-a-date").with(user(USER)))
             .andExpect(status().isBadRequest)
     }
 
     @Test
     fun `rejects a malformed includeArchived`() {
-        mvc.perform(get("$balancesPath?includeArchived=maybe").with(user(USER)))
+        mvc.perform(getInCallerZone("$balancesPath?includeArchived=maybe").with(user(USER)))
             .andExpect(status().isBadRequest)
     }
 
     @Test
     fun `rejects an unauthenticated read`() {
-        mvc.perform(get(balancesPath)).andExpect(status().isUnauthorized)
+        mvc.perform(getInCallerZone(balancesPath)).andExpect(status().isUnauthorized)
     }
 
     // ------------------------------------------------------------------ GET /balances/currencies (3.3)
@@ -168,7 +169,7 @@ class StatisticsRestControllerTest(
         TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "savings", currency = "GBP")
         operation(MARCH_01, "-300.0000")
 
-        mvc.perform(get("$currenciesPath?asOf=2026-03-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$currenciesPath?asOf=2026-03-31").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.totals.byCurrency.length()").value(2))
             .andExpect(jsonPath("$.totals.byCurrency[0].currency").value("EUR"))
@@ -184,7 +185,7 @@ class StatisticsRestControllerTest(
         anchor(MARCH_01, "200.0000")
         operation(MARCH_20, "-50.0000")
 
-        mvc.perform(get("$currenciesPath?asOf=2026-03-31&since=2026-03-15&targetCurrency=EUR").with(user(USER)))
+        mvc.perform(getInCallerZone("$currenciesPath?asOf=2026-03-31&since=2026-03-15&targetCurrency=EUR").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.totals.byCurrency[0].change").value(-50.0))
             .andExpect(jsonPath("$.totals.byCurrency[0].changeRatio").value(-0.25))
@@ -196,7 +197,7 @@ class StatisticsRestControllerTest(
     fun `without since there is no change in the response`() {
         anchor(MARCH_01, "200.0000")
 
-        mvc.perform(get("$currenciesPath?asOf=2026-03-31&targetCurrency=EUR").with(user(USER)))
+        mvc.perform(getInCallerZone("$currenciesPath?asOf=2026-03-31&targetCurrency=EUR").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.totals.byCurrency[0].change").doesNotExist())
             .andExpect(jsonPath("$.totals.byCurrency[0].changeRatio").doesNotExist())
@@ -206,7 +207,7 @@ class StatisticsRestControllerTest(
 
     @Test
     fun `since after asOf is 400`() {
-        mvc.perform(get("$currenciesPath?asOf=2026-03-15&since=2026-03-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$currenciesPath?asOf=2026-03-15&since=2026-03-31").with(user(USER)))
             .andExpect(status().isBadRequest)
     }
 
@@ -220,7 +221,7 @@ class StatisticsRestControllerTest(
         anchor(MARCH_15, "220.0000", usd)
         anchor(MARCH_15, "-11700.0000", rsd)
 
-        mvc.perform(get("$currenciesPath?asOf=2026-03-31&targetCurrency=EUR").with(user(USER)))
+        mvc.perform(getInCallerZone("$currenciesPath?asOf=2026-03-31&targetCurrency=EUR").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.totals.converted.currency").value("EUR"))
             .andExpect(jsonPath("$.totals.converted.total").value(closeTo(1100.0, EPSILON), Double::class.java))
@@ -245,7 +246,7 @@ class StatisticsRestControllerTest(
         jdbc.sql("UPDATE t_workspaces SET default_currency = 'USD' WHERE id = :id").param("id", workspaceId).update()
         anchor(MARCH_15, "100.0000")
 
-        mvc.perform(get("$currenciesPath?asOf=2026-03-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$currenciesPath?asOf=2026-03-31").with(user(USER)))
             .andExpect(jsonPath("$.totals.converted.currency").value("USD"))
             .andExpect(jsonPath("$.totals.converted.total").value(closeTo(110.0, EPSILON), Double::class.java))
     }
@@ -256,7 +257,7 @@ class StatisticsRestControllerTest(
         anchor(MARCH_15, "100.0000")
         anchor(MARCH_15, "50.0000", gbp)
 
-        mvc.perform(get("$currenciesPath?asOf=2026-03-31&targetCurrency=EUR").with(user(USER)))
+        mvc.perform(getInCallerZone("$currenciesPath?asOf=2026-03-31&targetCurrency=EUR").with(user(USER)))
             .andExpect(jsonPath("$.totals.byCurrency[*].currency").value(contains("EUR", "GBP")))
             .andExpect(jsonPath("$.totals.converted.coveredCurrencies").value(contains("EUR")))
             .andExpect(jsonPath("$.totals.converted.byCurrency.length()").value(1))
@@ -268,7 +269,7 @@ class StatisticsRestControllerTest(
         TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "pounds", currency = "GBP")
         jdbc.sql("UPDATE t_accounts SET archived = true WHERE id = :id").param("id", accountId).update()
 
-        mvc.perform(get("$currenciesPath?asOf=2026-03-31&targetCurrency=EUR&includeArchived=false").with(user(USER)))
+        mvc.perform(getInCallerZone("$currenciesPath?asOf=2026-03-31&targetCurrency=EUR&includeArchived=false").with(user(USER)))
             .andExpect(jsonPath("$.totals.byCurrency[0].currency").value("GBP"))
             .andExpect(jsonPath("$.totals", hasKey("converted")))
             .andExpect(jsonPath("$.totals.converted").value(nullValue()))
@@ -277,7 +278,7 @@ class StatisticsRestControllerTest(
     @Test
     fun `an unknown or technical targetCurrency is 400 naming targetCurrency`() {
         listOf("ABC", "XTS").forEach {
-            mvc.perform(get("$currenciesPath?targetCurrency=$it").with(user(USER)))
+            mvc.perform(getInCallerZone("$currenciesPath?targetCurrency=$it").with(user(USER)))
                 .andExpect(status().isBadRequest)
                 .andExpect(jsonPath("$.errors[0].field").value("targetCurrency"))
         }
@@ -289,7 +290,7 @@ class StatisticsRestControllerTest(
         anchor(MARCH_15, "100.0000")
         anchor(MARCH_15, "50.0000", gbp)
 
-        mvc.perform(get("$currenciesPath?asOf=2026-03-31&targetCurrency=GBP").with(user(USER)))
+        mvc.perform(getInCallerZone("$currenciesPath?asOf=2026-03-31&targetCurrency=GBP").with(user(USER)))
             .andExpect(jsonPath("$.totals.converted.coveredCurrencies").value(contains("GBP")))
             .andExpect(jsonPath("$.totals.converted.total").value(closeTo(50.0, EPSILON), Double::class.java))
             .andExpect(jsonPath("$.totals.converted.ratesAsOf").value("2026-03-31"))
@@ -297,7 +298,7 @@ class StatisticsRestControllerTest(
 
     @Test
     fun `targetCurrency=usd is 400 naming targetCurrency`() {
-        mvc.perform(get("$currenciesPath?targetCurrency=usd").with(user(USER)))
+        mvc.perform(getInCallerZone("$currenciesPath?targetCurrency=usd").with(user(USER)))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.errors[0].field").value("targetCurrency"))
     }
@@ -305,7 +306,7 @@ class StatisticsRestControllerTest(
     @Test
     fun `echoes the asOf it answered for`() {
         // §11.4: statistics answer objects carrying their bounds beside the data.
-        mvc.perform(get("$currenciesPath?asOf=2026-03-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$currenciesPath?asOf=2026-03-31").with(user(USER)))
             .andExpect(jsonPath("$.asOf").value("2026-03-31"))
     }
 
@@ -313,9 +314,9 @@ class StatisticsRestControllerTest(
     fun `a currency total includes the whole of the asOf day`() {
         operation(MARCH_10, "-200.0000")
 
-        mvc.perform(get("$currenciesPath?asOf=2026-03-10").with(user(USER)))
+        mvc.perform(getInCallerZone("$currenciesPath?asOf=2026-03-10").with(user(USER)))
             .andExpect(jsonPath("$.totals.byCurrency[0].total").value(-200.0000))
-        mvc.perform(get("$currenciesPath?asOf=2026-03-09").with(user(USER)))
+        mvc.perform(getInCallerZone("$currenciesPath?asOf=2026-03-09").with(user(USER)))
             .andExpect(jsonPath("$.totals.byCurrency[0].total").value(0))
     }
 
@@ -325,9 +326,9 @@ class StatisticsRestControllerTest(
         jdbc.sql("UPDATE t_accounts SET archived = true WHERE id = :id").param("id", closed).update()
 
         // §11.4's parameter, named as on /balances/accounts.
-        mvc.perform(get(currenciesPath).with(user(USER)))
+        mvc.perform(getInCallerZone(currenciesPath).with(user(USER)))
             .andExpect(jsonPath("$.totals.byCurrency.length()").value(2))
-        mvc.perform(get("$currenciesPath?includeArchived=false").with(user(USER)))
+        mvc.perform(getInCallerZone("$currenciesPath?includeArchived=false").with(user(USER)))
             .andExpect(jsonPath("$.totals.byCurrency.length()").value(1))
     }
 
@@ -336,26 +337,26 @@ class StatisticsRestControllerTest(
         val other = TestWorkspaces.create(workspaceDAO, usersDAO, name = "other-workspace")
         TestWorkspaces.seedAccount(accountDAO, other, name = "theirs", currency = "USD")
 
-        mvc.perform(get(currenciesPath).with(user(USER)))
+        mvc.perform(getInCallerZone(currenciesPath).with(user(USER)))
             .andExpect(jsonPath("$.totals.byCurrency.length()").value(1))
             .andExpect(jsonPath("$.totals.byCurrency[0].currency").value("EUR"))
     }
 
     @Test
     fun `answers not found for currency totals of a workspace the caller cannot reach`() {
-        mvc.perform(get("/api/v1/workspaces/${UUID.randomUUID()}/statistics/balances/currencies").with(user(USER)))
+        mvc.perform(getInCallerZone("/api/v1/workspaces/${UUID.randomUUID()}/statistics/balances/currencies").with(user(USER)))
             .andExpect(status().isNotFound)
     }
 
     @Test
     fun `rejects a malformed asOf for currency totals`() {
-        mvc.perform(get("$currenciesPath?asOf=not-a-date").with(user(USER)))
+        mvc.perform(getInCallerZone("$currenciesPath?asOf=not-a-date").with(user(USER)))
             .andExpect(status().isBadRequest)
     }
 
     @Test
     fun `rejects an unauthenticated read of currency totals`() {
-        mvc.perform(get(currenciesPath)).andExpect(status().isUnauthorized)
+        mvc.perform(getInCallerZone(currenciesPath)).andExpect(status().isUnauthorized)
     }
 
     private fun operation(occurredAt: OffsetDateTime, amount: String) = operationDAO.create(

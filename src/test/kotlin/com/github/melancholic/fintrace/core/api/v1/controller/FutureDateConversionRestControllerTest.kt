@@ -8,6 +8,7 @@ import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.BalanceAnchorProjectionDAO
 import com.github.melancholic.fintrace.core.domain.projection.BalanceAnchorProjection
+import com.github.melancholic.fintrace.core.getInCallerZone
 import com.github.melancholic.fintrace.core.util.TimestampProvider
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -79,14 +80,14 @@ class FutureDateConversionRestControllerTest(
 
     @Test
     fun `a series bucket ending after today converts at today's rate`() {
-        mvc.perform(get("$statistics/balances/series?granularity=MONTH&from=2026-04-01&to=2026-04-30").with(user(USER)))
+        mvc.perform(getInCallerZone("$statistics/balances/series?granularity=MONTH&from=2026-04-01&to=2026-04-30").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.buckets[0].balance.converted.total").value(100.00))
     }
 
     @Test
     fun `balances as of a date after today convert at today's rate`() {
-        mvc.perform(get("$statistics/balances/currencies?asOf=2026-04-30").with(user(USER)))
+        mvc.perform(getInCallerZone("$statistics/balances/currencies?asOf=2026-04-30").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.totals.converted.total").value(100.00))
     }

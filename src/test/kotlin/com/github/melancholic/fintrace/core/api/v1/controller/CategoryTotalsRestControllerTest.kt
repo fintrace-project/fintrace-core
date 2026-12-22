@@ -12,6 +12,7 @@ import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import com.github.melancholic.fintrace.core.domain.projection.CategoryProjection
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
+import com.github.melancholic.fintrace.core.getInCallerZone
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.BeforeEach
@@ -67,7 +68,7 @@ class CategoryTotalsRestControllerTest(
     fun `answers the period, the kind and a row per category with its own and its total per currency`() {
         expense(food, "2026-01-10T09:00:00", "30.5000")
 
-        mvc.perform(get("$totalsPath?kind=EXPENSE&from=2026-01-01&to=2026-01-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$totalsPath?kind=EXPENSE&from=2026-01-01&to=2026-01-31").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.from").value("2026-01-01"))
             .andExpect(jsonPath("$.to").value("2026-01-31"))
@@ -90,7 +91,7 @@ class CategoryTotalsRestControllerTest(
         expense(food, "2026-03-31T09:00:00", "10.0000")
         expense(groceries, "2026-03-31T09:00:00", "20.0000")
 
-        mvc.perform(get("$totalsPath?kind=EXPENSE&from=2026-03-01&to=2026-03-31&targetCurrency=USD").with(user(USER)))
+        mvc.perform(getInCallerZone("$totalsPath?kind=EXPENSE&from=2026-03-01&to=2026-03-31&targetCurrency=USD").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.rows[?(@.categoryId == '$food')].total.converted.currency").value(contains("USD")))
             .andExpect(jsonPath("$.rows[?(@.categoryId == '$food')].total.converted.total").value(contains(33.0)))
@@ -99,7 +100,7 @@ class CategoryTotalsRestControllerTest(
 
     @Test
     fun `targetCurrency=usd is 400 naming targetCurrency`() {
-        mvc.perform(get("$totalsPath?kind=EXPENSE&targetCurrency=usd").with(user(USER)))
+        mvc.perform(getInCallerZone("$totalsPath?kind=EXPENSE&targetCurrency=usd").with(user(USER)))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.errors[0].field").value("targetCurrency"))
     }
@@ -111,7 +112,7 @@ class CategoryTotalsRestControllerTest(
         expense(groceries, "2026-01-11T09:00:00", "5.0000")
         expense(groceries, "2026-01-12T09:00:00", "2.5000")
 
-        mvc.perform(get("$totalsPath?kind=EXPENSE&from=2026-01-01&to=2026-01-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$totalsPath?kind=EXPENSE&from=2026-01-01&to=2026-01-31").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.rows.length()").value(2))
             .andExpect(jsonPath("$.rows[?(@.categoryId == '$food')].selfTotal.byCurrency[0].total").value(contains(10.0)))
@@ -128,7 +129,7 @@ class CategoryTotalsRestControllerTest(
         childCategory(food, "cafes")
         expense(organic, "2026-01-11T09:00:00", "5.0000")
 
-        mvc.perform(get("$totalsPath?kind=EXPENSE&from=2026-01-01&to=2026-01-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$totalsPath?kind=EXPENSE&from=2026-01-01&to=2026-01-31").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.rows.length()").value(3))
             .andExpect(jsonPath("$.rows[?(@.categoryId == '$food')].selfTotal.byCurrency.length()").value(contains(0)))
@@ -143,14 +144,14 @@ class CategoryTotalsRestControllerTest(
         expense(food, "2026-01-10T09:00:00", "10.0000")
         expense(food, "2026-01-11T09:00:00", "4.0000", account = pounds)
 
-        mvc.perform(get("$totalsPath?kind=EXPENSE&currency=GBP&from=2026-01-01&to=2026-01-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$totalsPath?kind=EXPENSE&currency=GBP&from=2026-01-01&to=2026-01-31").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.rows.length()").value(1))
             .andExpect(jsonPath("$.rows[0].total.byCurrency.length()").value(1))
             .andExpect(jsonPath("$.rows[0].total.byCurrency[0].currency").value("GBP"))
             .andExpect(jsonPath("$.rows[0].total.byCurrency[0].total").value(4.0000))
 
-        mvc.perform(get("$totalsPath?kind=EXPENSE&currency=USD&from=2026-01-01&to=2026-01-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$totalsPath?kind=EXPENSE&currency=USD&from=2026-01-01&to=2026-01-31").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.rows.length()").value(0))
     }
@@ -168,7 +169,7 @@ class CategoryTotalsRestControllerTest(
             occurredAt = LocalDateTime.parse("2026-01-12T09:00:00").atServerOffset(),
         )
 
-        mvc.perform(get("$totalsPath?kind=INCOME&from=2026-01-01&to=2026-01-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$totalsPath?kind=INCOME&from=2026-01-01&to=2026-01-31").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.kind").value("INCOME"))
             .andExpect(jsonPath("$.rows.length()").value(1))
@@ -182,7 +183,7 @@ class CategoryTotalsRestControllerTest(
         expense(food, "2026-01-11T09:00:00", "4.0000", account = pounds)
         expense(food, "2026-01-10T09:00:00", "10.0000")
 
-        mvc.perform(get("$totalsPath?kind=EXPENSE&from=2026-01-01&to=2026-01-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$totalsPath?kind=EXPENSE&from=2026-01-01&to=2026-01-31").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.rows.length()").value(1))
             .andExpect(jsonPath("$.rows[0].total.byCurrency.length()").value(2))
@@ -199,7 +200,7 @@ class CategoryTotalsRestControllerTest(
         expense(food, "2026-01-20T23:59:59", "4.0000")
         expense(food, "2026-01-21T00:00:00", "8.0000")
 
-        mvc.perform(get("$totalsPath?kind=EXPENSE&from=2026-01-10&to=2026-01-20").with(user(USER)))
+        mvc.perform(getInCallerZone("$totalsPath?kind=EXPENSE&from=2026-01-10&to=2026-01-20").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.rows[0].total.byCurrency[0].total").value(6.0000))
     }
@@ -208,7 +209,7 @@ class CategoryTotalsRestControllerTest(
     fun `without from it starts at the first operation, without to it ends today`() {
         expense(food, "2026-01-10T09:00:00", "10.0000")
 
-        mvc.perform(get("$totalsPath?kind=EXPENSE").with(user(USER)))
+        mvc.perform(getInCallerZone("$totalsPath?kind=EXPENSE").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.from").value("2026-01-10"))
             .andExpect(jsonPath("$.to").value(LocalDate.now().toString()))
@@ -221,7 +222,7 @@ class CategoryTotalsRestControllerTest(
         expense(food, "2026-01-10T09:00:00", "10.0000")
         expense(food, "2026-02-03T09:00:00", "4.0000", account = pounds)
 
-        mvc.perform(get("$totalsPath?kind=EXPENSE&currency=GBP").with(user(USER)))
+        mvc.perform(getInCallerZone("$totalsPath?kind=EXPENSE&currency=GBP").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.from").value("2026-02-03"))
     }
@@ -230,7 +231,7 @@ class CategoryTotalsRestControllerTest(
     fun `a workspace with no operation answers no rows, from and to today`() {
         val today = LocalDate.now().toString()
 
-        mvc.perform(get("$totalsPath?kind=EXPENSE").with(user(USER)))
+        mvc.perform(getInCallerZone("$totalsPath?kind=EXPENSE").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.from").value(today))
             .andExpect(jsonPath("$.to").value(today))
@@ -244,7 +245,7 @@ class CategoryTotalsRestControllerTest(
         expense(food, "2026-01-11T09:00:00", "2.5000", account = card)
 
         mvc.perform(
-            get("$totalsPath?kind=EXPENSE&from=2026-01-01&to=2026-01-31&accountIds=$card")
+            getInCallerZone("$totalsPath?kind=EXPENSE&from=2026-01-01&to=2026-01-31&accountIds=$card")
                 .with(user(USER))
         )
             .andExpect(status().isOk)
@@ -254,7 +255,7 @@ class CategoryTotalsRestControllerTest(
     @Test
     fun `refuses an account that is not this workspace's`() {
         mvc.perform(
-            get("$totalsPath?kind=EXPENSE&accountIds=${UUID.randomUUID()}").with(user(USER))
+            getInCallerZone("$totalsPath?kind=EXPENSE&accountIds=${UUID.randomUUID()}").with(user(USER))
         )
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.errors[0].field").value("accountIds"))
@@ -262,22 +263,22 @@ class CategoryTotalsRestControllerTest(
 
     @Test
     fun `refuses from after to`() {
-        mvc.perform(get("$totalsPath?kind=EXPENSE&from=2026-03-01&to=2026-01-01").with(user(USER)))
+        mvc.perform(getInCallerZone("$totalsPath?kind=EXPENSE&from=2026-03-01&to=2026-01-01").with(user(USER)))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.errors[0].field").value("from"))
     }
 
     @Test
     fun `requires an income or expense kind`() {
-        mvc.perform(get(totalsPath).with(user(USER))).andExpect(status().isBadRequest)
-        mvc.perform(get("$totalsPath?kind=TRANSFER").with(user(USER))).andExpect(status().isBadRequest)
-        mvc.perform(get("$totalsPath?kind=REFUND").with(user(USER))).andExpect(status().isBadRequest)
+        mvc.perform(getInCallerZone(totalsPath).with(user(USER))).andExpect(status().isBadRequest)
+        mvc.perform(getInCallerZone("$totalsPath?kind=TRANSFER").with(user(USER))).andExpect(status().isBadRequest)
+        mvc.perform(getInCallerZone("$totalsPath?kind=REFUND").with(user(USER))).andExpect(status().isBadRequest)
     }
 
     @Test
     fun `refuses a malformed or unknown currency`() {
         listOf("eur", "EU", "EURO", "XYZ").forEach {
-            mvc.perform(get("$totalsPath?kind=EXPENSE&currency=$it").with(user(USER)))
+            mvc.perform(getInCallerZone("$totalsPath?kind=EXPENSE&currency=$it").with(user(USER)))
                 .andExpect(status().isBadRequest)
                 .andExpect(jsonPath("$.errors[0].field").value("currency"))
         }
@@ -286,7 +287,7 @@ class CategoryTotalsRestControllerTest(
     @Test
     fun `answers not found for a workspace the caller cannot reach`() {
         mvc.perform(
-            get("/api/v1/workspaces/${UUID.randomUUID()}/statistics/categories/totals?kind=EXPENSE")
+            getInCallerZone("/api/v1/workspaces/${UUID.randomUUID()}/statistics/categories/totals?kind=EXPENSE")
                 .with(user(USER))
         )
             .andExpect(status().isNotFound)
@@ -294,7 +295,7 @@ class CategoryTotalsRestControllerTest(
 
     @Test
     fun `rejects an unauthenticated read`() {
-        mvc.perform(get("$totalsPath?kind=EXPENSE")).andExpect(status().isUnauthorized)
+        mvc.perform(getInCallerZone("$totalsPath?kind=EXPENSE")).andExpect(status().isUnauthorized)
     }
 
     private fun childCategory(parent: UUID, name: String): UUID = categoryDAO.create(

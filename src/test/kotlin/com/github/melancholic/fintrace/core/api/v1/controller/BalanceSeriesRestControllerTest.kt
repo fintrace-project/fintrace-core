@@ -8,6 +8,7 @@ import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.BalanceAnchorProjectionDAO
 import com.github.melancholic.fintrace.core.domain.projection.BalanceAnchorProjection
+import com.github.melancholic.fintrace.core.getInCallerZone
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -56,7 +57,7 @@ class BalanceSeriesRestControllerTest(
     fun `answers the widened bounds and one bucket per month`() {
         anchor(wallet, "2026-01-10T09:00:00", "100.0000")
 
-        mvc.perform(get("$seriesPath?granularity=MONTH&from=2026-01-15&to=2026-03-10").with(user(USER)))
+        mvc.perform(getInCallerZone("$seriesPath?granularity=MONTH&from=2026-01-15&to=2026-03-10").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.granularity").value("MONTH"))
             .andExpect(jsonPath("$.from").value("2026-01-01"))
@@ -72,7 +73,7 @@ class BalanceSeriesRestControllerTest(
     fun `an omitted targetCurrency converts into the workspace default`() {
         anchor(wallet, "2026-01-10T09:00:00", "100.0000")
 
-        mvc.perform(get("$seriesPath?granularity=MONTH&from=2026-01-01&to=2026-01-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$seriesPath?granularity=MONTH&from=2026-01-01&to=2026-01-31").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.buckets[0].balance.converted.currency").value("EUR"))
             .andExpect(jsonPath("$.buckets[0].balance.converted.total").value(100.00))
@@ -80,7 +81,7 @@ class BalanceSeriesRestControllerTest(
 
     @Test
     fun `targetCurrency=usd is 400 naming targetCurrency`() {
-        mvc.perform(get("$seriesPath?granularity=MONTH&targetCurrency=usd").with(user(USER)))
+        mvc.perform(getInCallerZone("$seriesPath?granularity=MONTH&targetCurrency=usd").with(user(USER)))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.errors[0].field").value("targetCurrency"))
     }
@@ -91,7 +92,7 @@ class BalanceSeriesRestControllerTest(
         val today = LocalDate.now()
         val months = ChronoUnit.MONTHS.between(LocalDate.parse("2026-01-01"), today.withDayOfMonth(1)) + 1
 
-        mvc.perform(get("$seriesPath?granularity=MONTH").with(user(USER)))
+        mvc.perform(getInCallerZone("$seriesPath?granularity=MONTH").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.from").value("2026-01-01"))
             .andExpect(jsonPath("$.buckets.length()").value(months))
@@ -102,7 +103,7 @@ class BalanceSeriesRestControllerTest(
     fun `a workspace with nothing recorded answers an empty series in today's bucket`() {
         val today = LocalDate.now()
 
-        mvc.perform(get("$seriesPath?granularity=MONTH").with(user(USER)))
+        mvc.perform(getInCallerZone("$seriesPath?granularity=MONTH").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.buckets.length()").value(0))
             .andExpect(jsonPath("$.from").value(today.withDayOfMonth(1).toString()))
@@ -113,7 +114,7 @@ class BalanceSeriesRestControllerTest(
     fun `a to before all activity, with from defaulted, is an empty series rather than a 400`() {
         anchor(wallet, "2026-01-10T09:00:00", "100.0000")
 
-        mvc.perform(get("$seriesPath?granularity=MONTH&to=2025-06-30").with(user(USER)))
+        mvc.perform(getInCallerZone("$seriesPath?granularity=MONTH&to=2025-06-30").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.buckets.length()").value(0))
     }
@@ -124,7 +125,7 @@ class BalanceSeriesRestControllerTest(
         anchor(wallet, "2026-01-10T09:00:00", "80.0000")
         anchor(wallet, "2026-02-10T09:00:00", "60.0000")
 
-        mvc.perform(get("$seriesPath?granularity=MONTH&from=2026-01-01&to=2026-02-28").with(user(USER)))
+        mvc.perform(getInCallerZone("$seriesPath?granularity=MONTH&from=2026-01-01&to=2026-02-28").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.buckets.length()").value(2))
             .andExpect(jsonPath("$.buckets[0].balance.byCurrency[0].change").value(30.0000))
@@ -139,7 +140,7 @@ class BalanceSeriesRestControllerTest(
         anchor(wallet, "2025-12-20T09:00:00", "50.0000")
         anchor(wallet, "2026-02-10T09:00:00", "60.0000")
 
-        mvc.perform(get("$seriesPath?granularity=MONTH&from=2026-01-01&to=2026-02-28").with(user(USER)))
+        mvc.perform(getInCallerZone("$seriesPath?granularity=MONTH&from=2026-01-01&to=2026-02-28").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.totals.byCurrency[0].total").value(60.0000))
             .andExpect(jsonPath("$.totals.byCurrency[0].change").value(10.0000))
@@ -154,7 +155,7 @@ class BalanceSeriesRestControllerTest(
         anchor(wallet, "2026-01-10T18:00:00", "90.0000")
         anchor(wallet, "2026-02-10T09:00:00", "135.0000")
 
-        mvc.perform(get("$seriesPath?granularity=YEAR&to=2026-03-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$seriesPath?granularity=YEAR&to=2026-03-31").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.buckets.length()").value(1))
             .andExpect(jsonPath("$.buckets[0].balance.byCurrency[0].change").value(45.0000))
@@ -168,7 +169,7 @@ class BalanceSeriesRestControllerTest(
     fun `a requested from is measured from the day before it, opening balances counted as change`() {
         anchor(wallet, "2026-01-10T09:00:00", "100.0000")
 
-        mvc.perform(get("$seriesPath?granularity=YEAR&from=2026-01-01&to=2026-03-31").with(user(USER)))
+        mvc.perform(getInCallerZone("$seriesPath?granularity=YEAR&from=2026-01-01&to=2026-03-31").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.buckets[0].balance.byCurrency[0].change").value(100.0000))
             .andExpect(jsonPath("$.buckets[0].balance.byCurrency[0].changeRatio").doesNotExist())
@@ -177,7 +178,7 @@ class BalanceSeriesRestControllerTest(
 
     @Test
     fun `an empty series answers empty totals`() {
-        mvc.perform(get("$seriesPath?granularity=MONTH").with(user(USER)))
+        mvc.perform(getInCallerZone("$seriesPath?granularity=MONTH").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.totals.byCurrency.length()").value(0))
             .andExpect(jsonPath("$.totals.converted").doesNotExist())
@@ -190,7 +191,7 @@ class BalanceSeriesRestControllerTest(
         anchor(wallet, "2026-01-10T09:00:00", "100.0000")
         anchor(savings, "2026-01-10T09:00:00", "40.0000")
 
-        mvc.perform(get("$seriesPath?granularity=MONTH&from=2026-01-01&to=2026-01-31&accountIds=$savings").with(user(USER)))
+        mvc.perform(getInCallerZone("$seriesPath?granularity=MONTH&from=2026-01-01&to=2026-01-31&accountIds=$savings").with(user(USER)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.buckets[0].balance.byCurrency.length()").value(1))
             .andExpect(jsonPath("$.buckets[0].balance.byCurrency[0].currency").value("GBP"))
@@ -199,7 +200,7 @@ class BalanceSeriesRestControllerTest(
     @Test
     fun `refuses an account that is not this workspace's`() {
         mvc.perform(
-            get("$seriesPath?granularity=MONTH&from=2026-01-01&to=2026-01-31&accountIds=${UUID.randomUUID()}")
+            getInCallerZone("$seriesPath?granularity=MONTH&from=2026-01-01&to=2026-01-31&accountIds=${UUID.randomUUID()}")
                 .with(user(USER))
         )
             .andExpect(status().isBadRequest)
@@ -212,7 +213,7 @@ class BalanceSeriesRestControllerTest(
         jdbc.sql("UPDATE t_accounts SET archived = true WHERE id = :id").param("id", closed).update()
 
         mvc.perform(
-            get("$seriesPath?granularity=MONTH&from=2026-01-01&to=2026-01-31&accountIds=$closed&includeArchived=false")
+            getInCallerZone("$seriesPath?granularity=MONTH&from=2026-01-01&to=2026-01-31&accountIds=$closed&includeArchived=false")
                 .with(user(USER))
         )
             .andExpect(status().isOk)
@@ -220,39 +221,39 @@ class BalanceSeriesRestControllerTest(
 
     @Test
     fun `refuses from after to`() {
-        mvc.perform(get("$seriesPath?granularity=MONTH&from=2026-03-01&to=2026-01-01").with(user(USER)))
+        mvc.perform(getInCallerZone("$seriesPath?granularity=MONTH&from=2026-03-01&to=2026-01-01").with(user(USER)))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.errors[0].field").value("from"))
     }
 
     @Test
     fun `refuses more than 2000 buckets, naming granularity`() {
-        mvc.perform(get("$seriesPath?granularity=DAY&from=2020-01-01&to=2026-01-01").with(user(USER)))
+        mvc.perform(getInCallerZone("$seriesPath?granularity=DAY&from=2020-01-01&to=2026-01-01").with(user(USER)))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.errors[0].field").value("granularity"))
     }
 
     @Test
     fun `requires granularity`() {
-        mvc.perform(get(seriesPath).with(user(USER))).andExpect(status().isBadRequest)
+        mvc.perform(getInCallerZone(seriesPath).with(user(USER))).andExpect(status().isBadRequest)
     }
 
     @Test
     fun `rejects an unknown granularity`() {
-        mvc.perform(get("$seriesPath?granularity=FORTNIGHT").with(user(USER))).andExpect(status().isBadRequest)
+        mvc.perform(getInCallerZone("$seriesPath?granularity=FORTNIGHT").with(user(USER))).andExpect(status().isBadRequest)
     }
 
     @Test
     fun `answers not found for a workspace the caller cannot reach`() {
         mvc.perform(
-            get("/api/v1/workspaces/${UUID.randomUUID()}/statistics/balances/series?granularity=MONTH").with(user(USER))
+            getInCallerZone("/api/v1/workspaces/${UUID.randomUUID()}/statistics/balances/series?granularity=MONTH").with(user(USER))
         )
             .andExpect(status().isNotFound)
     }
 
     @Test
     fun `rejects an unauthenticated read`() {
-        mvc.perform(get("$seriesPath?granularity=MONTH")).andExpect(status().isUnauthorized)
+        mvc.perform(getInCallerZone("$seriesPath?granularity=MONTH")).andExpect(status().isUnauthorized)
     }
 
     private fun anchor(

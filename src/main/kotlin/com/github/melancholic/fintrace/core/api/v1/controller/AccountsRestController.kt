@@ -14,6 +14,7 @@ import com.github.melancholic.fintrace.core.facade.CommandFacade
 import com.github.melancholic.fintrace.core.facade.FeedFacade
 import com.github.melancholic.fintrace.core.facade.ProjectionFacade
 import com.github.melancholic.fintrace.core.service.FeedServiceImpl
+import com.github.melancholic.fintrace.core.util.TimestampProvider
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.media.Schema
@@ -26,6 +27,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.*
 
 @RestController
@@ -36,19 +38,22 @@ class AccountsRestController(
     private val projectionFacade: ProjectionFacade,
     private val feedFacade: FeedFacade,
     private val mapper: AccountMapper,
-    private val feedItemMapper: FeedItemMapper
+    private val feedItemMapper: FeedItemMapper,
+    private val timestampProvider: TimestampProvider,
 ) {
 
     @Operation(summary = "Create an account")
     @ApiResponses(
         ApiResponse(responseCode = "201", description = "Created; `Location` points at it"),
-        ApiResponse(responseCode = "400", description = "Malformed body, or unknown currency"),
+        ApiResponse(responseCode = "400", description = "Malformed body, unknown currency, or a missing or unknown `timeZone`"),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
         ApiResponse(responseCode = "409", description = "Workspace is archived"),
     )
     @PostMapping
     fun createNewAccount(
         @PathVariable("workspaceId") workspaceId: UUID,
+        @Parameter(description = "The caller's IANA time zone; an initial balance is dated now at its offset")
+        @RequestParam("timeZone") zone: ZoneId,
         @Valid @RequestBody request: CreateAccountRequest
     ): ResponseEntity<AccountResponse> {
         val projection: AccountProjection = commandFacade.processCommand(
@@ -58,6 +63,7 @@ class AccountsRestController(
                 currency = request.currency,
                 icon = request.icon,
                 initialBalance = request.initialBalance,
+                initialBalanceAt = request.initialBalance?.let { timestampProvider.now().atZone(zone).toOffsetDateTime() },
             )
         )
 

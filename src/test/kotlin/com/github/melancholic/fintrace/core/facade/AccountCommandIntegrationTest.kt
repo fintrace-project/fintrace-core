@@ -277,6 +277,24 @@ class AccountCommandIntegrationTest(
     }
 
     @Test
+    fun `an initial balance without its time is refused, and nothing is written`() {
+        val failure = assertFailsWith<ValidationError> {
+            facade.processCommand(
+                CreateAccountCommand(
+                    workspaceId = workspaceId,
+                    name = "cash",
+                    currency = "EUR",
+                    icon = null,
+                    initialBalance = BigDecimal.TEN
+                )
+            )
+        }
+
+        assertEquals("initialBalanceAt", failure.field)
+        assertEquals(0, count("t_events"))
+    }
+
+    @Test
     fun `the initial balance anchor is rejected with the account when the command fails`() {
         assertFailsWith<ValidationError> {
             facade.processCommand(
@@ -309,7 +327,14 @@ class AccountCommandIntegrationTest(
     @Test
     fun `an account opened with a balance is one moment, its anchor and workspace included`() {
         val created = facade.processCommand(
-            CreateAccountCommand(workspaceId = workspaceId, name = "cash", currency = "EUR", icon = null, initialBalance = BigDecimal.TEN)
+            CreateAccountCommand(
+                workspaceId = workspaceId,
+                name = "cash",
+                currency = "EUR",
+                icon = null,
+                initialBalance = BigDecimal.TEN,
+                initialBalanceAt = OffsetDateTime.now(),
+            )
         )
         val recordedAt = jdbc.sql("SELECT DISTINCT recorded_at FROM t_events WHERE aggregate_type IN ('ACCOUNT', 'BALANCE_ANCHOR')")
             .query(OffsetDateTime::class.java)
@@ -350,7 +375,14 @@ class AccountCommandIntegrationTest(
         icon: String? = null,
         initialBalance: BigDecimal? = null,
     ): UUID = facade.processCommand(
-        CreateAccountCommand(workspaceId = workspaceId, name = name, currency = currency, icon = icon, initialBalance = initialBalance)
+        CreateAccountCommand(
+            workspaceId = workspaceId,
+            name = name,
+            currency = currency,
+            icon = icon,
+            initialBalance = initialBalance,
+            initialBalanceAt = initialBalance?.let { OffsetDateTime.now() },
+        )
     ).id
 
     private fun count(table: String) = jdbc.sql("SELECT count(*) FROM $table").query(Int::class.java).single()

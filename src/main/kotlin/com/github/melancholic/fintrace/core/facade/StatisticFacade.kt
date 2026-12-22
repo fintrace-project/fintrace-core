@@ -12,6 +12,7 @@ import com.github.melancholic.fintrace.core.validation.CurrencyValidator
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.*
 
 sealed interface StatisticFacade : RestFacade {
@@ -31,6 +32,7 @@ sealed interface StatisticFacade : RestFacade {
 
     fun getBalancesSeries(
         workspaceId: UUID,
+        zone: ZoneId,
         granularity: Granularity,
         startDate: LocalDate?,
         endDate: LocalDate?,
@@ -41,6 +43,7 @@ sealed interface StatisticFacade : RestFacade {
 
     fun getCashflow(
         workspaceId: UUID,
+        zone: ZoneId,
         granularity: Granularity,
         startDate: LocalDate?,
         endDate: LocalDate?,
@@ -52,6 +55,7 @@ sealed interface StatisticFacade : RestFacade {
 
     fun getCategoryTotals(
         workspaceId: UUID,
+        zone: ZoneId,
         currency: String?,
         kind: CategoryKind,
         startDate: LocalDate?,
@@ -63,6 +67,7 @@ sealed interface StatisticFacade : RestFacade {
 
     fun getTopCategories(
         workspaceId: UUID,
+        zone: ZoneId,
         limit: Int,
         currency: String?,
         kind: CategoryKind,
@@ -75,6 +80,7 @@ sealed interface StatisticFacade : RestFacade {
 
     fun getWeekdays(
         workspaceId: UUID,
+        zone: ZoneId,
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
@@ -116,6 +122,7 @@ class StatisticFacadeImpl(
 
     override fun getBalancesSeries(
         workspaceId: UUID,
+        zone: ZoneId,
         granularity: Granularity,
         startDate: LocalDate?,
         endDate: LocalDate?,
@@ -130,6 +137,7 @@ class StatisticFacadeImpl(
         }
         return statisticService.getBalancesSeries(
             workspace.id,
+            zone,
             granularity,
             startDate,
             endDate,
@@ -141,6 +149,7 @@ class StatisticFacadeImpl(
 
     override fun getCashflow(
         workspaceId: UUID,
+        zone: ZoneId,
         granularity: Granularity,
         startDate: LocalDate?,
         endDate: LocalDate?,
@@ -156,6 +165,7 @@ class StatisticFacadeImpl(
         }
         return statisticService.getCashflow(
             workspace.id,
+            zone,
             granularity,
             startDate,
             endDate,
@@ -168,6 +178,7 @@ class StatisticFacadeImpl(
 
     override fun getCategoryTotals(
         workspaceId: UUID,
+        zone: ZoneId,
         currency: String?,
         kind: CategoryKind,
         startDate: LocalDate?,
@@ -187,6 +198,7 @@ class StatisticFacadeImpl(
 
         return statisticService.getCategoryTotals(
             workspace.id,
+            zone,
             currency,
             kind,
             startDate,
@@ -199,6 +211,7 @@ class StatisticFacadeImpl(
 
     override fun getTopCategories(
         workspaceId: UUID,
+        zone: ZoneId,
         limit: Int,
         currency: String?,
         kind: CategoryKind,
@@ -220,6 +233,7 @@ class StatisticFacadeImpl(
 
         return statisticService.getTopCategories(
             workspace.id,
+            zone,
             limit,
             currency,
             kind,
@@ -233,6 +247,7 @@ class StatisticFacadeImpl(
 
     override fun getWeekdays(
         workspaceId: UUID,
+        zone: ZoneId,
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
@@ -248,6 +263,7 @@ class StatisticFacadeImpl(
 
         return statisticService.getWeekdays(
             workspace.id,
+            zone,
             startDate,
             endDate,
             accountIds,
