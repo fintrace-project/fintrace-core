@@ -3,6 +3,7 @@ package com.github.melancholic.fintrace.core.api.v1.controller
 import com.github.melancholic.fintrace.core.TestRates
 import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
+import com.github.melancholic.fintrace.core.atServerOffset
 import com.github.melancholic.fintrace.core.dao.UsersDAO
 import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
@@ -30,7 +31,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPat
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.math.BigDecimal
 import java.time.LocalDateTime
-import java.time.ZoneOffset
+import java.time.OffsetDateTime
 import java.util.*
 
 /**
@@ -129,8 +130,8 @@ class StatisticsRestControllerTest(
 
     @Test
     fun `without asOf the balance is as of the end of today`() {
-        operation(LocalDateTime.now().minusMinutes(1), "-10.0000")
-        operation(LocalDateTime.now().plusDays(1), "-99.0000")
+        operation(OffsetDateTime.now().minusMinutes(1), "-10.0000")
+        operation(OffsetDateTime.now().plusDays(1), "-99.0000")
 
         // Today's spending is in, tomorrow's is not.
         mvc.perform(get(balancesPath).with(user(USER)))
@@ -357,7 +358,7 @@ class StatisticsRestControllerTest(
         mvc.perform(get(currenciesPath)).andExpect(status().isUnauthorized)
     }
 
-    private fun operation(occurredAt: LocalDateTime, amount: String) = operationDAO.create(
+    private fun operation(occurredAt: OffsetDateTime, amount: String) = operationDAO.create(
         OperationProjection(
             id = UUID.randomUUID(),
             workspaceId = workspaceId,
@@ -370,12 +371,12 @@ class StatisticsRestControllerTest(
             comment = null,
             externalRef = null,
             occurredAt = occurredAt,
-            recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
+            recordedAt = occurredAt.toInstant(),
         )
     )
 
     private fun anchor(
-        occurredAt: LocalDateTime,
+        occurredAt: OffsetDateTime,
         value: String,
         account: UUID = accountId
     ) = anchorDAO.create(
@@ -386,16 +387,16 @@ class StatisticsRestControllerTest(
             value = BigDecimal(value),
             occurredAt = occurredAt,
             externalRef = null,
-            recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
+            recordedAt = occurredAt.toInstant(),
         )
     )
 
     private companion object {
         val USER = TestWorkspaces.TEST_SUBJECT
         const val EPSILON = 1e-9
-        val MARCH_01: LocalDateTime = LocalDateTime.parse("2026-03-01T10:00:00")
-        val MARCH_10: LocalDateTime = LocalDateTime.parse("2026-03-10T10:00:00")
-        val MARCH_15: LocalDateTime = LocalDateTime.parse("2026-03-15T10:00:00")
-        val MARCH_20: LocalDateTime = LocalDateTime.parse("2026-03-20T10:00:00")
+        val MARCH_01: OffsetDateTime = LocalDateTime.parse("2026-03-01T10:00:00").atServerOffset()
+        val MARCH_10: OffsetDateTime = LocalDateTime.parse("2026-03-10T10:00:00").atServerOffset()
+        val MARCH_15: OffsetDateTime = LocalDateTime.parse("2026-03-15T10:00:00").atServerOffset()
+        val MARCH_20: OffsetDateTime = LocalDateTime.parse("2026-03-20T10:00:00").atServerOffset()
     }
 }

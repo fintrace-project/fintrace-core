@@ -3,7 +3,7 @@ package com.github.melancholic.fintrace.core.domain.command
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
 import java.math.BigDecimal
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 sealed interface OperationCommand<R> : Command<R>
@@ -26,7 +26,7 @@ data class CreateOperationCommand(
     override val id: UUID? = null,
     override val externalRef: String? = null,
     override val workspaceId: UUID,
-    override val occurredAt: LocalDateTime,
+    override val occurredAt: OffsetDateTime,
     override val amount: BigDecimal,
     override val accountId: UUID,
     override val kind: OperationKind,
@@ -39,7 +39,7 @@ data class CreateOperationCommand(
 data class ReviseOperationCommand(
     override val workspaceId: UUID,
     override val operationId: UUID,
-    override val occurredAt: LocalDateTime,
+    override val occurredAt: OffsetDateTime,
     override val amount: BigDecimal,
     override val accountId: UUID,
     override val kind: OperationKind,

@@ -2,10 +2,10 @@ package com.github.melancholic.fintrace.core.dao
 
 import com.github.melancholic.fintrace.core.domain.entity.*
 import com.github.melancholic.fintrace.core.util.getInstant
+import com.github.melancholic.fintrace.core.util.getOffsetDateTime
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import java.sql.ResultSet
-import java.time.LocalDateTime
 import java.util.*
 
 interface FeedDAO {
@@ -97,7 +97,7 @@ class FeedDAOImpl(
 
     private fun toItem(rs: ResultSet): FeedItem {
         val position = FeedPosition(
-            occurredAt = rs.getLocalDateTime("occurred_at"),
+            occurredAt = rs.getOffsetDateTime("occurred_at", "occurred_offset"),
             rank = rs.getInt("item_rank"),
             sortId = rs.getUuid("sort_id")!!,
         )
@@ -143,8 +143,6 @@ class FeedDAOImpl(
             )
         }
     }
-
-    private fun ResultSet.getLocalDateTime(column: String): LocalDateTime = getObject(column, LocalDateTime::class.java)
 
     private fun ResultSet.getUuid(column: String): UUID? = getObject(column, UUID::class.java)
 

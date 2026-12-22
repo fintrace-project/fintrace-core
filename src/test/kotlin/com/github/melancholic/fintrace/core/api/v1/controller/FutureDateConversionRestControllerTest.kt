@@ -2,6 +2,7 @@ package com.github.melancholic.fintrace.core.api.v1.controller
 
 import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
+import com.github.melancholic.fintrace.core.atServerOffset
 import com.github.melancholic.fintrace.core.dao.UsersDAO
 import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
@@ -69,7 +70,7 @@ class FutureDateConversionRestControllerTest(
                 workspaceId = workspaceId,
                 accountId = dollars,
                 value = BigDecimal("110.0000"),
-                occurredAt = LocalDateTime.parse("2026-03-28T10:00:00"),
+                occurredAt = LocalDateTime.parse("2026-03-28T10:00:00").atServerOffset(),
                 externalRef = null,
                 recordedAt = Instant.parse("2026-03-28T10:00:00Z"),
             )

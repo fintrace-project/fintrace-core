@@ -15,10 +15,9 @@ import com.github.melancholic.fintrace.core.domain.projection.OperationProjectio
 import com.github.melancholic.fintrace.core.domain.projection.Projection
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
 import com.github.melancholic.fintrace.core.service.projection.ProjectionChange
-import com.github.melancholic.fintrace.core.util.toServerLocal
 import com.github.melancholic.fintrace.core.validation.OperationValidationService
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 /**
@@ -46,7 +45,7 @@ internal class RecordingEventsDAO : EventsDAO {
         eventType = eventType,
         payload = payload,
         // Mirrors EventsDAOImpl: an event with no business date is dated when it was recorded.
-        occurredAt = (payload as? TemporalEventPayload)?.occurredAt ?: payload.recordedAt.toServerLocal(),
+        occurredAt = (payload as? TemporalEventPayload)?.occurredAt?.toInstant() ?: payload.recordedAt,
         recordedAt = payload.recordedAt,
         recordedBy = recordedBy,
         importJobId = importJobId,
@@ -113,7 +112,7 @@ internal class RecordingValidation(
 internal object HandlerFixtures {
     val WORKSPACE: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-000000000001")
     val OPERATION: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-456789abcdef")
-    val OCCURRED_AT: LocalDateTime = LocalDateTime.parse("2026-03-15T14:30:00")
+    val OCCURRED_AT: OffsetDateTime = OffsetDateTime.parse("2026-03-15T14:30:00+01:00")
     val RECORDED_AT: Instant = Instant.parse("2026-03-16T09:00:00Z")
     val ACCOUNT: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000aaaa")
     val CATEGORY: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000bbbb")

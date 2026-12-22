@@ -8,7 +8,6 @@ import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
 import com.github.melancholic.fintrace.core.exception.*
 import com.github.melancholic.fintrace.core.util.TimestampProvider
-import com.github.melancholic.fintrace.core.util.toServerLocal
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
 import java.util.*
@@ -54,7 +53,7 @@ class OperationValidationServiceImpl(
     }
 
     private fun checkOccurredAt(command: TemporalCommand<*>) {
-        if (timestampProvider.now().toServerLocal().isBefore(command.occurredAt)) {
+        if (command.occurredAt.toInstant().isAfter(timestampProvider.now())) {
             throw ValidationError("An operation cannot be dated in the future", "occurredAt")
         }
     }

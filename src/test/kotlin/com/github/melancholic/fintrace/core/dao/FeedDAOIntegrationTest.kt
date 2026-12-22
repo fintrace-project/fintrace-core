@@ -2,6 +2,7 @@ package com.github.melancholic.fintrace.core.dao
 
 import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
+import com.github.melancholic.fintrace.core.atServerOffset
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.BalanceAnchorProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
@@ -99,7 +100,7 @@ class FeedDAOIntegrationTest(
             transferId = transferId,
             sourceAmount = BigDecimal("10.0000"),
             targetAmount = BigDecimal("11.0000"),
-            occurredAt = MARCH_05,
+            occurredAt = MARCH_05.atServerOffset(),
         )
 
         val inWorkspace = feedDAO.page(workspaceFeed(), FeedSeek.Newest, 10).single() as TransferFeedItem
@@ -162,7 +163,7 @@ class FeedDAOIntegrationTest(
             10
         )
 
-        assertEquals(listOf(MARCH_10, MARCH_05), period.map { it.position.occurredAt })
+        assertEquals(listOf(MARCH_10, MARCH_05), period.map { it.position.occurredAt.toLocalDateTime() })
         assertEquals(listOf(FeedItemType.DIFFERENCE), differences.map { it.type() })
     }
 
@@ -198,7 +199,7 @@ class FeedDAOIntegrationTest(
             counterpartId = null,
             comment = null,
             externalRef = null,
-            occurredAt = occurredAt,
+            occurredAt = occurredAt.atServerOffset(),
             recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
         )
     )
@@ -209,7 +210,7 @@ class FeedDAOIntegrationTest(
             workspaceId = workspaceId,
             accountId = accountId,
             value = BigDecimal(value),
-            occurredAt = occurredAt,
+            occurredAt = occurredAt.atServerOffset(),
             externalRef = null,
             recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
         )

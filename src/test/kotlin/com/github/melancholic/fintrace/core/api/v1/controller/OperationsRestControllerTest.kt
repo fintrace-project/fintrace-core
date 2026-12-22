@@ -11,6 +11,7 @@ import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.entity.CategorySystemCode
 import com.github.melancholic.fintrace.core.domain.projection.CategoryProjection
 import com.github.melancholic.fintrace.core.exception.CoreErrorCode
+import com.github.melancholic.fintrace.core.util.getInstant
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -27,7 +28,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.*
 import java.math.BigDecimal
 import java.net.URI
 import java.time.Instant
-import java.time.LocalDateTime
 import java.util.*
 import kotlin.test.assertEquals
 
@@ -72,8 +72,15 @@ class OperationsRestControllerTest(
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.id").exists())
             .andExpect(jsonPath("$.amount").value(1234.5600))
-            .andExpect(jsonPath("$.occurredAt").value("2026-03-15T14:30:00"))
+            .andExpect(jsonPath("$.occurredAt").value(OCCURRED_AT))
             .andExpect(jsonPath("$.recordedAt").exists())
+    }
+
+    @Test
+    fun `rejects a business time without an offset`() {
+        mvc.perform(createRequest(occurredAt = "2026-07-15T23:30:00")).andExpect(status().isBadRequest)
+
+        assertEquals(0, jdbc.sql("SELECT count(*) FROM t_operations").query(Int::class.java).single())
     }
 
     @Test
@@ -82,9 +89,9 @@ class OperationsRestControllerTest(
         // back as a different instant than it went in — and every comparison against a stored value
         // is then off by a tick. Truncating at the boundary is what keeps that from depending on a
         // client's clock precision.
-        mvc.perform(createRequest(occurredAt = "2026-03-15T14:30:00.123456789"))
+        mvc.perform(createRequest(occurredAt = "2026-03-15T14:30:00.123456789+01:00"))
             .andExpect(status().isCreated)
-            .andExpect(jsonPath("$.occurredAt").value("2026-03-15T14:30:00.123456"))
+            .andExpect(jsonPath("$.occurredAt").value("2026-03-15T14:30:00.123456+01:00"))
     }
 
     @Test
@@ -106,21 +113,24 @@ class OperationsRestControllerTest(
     fun `persists what the request carried`() {
         val id = idOf(mvc.perform(createRequest()).andReturn().response.contentAsString)
 
-        val stored = jdbc.sql("SELECT amount, occurred_at, workspace_id FROM t_operations WHERE id = :id")
+        val stored = jdbc.sql("SELECT amount, occurred_at, occurred_offset, workspace_id FROM t_operations WHERE id = :id")
             .param("id", UUID.fromString(id))
             .query { rs, _ ->
-                Triple(
+                listOf(
                     rs.getBigDecimal("amount"),
-                    rs.getObject("occurred_at", LocalDateTime::class.java),
+                    rs.getInstant("occurred_at"),
+                    rs.getInt("occurred_offset"),
                     rs.getObject("workspace_id", UUID::class.java),
                 )
             }
             .single()
 
-        assertEquals(BigDecimal("-1234.5600"), stored.first)
-        assertEquals(OCCURRED_AT, stored.second)
+        assertEquals(BigDecimal("-1234.5600"), stored[0])
+        // The instant, and beside it the offset the time was entered at
+        assertEquals(Instant.parse("2026-07-15T20:30:00Z"), stored[1])
+        assertEquals(10800, stored[2])
         // The workspace comes from the path, never from the body (§10.1).
-        assertEquals(workspaceId, stored.third)
+        assertEquals(workspaceId, stored[3])
     }
 
     @Test
@@ -131,7 +141,7 @@ class OperationsRestControllerTest(
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.id").value(id))
             .andExpect(jsonPath("$.amount").value(1234.5600))
-            .andExpect(jsonPath("$.occurredAt").value("2026-03-15T14:30:00"))
+            .andExpect(jsonPath("$.occurredAt").value(OCCURRED_AT))
             .andExpect(jsonPath("$.recordedAt").exists())
             // Carried even though the path already names it, so a response object stays meaningful
             // once it is held apart from the request that fetched it — as AccountResponse and
@@ -147,7 +157,7 @@ class OperationsRestControllerTest(
 
     @Test
     fun `accepts a back-dated operation`() {
-        val backDated = "2020-01-01T08:00:00"
+        val backDated = "2020-01-01T08:00:00-05:00"
         val id = idOf(
             mvc.perform(createRequest(occurredAt = backDated)).andReturn().response.contentAsString
         )
@@ -223,7 +233,7 @@ class OperationsRestControllerTest(
         mvc.perform(
             post(operationsPath).with(user(USER)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"amount":"not-a-number","occurredAt":"2026-03-15T14:30:00"}""")
+                .content("""{"amount":"not-a-number","occurredAt":"$OCCURRED_AT"}""")
         ).andExpect(status().isBadRequest)
     }
 
@@ -232,16 +242,16 @@ class OperationsRestControllerTest(
         val id = createdId()
 
         // The response is the row that was written, so a client needs no second request (§10.0).
-        mvc.perform(reviseRequest(id, amount = "42.0000", occurredAt = "2021-05-05T10:00:00"))
+        mvc.perform(reviseRequest(id, amount = "42.0000", occurredAt = "2021-05-05T10:00:00+09:00"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.id").value(id.toString()))
             .andExpect(jsonPath("$.amount").value(42.0000))
-            .andExpect(jsonPath("$.occurredAt").value("2021-05-05T10:00:00"))
+            .andExpect(jsonPath("$.occurredAt").value("2021-05-05T10:00:00+09:00"))
 
         mvc.perform(get("$operationsPath/$id").with(user(USER)))
             .andExpect(jsonPath("$.id").value(id.toString()))
             .andExpect(jsonPath("$.amount").value(42.0000))
-            .andExpect(jsonPath("$.occurredAt").value("2021-05-05T10:00:00"))
+            .andExpect(jsonPath("$.occurredAt").value("2021-05-05T10:00:00+09:00"))
     }
 
     @Test
@@ -284,7 +294,7 @@ class OperationsRestControllerTest(
     fun `rejects a revision dated in the future`() {
         val id = createdId()
 
-        mvc.perform(reviseRequest(id, occurredAt = "2099-01-01T00:00:00"))
+        mvc.perform(reviseRequest(id, occurredAt = "2099-01-01T00:00:00+01:00"))
             .andExpect(status().isBadRequest)
 
         assertEquals(1, eventCount())
@@ -391,7 +401,7 @@ class OperationsRestControllerTest(
         mvc.perform(
             put("$operationsPath/$id").with(user(USER)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"amount":"not-a-number","occurredAt":"2026-03-15T14:30:00"}""")
+                .content("""{"amount":"not-a-number","occurredAt":"$OCCURRED_AT"}""")
         ).andExpect(status().isBadRequest)
     }
 
@@ -522,7 +532,7 @@ class OperationsRestControllerTest(
             .andExpect(status().isUnauthorized)
     }
 
-    private fun createRequest(amount: String = "1234.5600", occurredAt: String = "2026-03-15T14:30:00",) = post(operationsPath)
+    private fun createRequest(amount: String = "1234.5600", occurredAt: String = OCCURRED_AT,) = post(operationsPath)
         .with(user(USER))
         .with(csrf())
         .contentType(MediaType.APPLICATION_JSON)
@@ -531,7 +541,7 @@ class OperationsRestControllerTest(
     private fun reviseRequest(
         operationId: UUID,
         amount: String = "1234.5600",
-        occurredAt: String = "2026-03-15T14:30:00",
+        occurredAt: String = OCCURRED_AT,
     ) = put("$operationsPath/$operationId")
         .with(user(USER))
         .with(csrf())
@@ -587,7 +597,7 @@ class OperationsRestControllerTest(
         .query(BigDecimal::class.java).single()
 
     /** The request carries a magnitude plus a kind; the sign is Core's business (§4.13). */
-    private fun body(amount: String = "1234.5600", occurredAt: String = "2026-03-15T14:30:00") =
+    private fun body(amount: String = "1234.5600", occurredAt: String = OCCURRED_AT) =
         """
 		{"amount":"$amount","occurredAt":"$occurredAt","kind":"EXPENSE",
 		 "accountId":"$accountId","categoryId":"$categoryId","comment":null}
@@ -601,6 +611,6 @@ class OperationsRestControllerTest(
 
     private companion object {
         val USER = TestWorkspaces.TEST_SUBJECT
-        val OCCURRED_AT: LocalDateTime = LocalDateTime.parse("2026-03-15T14:30:00")
+        const val OCCURRED_AT = "2026-07-15T23:30:00+03:00"
     }
 }

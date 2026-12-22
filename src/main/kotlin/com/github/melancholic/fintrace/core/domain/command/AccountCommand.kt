@@ -2,7 +2,7 @@ package com.github.melancholic.fintrace.core.domain.command
 
 import com.github.melancholic.fintrace.core.domain.projection.AccountProjection
 import java.math.BigDecimal
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 sealed interface AccountCommand<R> : Command<R>
@@ -19,7 +19,7 @@ data class CreateAccountCommand(
     val currency: String,
     val icon: String?,
     val initialBalance: BigDecimal? = null,
-    val initialBalanceAt: LocalDateTime? = null
+    val initialBalanceAt: OffsetDateTime? = null
 ) : AccountCommand<AccountProjection>,
     CreateCommand<AccountProjection>
 

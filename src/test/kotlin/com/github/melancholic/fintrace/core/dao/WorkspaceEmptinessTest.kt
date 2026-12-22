@@ -2,6 +2,7 @@ package com.github.melancholic.fintrace.core.dao
 
 import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
+import com.github.melancholic.fintrace.core.atServerOffset
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.BalanceAnchorProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
@@ -135,7 +136,7 @@ class WorkspaceEmptinessTest(
                 counterpartId = null,
                 comment = null,
                 externalRef = null,
-                occurredAt = NOW,
+                occurredAt = NOW.atServerOffset(),
                 recordedAt = NOW.toInstant(ZoneOffset.UTC),
             )
         )
@@ -192,7 +193,7 @@ class WorkspaceEmptinessTest(
             workspaceId = workspaceId,
             accountId = UUID.randomUUID(),
             value = BigDecimal("50.0000"),
-            occurredAt = NOW,
+            occurredAt = NOW.atServerOffset(),
             externalRef = null,
             recordedAt = NOW.toInstant(ZoneOffset.UTC),
         )

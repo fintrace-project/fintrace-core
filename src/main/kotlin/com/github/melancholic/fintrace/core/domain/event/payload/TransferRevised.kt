@@ -1,7 +1,7 @@
 package com.github.melancholic.fintrace.core.domain.event.payload
 
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 sealed interface TransferRevised :
@@ -15,7 +15,7 @@ sealed interface TransferRevised :
 data class TransferRevisedV1(
     override val id: UUID,
     override val workspaceId: UUID,
-    override val occurredAt: LocalDateTime,
+    override val occurredAt: OffsetDateTime,
     override val recordedAt: Instant,
     override val source: TransferLegPayload,
     override val target: TransferLegPayload,

@@ -2,6 +2,7 @@ package com.github.melancholic.fintrace.core.dao
 
 import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
+import com.github.melancholic.fintrace.core.atServerOffset
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.BalanceAnchorProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
@@ -429,7 +430,7 @@ class CashflowDAOIntegrationTest(
             counterpartId = null,
             comment = null,
             externalRef = null,
-            occurredAt = LocalDateTime.parse(occurredAt),
+            occurredAt = LocalDateTime.parse(occurredAt).atServerOffset(),
             recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )
     )
@@ -451,7 +452,7 @@ class CashflowDAOIntegrationTest(
             counterpartId = UUID.randomUUID(),
             comment = null,
             externalRef = null,
-            occurredAt = LocalDateTime.parse(occurredAt),
+            occurredAt = LocalDateTime.parse(occurredAt).atServerOffset(),
             recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )
     )
@@ -466,7 +467,7 @@ class CashflowDAOIntegrationTest(
             workspaceId = workspaceId,
             accountId = account,
             value = BigDecimal(value),
-            occurredAt = LocalDateTime.parse(occurredAt),
+            occurredAt = LocalDateTime.parse(occurredAt).atServerOffset(),
             externalRef = null,
             recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )

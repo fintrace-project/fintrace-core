@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.math.BigDecimal
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.*
 import kotlin.test.assertEquals
@@ -82,7 +82,7 @@ class FeedRestControllerTest(
             .andExpect(jsonPath("$.page.older").doesNotExist())
             .andExpect(jsonPath("$.page.newer").doesNotExist())
             .andExpect(jsonPath("$.items[0].type").value("OPERATION"))
-            .andExpect(jsonPath("$.items[0].occurredAt").value("2026-03-02T10:00:00"))
+            .andExpect(jsonPath("$.items[0].occurredAt").value("2026-03-02T10:00:00+01:00"))
             .andExpect(jsonPath("$.items[0].kind").value("INCOME"))
             .andExpect(jsonPath("$.items[0].currency").value("EUR"))
             .andExpect(jsonPath("$.items[0].accountId").value(accountId.toString()))
@@ -473,7 +473,7 @@ class FeedRestControllerTest(
         anchor(day(1), "100.0000")
         anchor(day(2), "70.0000")
 
-        val page = body("${accountFeed()}?kinds=DIFFERENCE&to=${day(2).plusHours(1)}&from=${day(2)}")
+        val page = body("${accountFeed()}?kinds=DIFFERENCE&from=2026-03-02T00:00:00&to=2026-03-03T00:00:00")
 
         assertEquals(-30.0, JsonPath.read<Number>(page, "$.items[0].amount").toDouble())
     }
@@ -587,14 +587,14 @@ class FeedRestControllerTest(
     private fun itemIds(json: String) = JsonPath.read<List<String>>(json, "$.items[*].id")
 
     private fun days(json: String) = JsonPath.read<List<String>>(json, "$.items[*].occurredAt")
-        .map { LocalDateTime.parse(it).dayOfMonth }
+        .map { OffsetDateTime.parse(it).dayOfMonth }
 
     private fun differenceOf(json: String) = JsonPath.read<Number>(json, "$.items[0].amount").toDouble()
 
-    private fun day(day: Int): LocalDateTime = LocalDateTime.of(2026, 3, day, 10, 0)
+    private fun day(day: Int): OffsetDateTime = OffsetDateTime.of(2026, 3, day, 10, 0, 0, 0, ZoneOffset.ofHours(1))
 
     private fun operation(
-        occurredAt: LocalDateTime,
+        occurredAt: OffsetDateTime,
         amount: String,
         account: UUID = accountId,
         category: UUID = categoryId,
@@ -611,11 +611,11 @@ class FeedRestControllerTest(
             comment = null,
             externalRef = null,
             occurredAt = occurredAt,
-            recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
+            recordedAt = occurredAt.toInstant(),
         )
     )
 
-    private fun anchor(occurredAt: LocalDateTime, value: String): UUID = anchorDAO.create(
+    private fun anchor(occurredAt: OffsetDateTime, value: String): UUID = anchorDAO.create(
         BalanceAnchorProjection(
             id = UUID.randomUUID(),
             workspaceId = workspaceId,
@@ -623,7 +623,7 @@ class FeedRestControllerTest(
             value = BigDecimal(value),
             occurredAt = occurredAt,
             externalRef = null,
-            recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
+            recordedAt = occurredAt.toInstant(),
         )
     )
 

@@ -1,6 +1,6 @@
 package com.github.melancholic.fintrace.core.domain.command
 
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 sealed interface Command<R> {
@@ -8,7 +8,7 @@ sealed interface Command<R> {
 }
 
 sealed interface TemporalCommand<R> : Command<R> {
-    val occurredAt: LocalDateTime
+    val occurredAt: OffsetDateTime
 }
 
 sealed interface IdentifiedCommand<R> : Command<R> {

@@ -6,12 +6,12 @@ import jakarta.validation.constraints.Positive
 import org.hibernate.validator.constraints.Length
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 data class CreateTransferRequest(
     @NotNull
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     @Valid
     @NotNull
     val source: TransferLegRequest,
@@ -24,7 +24,7 @@ data class CreateTransferRequest(
 
 data class UpdateTransferRequest(
     @NotNull
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     @Valid
     @NotNull
     val source: TransferLegRequest,
@@ -46,7 +46,7 @@ data class TransferLegRequest(
 data class TransferResponse(
     val id: UUID,
     val workspaceId: UUID,
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     val recordedAt: Instant,
     val comment: String?,
     val source: TransferLegResponse,

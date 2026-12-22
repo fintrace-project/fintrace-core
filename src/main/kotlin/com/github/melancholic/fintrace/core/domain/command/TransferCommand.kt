@@ -2,7 +2,7 @@ package com.github.melancholic.fintrace.core.domain.command
 
 import com.github.melancholic.fintrace.core.domain.entity.Transfer
 import java.math.BigDecimal
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 sealed interface TransferCommand<R> : Command<R>
@@ -25,7 +25,7 @@ data class CreateTransferCommand(
     override val id: UUID? = null,
     override val externalRef: String? = null,
     override val workspaceId: UUID,
-    override val occurredAt: LocalDateTime,
+    override val occurredAt: OffsetDateTime,
     override val sourceAccountId: UUID,
     override val sourceAmount: BigDecimal,
     override val targetAccountId: UUID,
@@ -37,7 +37,7 @@ data class CreateTransferCommand(
 data class ReviseTransferCommand(
     override val workspaceId: UUID,
     override val transferId: UUID,
-    override val occurredAt: LocalDateTime,
+    override val occurredAt: OffsetDateTime,
     override val sourceAccountId: UUID,
     override val sourceAmount: BigDecimal,
     override val targetAccountId: UUID,

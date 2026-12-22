@@ -2,7 +2,7 @@ package com.github.melancholic.fintrace.core.domain.command
 
 import com.github.melancholic.fintrace.core.domain.entity.BalanceAnchorContainer
 import java.math.BigDecimal
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 sealed interface BalanceAnchorCommand<R> : Command<R> {
@@ -19,7 +19,7 @@ data class CreateBalanceAnchorCommand(
     override val workspaceId: UUID,
     override val accountId: UUID,
     val value: BigDecimal,
-    override val occurredAt: LocalDateTime
+    override val occurredAt: OffsetDateTime
 ) : TemporalCommand<BalanceAnchorContainer>,
     BalanceAnchorCommand<BalanceAnchorContainer>,
     CreateCommand<BalanceAnchorContainer>

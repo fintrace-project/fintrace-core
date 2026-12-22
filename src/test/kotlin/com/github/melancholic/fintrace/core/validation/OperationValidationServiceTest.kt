@@ -22,8 +22,9 @@ import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -203,7 +204,7 @@ class OperationValidationServiceTest {
     fun `accepts a back-dated creation`() {
         val (_, validation) = service()
 
-        validation.validate(create(occurredAt = LocalDateTime.parse("2001-09-11T08:46:00")))
+        validation.validate(create(occurredAt = OffsetDateTime.parse("2001-09-11T08:46:00-04:00")))
     }
 
     @Test
@@ -220,6 +221,18 @@ class OperationValidationServiceTest {
         val (_, validation) = service()
 
         assertFailsWith<ValidationError> { validation.validate(create(occurredAt = NOW.plusSeconds(1))) }
+    }
+
+    @Test
+    fun `judges the future by the instant, whatever the offset's wall clock reads`() {
+        val (_, validation) = service()
+        val east = ZoneOffset.ofHours(14)
+
+        // Hours ahead on the wall clock, the same moment: not the future
+        validation.validate(create(occurredAt = NOW.withOffsetSameInstant(east)))
+        assertFailsWith<ValidationError> {
+            validation.validate(create(occurredAt = NOW.plusSeconds(1).withOffsetSameInstant(east)))
+        }
     }
 
     @Test
@@ -489,7 +502,7 @@ class OperationValidationServiceTest {
     }
 
     private fun create(
-        occurredAt: LocalDateTime = OCCURRED_AT,
+        occurredAt: OffsetDateTime = OCCURRED_AT,
         amount: BigDecimal = AMOUNT,
         categoryId: UUID? = CATEGORY,
         kind: OperationKind = OperationKind.EXPENSE,
@@ -505,7 +518,7 @@ class OperationValidationServiceTest {
 
     private fun revise(
         workspaceId: UUID = WORKSPACE,
-        occurredAt: LocalDateTime = OCCURRED_AT,
+        occurredAt: OffsetDateTime = OCCURRED_AT,
         kind: OperationKind = OperationKind.EXPENSE,
     ) = ReviseOperationCommand(
         workspaceId = workspaceId,
@@ -524,9 +537,9 @@ class OperationValidationServiceTest {
         val WORKSPACE: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-000000000001")
         val OTHER_WORKSPACE: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-000000000002")
         val OPERATION: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-456789abcdef")
-        val NOW: LocalDateTime = LocalDateTime.parse("2026-03-16T09:00:00")
-        val NOW_INSTANT: Instant = NOW.atZone(ZoneId.systemDefault()).toInstant()
-        val OCCURRED_AT: LocalDateTime = LocalDateTime.parse("2026-03-15T14:30:00")
+        val NOW: OffsetDateTime = OffsetDateTime.parse("2026-03-16T09:00:00+01:00")
+        val NOW_INSTANT: Instant = NOW.toInstant()
+        val OCCURRED_AT: OffsetDateTime = OffsetDateTime.parse("2026-03-15T14:30:00+01:00")
         val ACCOUNT: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000aaaa")
         val CATEGORY: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000bbbb")
         val TRANSFER: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000cccc")

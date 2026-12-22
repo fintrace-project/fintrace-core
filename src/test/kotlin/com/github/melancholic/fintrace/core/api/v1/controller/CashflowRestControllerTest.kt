@@ -2,6 +2,7 @@ package com.github.melancholic.fintrace.core.api.v1.controller
 
 import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
+import com.github.melancholic.fintrace.core.atServerOffset
 import com.github.melancholic.fintrace.core.dao.UsersDAO
 import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
@@ -256,7 +257,7 @@ class CashflowRestControllerTest(
             counterpartId = null,
             comment = null,
             externalRef = null,
-            occurredAt = LocalDateTime.parse(occurredAt),
+            occurredAt = LocalDateTime.parse(occurredAt).atServerOffset(),
             recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )
     )
@@ -277,7 +278,7 @@ class CashflowRestControllerTest(
             counterpartId = UUID.randomUUID(),
             comment = null,
             externalRef = null,
-            occurredAt = LocalDateTime.parse(occurredAt),
+            occurredAt = LocalDateTime.parse(occurredAt).atServerOffset(),
             recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )
     )
@@ -292,7 +293,7 @@ class CashflowRestControllerTest(
             workspaceId = workspaceId,
             accountId = account,
             value = BigDecimal(value),
-            occurredAt = LocalDateTime.parse(occurredAt),
+            occurredAt = LocalDateTime.parse(occurredAt).atServerOffset(),
             externalRef = null,
             recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )

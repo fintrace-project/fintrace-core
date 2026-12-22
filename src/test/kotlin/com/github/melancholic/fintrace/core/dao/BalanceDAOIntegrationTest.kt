@@ -2,6 +2,7 @@ package com.github.melancholic.fintrace.core.dao
 
 import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
+import com.github.melancholic.fintrace.core.atServerOffset
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.BalanceAnchorProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
@@ -561,7 +562,7 @@ class BalanceDAOIntegrationTest(
             counterpartId = null,
             comment = null,
             externalRef = null,
-            occurredAt = occurredAt,
+            occurredAt = occurredAt.atServerOffset(),
             recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
         )
     )
@@ -577,7 +578,7 @@ class BalanceDAOIntegrationTest(
         counterpartId = UUID.randomUUID(),
         comment = null,
         externalRef = null,
-        occurredAt = occurredAt,
+        occurredAt = occurredAt.atServerOffset(),
         recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
     )
 
@@ -592,7 +593,7 @@ class BalanceDAOIntegrationTest(
             workspaceId = workspace,
             accountId = account,
             value = BigDecimal(value),
-            occurredAt = occurredAt,
+            occurredAt = occurredAt.atServerOffset(),
             externalRef = null,
             recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
         )
