@@ -9,7 +9,7 @@ import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.PositiveOrZero
 import org.hibernate.validator.constraints.Length
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 data class CreateWorkspaceRequest(
@@ -42,8 +42,8 @@ data class WorkspaceResponse(
     val status: WorkspaceStatus,
     val defaultCurrency: String,
     val version: Long,
-    val createdAt: LocalDateTime,
-    val updatedAt: LocalDateTime,
-    val deletedAt: LocalDateTime?,
-    val touchedAt: LocalDateTime?
+    val createdAt: Instant,
+    val updatedAt: Instant,
+    val deletedAt: Instant?,
+    val touchedAt: Instant?
 )

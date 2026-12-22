@@ -18,7 +18,9 @@ import com.github.melancholic.fintrace.core.service.WorkspaceService
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 /**
@@ -112,7 +114,7 @@ internal object TestWorkspaces {
             archived = false,
             icon = null,
             externalRef = null,
-            recordedAt = LocalDateTime.now(),
+            recordedAt = Instant.now(),
         )
     )
 
@@ -134,7 +136,7 @@ internal object TestWorkspaces {
             systemCode = null,
             icon = null,
             externalRef = null,
-            recordedAt = LocalDateTime.now(),
+            recordedAt = Instant.now(),
         )
     )
 
@@ -163,7 +165,7 @@ internal object TestWorkspaces {
         val targetId = UUID.randomUUID()
         // One clock read for the pair: a command writes both legs from a single timestamp, and the
         // read side rejects a pair whose legs disagree about recordedAt.
-        val recordedAt = LocalDateTime.now()
+        val recordedAt = Instant.now()
 
         fun leg(
             id: UUID,
@@ -195,19 +197,21 @@ internal object TestWorkspaces {
         jdbc: JdbcClient,
         table: String,
         id: UUID
-    ): LocalDateTime? = jdbc
+    ): Instant? = jdbc
         .sql("SELECT touched_at FROM $table WHERE id = :id")
         .param("id", id)
-        .query(LocalDateTime::class.java)
+        .query(OffsetDateTime::class.java)
         .optional()
+        .map { it.toInstant() }
         .orElse(null)
 
     /** The `recorded_at` of the newest event about [aggregateId], the time its touch carries. */
-    fun latestRecordedAt(jdbc: JdbcClient, aggregateId: UUID): LocalDateTime = jdbc
+    fun latestRecordedAt(jdbc: JdbcClient, aggregateId: UUID): Instant = jdbc
         .sql("SELECT recorded_at FROM t_events WHERE aggregate_id = :id ORDER BY id DESC LIMIT 1")
         .param("id", aggregateId)
-        .query(LocalDateTime::class.java)
+        .query(OffsetDateTime::class.java)
         .single()!!
+        .toInstant()
 
     /** The test user's id, created by the same insert a caller's first request runs. */
     fun ownerId(usersDAO: UsersDAO): UUID {

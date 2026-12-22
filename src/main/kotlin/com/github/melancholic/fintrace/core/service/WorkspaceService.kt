@@ -21,7 +21,7 @@ import com.github.melancholic.fintrace.core.validation.WorkspaceValidationServic
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 interface WorkspaceService {
@@ -54,7 +54,7 @@ interface WorkspaceService {
     fun touchWorkspace(
         userId: UUID,
         workspaceId: UUID,
-        touchedAt: LocalDateTime
+        touchedAt: Instant
     )
 }
 
@@ -212,7 +212,7 @@ class WorkspaceServiceImpl(
     override fun touchWorkspace(
         userId: UUID,
         workspaceId: UUID,
-        touchedAt: LocalDateTime
+        touchedAt: Instant
     ) {
         workspaceDAO.touch(userId, workspaceId, touchedAt)
     }

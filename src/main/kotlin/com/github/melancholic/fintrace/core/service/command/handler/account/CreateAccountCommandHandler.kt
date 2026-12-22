@@ -11,6 +11,7 @@ import com.github.melancholic.fintrace.core.domain.projection.AccountProjection
 import com.github.melancholic.fintrace.core.service.command.CommandDispatcher
 import com.github.melancholic.fintrace.core.service.projection.ProjectionApplier
 import com.github.melancholic.fintrace.core.util.UUIDGenerator
+import com.github.melancholic.fintrace.core.util.toServerLocal
 import com.github.melancholic.fintrace.core.validation.AccountCommandValidationService
 import org.springframework.stereotype.Component
 import kotlin.reflect.KClass
@@ -38,7 +39,7 @@ class CreateAccountCommandHandler(
                     workspaceId = command.workspaceId,
                     accountId = payload.id,
                     value = it,
-                    occurredAt = command.initialBalanceAt ?: context.recordedAt,
+                    occurredAt = command.initialBalanceAt ?: context.recordedAt.toServerLocal(),
                 ),
                 context
             )

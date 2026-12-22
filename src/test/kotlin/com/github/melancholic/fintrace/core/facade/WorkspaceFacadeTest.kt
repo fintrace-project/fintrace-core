@@ -10,6 +10,8 @@ import com.github.melancholic.fintrace.core.domain.entity.WorkspaceStatus
 import com.github.melancholic.fintrace.core.exception.ActionConflictException
 import com.github.melancholic.fintrace.core.exception.CoreErrorCode
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
+import com.github.melancholic.fintrace.core.util.getInstantOrNull
+import com.github.melancholic.fintrace.core.util.toSqlParam
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -17,7 +19,9 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.test.context.support.WithMockUser
-import java.time.LocalDateTime
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.temporal.ChronoUnit
 import java.util.*
 import kotlin.test.*
 
@@ -318,7 +322,7 @@ class WorkspaceFacadeTest(
         val id = facade.createWorkspace(CreateWorkspaceRequest("budget", "EUR")).id
 
         val createdAt = jdbc.sql("SELECT created_at FROM t_workspaces WHERE id = :id").param("id", id)
-            .query(LocalDateTime::class.java).single()
+            .query(OffsetDateTime::class.java).single().toInstant()
         assertEquals(createdAt, touchedAt(id), "or a new workspace sorts last in the selector")
     }
 
@@ -338,7 +342,7 @@ class WorkspaceFacadeTest(
     fun `a touch sets a workspace never touched`() {
         val id = facade.createWorkspace(CreateWorkspaceRequest("budget", "EUR")).id
         setTouchedAt(id, null)
-        val at = LocalDateTime.parse("2026-03-16T09:00:00")
+        val at = Instant.parse("2026-03-16T09:00:00Z")
 
         workspaceDAO.touch(TestWorkspaces.ownerId(usersDAO), id, at)
 
@@ -348,10 +352,10 @@ class WorkspaceFacadeTest(
     @Test
     fun `a touch never moves touched_at backwards`() {
         val id = facade.createWorkspace(CreateWorkspaceRequest("budget", "EUR")).id
-        val newer = LocalDateTime.parse("2026-03-16T09:00:00")
+        val newer = Instant.parse("2026-03-16T09:00:00Z")
         setTouchedAt(id, newer)
 
-        workspaceDAO.touch(TestWorkspaces.ownerId(usersDAO), id, newer.minusHours(1))
+        workspaceDAO.touch(TestWorkspaces.ownerId(usersDAO), id, newer.minus(1, ChronoUnit.HOURS))
 
         assertEquals(newer, touchedAt(id), "a command committed late must not overwrite a newer touch")
     }
@@ -361,15 +365,15 @@ class WorkspaceFacadeTest(
         val id = facade.createWorkspace(CreateWorkspaceRequest("budget", "EUR")).id
         val before = touchedAt(id)
 
-        workspaceDAO.touch(otherUser(), id, LocalDateTime.parse("2099-01-01T00:00:00"))
+        workspaceDAO.touch(otherUser(), id, Instant.parse("2099-01-01T00:00:00Z"))
 
         assertEquals(before, touchedAt(id))
     }
 
     private fun touchedAt(id: UUID) = TestWorkspaces.touchedAt(jdbc, "t_workspaces", id)
 
-    private fun setTouchedAt(id: UUID, at: LocalDateTime?) =
-        jdbc.sql("UPDATE t_workspaces SET touched_at = :at WHERE id = :id").param("at", at).param("id", id).update()
+    private fun setTouchedAt(id: UUID, at: Instant?) =
+        jdbc.sql("UPDATE t_workspaces SET touched_at = :at WHERE id = :id").param("at", at.toSqlParam()).param("id", id).update()
 
     private fun versionOf(id: UUID): Long = row(id).version
 
@@ -396,7 +400,7 @@ class WorkspaceFacadeTest(
             .param("id", id)
             .param("externalId", "stub:someone-else")
             .param("username", "someone-else")
-            .param("createdAt", LocalDateTime.now())
+            .param("createdAt", Instant.now().toSqlParam())
             .update()
 
         // Raw SQL because users have no create path yet: the only row normally comes from the
@@ -413,7 +417,7 @@ class WorkspaceFacadeTest(
                 name = rs.getString("name"),
                 status = WorkspaceStatus.valueOf(rs.getString("status")),
                 version = rs.getLong("version"),
-                deletedAt = rs.getObject("deleted_at", LocalDateTime::class.java),
+                deletedAt = rs.getInstantOrNull("deleted_at"),
             )
         }
         .single()
@@ -422,6 +426,6 @@ class WorkspaceFacadeTest(
         val name: String,
         val status: WorkspaceStatus,
         val version: Long,
-        val deletedAt: LocalDateTime?,
+        val deletedAt: Instant?,
     )
 }

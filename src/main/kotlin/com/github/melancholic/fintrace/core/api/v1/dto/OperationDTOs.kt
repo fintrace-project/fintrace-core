@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Positive
 import org.hibernate.validator.constraints.Length
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 
@@ -45,7 +46,7 @@ data class OperationResponse(
     val transferId: UUID?,
     val amount: BigDecimal,
     val occurredAt: LocalDateTime,
-    val recordedAt: LocalDateTime,
+    val recordedAt: Instant,
     val kind: OperationKind,
     val counterpartId: UUID?,
     val comment: String?,

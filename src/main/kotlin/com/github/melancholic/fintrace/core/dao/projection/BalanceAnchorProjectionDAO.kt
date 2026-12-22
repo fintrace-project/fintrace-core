@@ -3,6 +3,7 @@ package com.github.melancholic.fintrace.core.dao.projection
 import com.github.melancholic.fintrace.core.domain.projection.BalanceAnchorProjection
 import com.github.melancholic.fintrace.core.exception.*
 import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
+import com.github.melancholic.fintrace.core.util.toSqlParam
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
@@ -41,7 +42,7 @@ class BalanceAnchorProjectionDAOImpl(
             .param("value", projection.value)
             .param("externalRef", projection.externalRef)
             .param("occurredAt", projection.occurredAt)
-            .param("recordedAt", projection.recordedAt)
+            .param("recordedAt", projection.recordedAt.toSqlParam())
             .query(UUID::class.java)
             .single()
     } catch (_: DuplicateKeyException) {

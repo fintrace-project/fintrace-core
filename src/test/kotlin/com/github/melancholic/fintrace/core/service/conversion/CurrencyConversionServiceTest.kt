@@ -4,8 +4,8 @@ import com.github.benmanes.caffeine.cache.CacheLoader
 import com.github.melancholic.fintrace.core.domain.statistic.CurrencyAmount
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 class CurrencyConversionServiceTest {
 
     private val loads = mutableListOf<HistoricalRateKey>()
-    private val clock = MutableClock(LocalDateTime.of(2026, 1, 9, 12, 0))
+    private val clock = MutableClock(Instant.parse("2026-01-09T12:00:00Z"))
     private val rates = listOf(rate("RSD", DAY, "117.00"), rate("RSD", TODAY, "117.20"))
     private val service = CurrencyConversionServiceImpl(
         clock,

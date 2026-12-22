@@ -2,6 +2,7 @@ package com.github.melancholic.fintrace.core.domain.event
 
 import com.github.melancholic.fintrace.core.domain.event.payload.EventPayload
 import com.github.melancholic.fintrace.core.service.projection.ProjectionChange
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 
@@ -13,7 +14,7 @@ data class Event(
     val eventType: EventType,
     val payload: EventPayload,
     val occurredAt: LocalDateTime,
-    val recordedAt: LocalDateTime,
+    val recordedAt: Instant,
     val recordedBy: UUID,
     val importJobId: UUID?
 )
@@ -49,4 +50,4 @@ fun Event.projectionChanges(): List<ProjectionChange> {
     return projections
 }
 
-fun Event.touchedAt(): LocalDateTime? = if (importJobId == null) recordedAt else null
+fun Event.touchedAt(): Instant? = if (importJobId == null) recordedAt else null

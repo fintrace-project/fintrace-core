@@ -6,6 +6,7 @@ import com.github.melancholic.fintrace.core.domain.entity.*
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.util.UUIDGenerator
+import com.github.melancholic.fintrace.core.util.toSqlParam
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import tools.jackson.databind.ObjectMapper
@@ -54,7 +55,7 @@ class ImportJobDAOImpl(
     ) = jdbc.sql(CREATE_IMPORT_JOB)
         .param("id", uuidGenerator.nextUUID())
         .param("status", ImportJobStatus.RUNNING.name)
-        .param("startedAt", timestampProvider.now())
+        .param("startedAt", timestampProvider.now().toSqlParam())
         .param("workspaceId", workspaceId)
         .param("startedBy", startedBy)
         .param("importerName", importer.name)
@@ -74,7 +75,7 @@ class ImportJobDAOImpl(
         .param("id", id)
         .param("workspaceId", workspaceId)
         .param("status", status.name)
-        .param("finishedAt", timestampProvider.now())
+        .param("finishedAt", timestampProvider.now().toSqlParam())
         .param("message", message)
         .param("accounts", counts?.accounts)
         .param("categories", counts?.categories)
@@ -94,7 +95,7 @@ class ImportJobDAOImpl(
         .param("workspaceId", workspaceId)
         .param("oldStatus", oldStatus.name)
         .param("newStatus", newStatus.name)
-        .param("finishedAt", timestampProvider.now())
+        .param("finishedAt", timestampProvider.now().toSqlParam())
         .query(rowMapper)
         .optional()
 

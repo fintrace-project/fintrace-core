@@ -26,6 +26,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.*
 import java.math.BigDecimal
 import java.net.URI
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 import kotlin.test.assertEquals
@@ -574,7 +575,7 @@ class OperationsRestControllerTest(
             systemCode = CategorySystemCode.EXPENSE_ROOT,
             icon = null,
             externalRef = null,
-            recordedAt = LocalDateTime.now(),
+            recordedAt = Instant.now(),
         )
     )
 

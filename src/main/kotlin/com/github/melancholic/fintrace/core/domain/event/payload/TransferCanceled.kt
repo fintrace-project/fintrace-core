@@ -1,7 +1,7 @@
 package com.github.melancholic.fintrace.core.domain.event.payload
 
 import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 sealed interface TransferCanceled :
@@ -20,7 +20,7 @@ data class TransferCanceledV1(
     override val id: UUID,
     override val workspaceId: UUID,
     override val legIds: Set<UUID>,
-    override val recordedAt: LocalDateTime,
+    override val recordedAt: Instant,
     override val version: Int = VERSION
 ) : TransferCanceled {
 

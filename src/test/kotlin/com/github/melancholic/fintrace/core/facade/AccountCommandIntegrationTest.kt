@@ -12,6 +12,8 @@ import com.github.melancholic.fintrace.core.domain.event.payload.AccountRevisedV
 import com.github.melancholic.fintrace.core.domain.event.payload.EventPayload
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.exception.ValidationError
+import com.github.melancholic.fintrace.core.util.getInstant
+import com.github.melancholic.fintrace.core.util.toServerLocal
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -21,7 +23,9 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.test.context.support.WithMockUser
 import tools.jackson.databind.ObjectMapper
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -96,7 +100,7 @@ class AccountCommandIntegrationTest(
         // occurred_at is NOT NULL, so a non-temporal payload falls back to recorded_at rather
         // than inventing a date the domain does not have.
         val event = events().single()
-        assertEquals(event.recordedAt, event.occurredAt)
+        assertEquals(event.recordedAt.toServerLocal(), event.occurredAt)
     }
 
     @Test
@@ -310,8 +314,9 @@ class AccountCommandIntegrationTest(
             CreateAccountCommand(workspaceId = workspaceId, name = "cash", currency = "EUR", icon = null, initialBalance = BigDecimal.TEN)
         )
         val recordedAt = jdbc.sql("SELECT DISTINCT recorded_at FROM t_events WHERE aggregate_type IN ('ACCOUNT', 'BALANCE_ANCHOR')")
-            .query(LocalDateTime::class.java)
+            .query(OffsetDateTime::class.java)
             .single()
+            .toInstant()
 
         assertEquals(recordedAt, stored(created.id))
         assertEquals(recordedAt, created.touchedAt)
@@ -368,7 +373,7 @@ class AccountCommandIntegrationTest(
                 currency = rs.getString("currency").trim(),
                 icon = rs.getString("icon"),
                 archived = rs.getBoolean("archived"),
-                recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
+                recordedAt = rs.getInstant("recorded_at"),
             )
         }
         .single()
@@ -387,7 +392,7 @@ class AccountCommandIntegrationTest(
                 eventType = rs.getString("event_type"),
                 payload = rs.getString("payload"),
                 occurredAt = rs.getObject("occurred_at", LocalDateTime::class.java),
-                recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
+                recordedAt = rs.getInstant("recorded_at"),
             )
         }
         .list()
@@ -397,7 +402,7 @@ class AccountCommandIntegrationTest(
         val currency: String,
         val icon: String?,
         val archived: Boolean,
-        val recordedAt: LocalDateTime,
+        val recordedAt: Instant,
     )
 
     private data class EventRow(
@@ -406,6 +411,6 @@ class AccountCommandIntegrationTest(
         val eventType: String,
         val payload: String,
         val occurredAt: LocalDateTime,
-        val recordedAt: LocalDateTime,
+        val recordedAt: Instant,
     )
 }

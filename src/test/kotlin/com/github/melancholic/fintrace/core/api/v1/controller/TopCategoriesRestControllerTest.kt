@@ -26,8 +26,10 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.*
 
 /** `GET /statistics/categories/top` (3.8c): the ranking, `other`, the defaults and the refusals (§11.4, D6a). */
@@ -336,7 +338,7 @@ class TopCategoriesRestControllerTest(
             systemCode = null,
             icon = null,
             externalRef = null,
-            recordedAt = LocalDateTime.now(),
+            recordedAt = Instant.now(),
         )
     )
 
@@ -372,7 +374,7 @@ class TopCategoriesRestControllerTest(
             comment = null,
             externalRef = null,
             occurredAt = LocalDateTime.parse(occurredAt),
-            recordedAt = LocalDateTime.parse(occurredAt),
+            recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )
     )
 

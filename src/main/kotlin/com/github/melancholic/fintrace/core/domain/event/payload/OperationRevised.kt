@@ -2,6 +2,7 @@ package com.github.melancholic.fintrace.core.domain.event.payload
 
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 
@@ -18,7 +19,7 @@ data class OperationRevisedV1(
     override val workspaceId: UUID,
     override val amount: BigDecimal,
     override val occurredAt: LocalDateTime,
-    override val recordedAt: LocalDateTime,
+    override val recordedAt: Instant,
     override val accountId: UUID,
     override val kind: OperationKind,
     override val categoryId: UUID,

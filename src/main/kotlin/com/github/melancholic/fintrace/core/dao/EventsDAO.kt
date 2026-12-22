@@ -6,9 +6,12 @@ import com.github.melancholic.fintrace.core.domain.event.Event
 import com.github.melancholic.fintrace.core.domain.event.EventType
 import com.github.melancholic.fintrace.core.domain.event.payload.EventPayload
 import com.github.melancholic.fintrace.core.domain.event.payload.TemporalEventPayload
+import com.github.melancholic.fintrace.core.util.toServerLocal
+import com.github.melancholic.fintrace.core.util.toSqlParam
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import tools.jackson.databind.ObjectMapper
+import java.time.LocalDateTime
 import java.util.*
 
 interface EventsDAO {
@@ -48,8 +51,8 @@ class EventsDAOImpl(
             .param("eventType", eventType.name)
             .param("payload", mapper.writeValueAsString(payload))
             .param("importJobId", importJobId)
-            .param("occurredAt", if (payload is TemporalEventPayload) payload.occurredAt else payload.recordedAt)
-            .param("recordedAt", payload.recordedAt)
+            .param("occurredAt", occurredAtOf(payload))
+            .param("recordedAt", payload.recordedAt.toSqlParam())
             .param("recordedBy", recordedBy)
             .query(Long::class.java)
             .single()
@@ -61,12 +64,15 @@ class EventsDAOImpl(
             entityId = payload.id,
             eventType = eventType,
             payload = payload,
-            occurredAt = if (payload is TemporalEventPayload) payload.occurredAt else payload.recordedAt,
+            occurredAt = occurredAtOf(payload),
             recordedAt = payload.recordedAt,
             recordedBy = recordedBy,
             importJobId = importJobId
         )
     }
+
+    private fun occurredAtOf(payload: EventPayload): LocalDateTime =
+        if (payload is TemporalEventPayload) payload.occurredAt else payload.recordedAt.toServerLocal()
 
     override fun latestPayload(workspaceId: UUID, aggregateId: UUID): EventPayload? = jdbc
         .sql(SELECT_LATEST_BY_AGGREGATE)

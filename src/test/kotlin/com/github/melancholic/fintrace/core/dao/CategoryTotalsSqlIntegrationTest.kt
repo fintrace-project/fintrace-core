@@ -18,8 +18,10 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.simple.JdbcClient
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.*
 import kotlin.test.assertEquals
 
@@ -333,7 +335,7 @@ class CategoryTotalsSqlIntegrationTest(
             systemCode = null,
             icon = null,
             externalRef = null,
-            recordedAt = LocalDateTime.now(),
+            recordedAt = Instant.now(),
         )
     )
 
@@ -371,7 +373,7 @@ class CategoryTotalsSqlIntegrationTest(
             comment = null,
             externalRef = null,
             occurredAt = LocalDateTime.parse(occurredAt),
-            recordedAt = LocalDateTime.parse(occurredAt),
+            recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )
     )
 
@@ -387,7 +389,7 @@ class CategoryTotalsSqlIntegrationTest(
             value = BigDecimal(value),
             occurredAt = LocalDateTime.parse(occurredAt),
             externalRef = null,
-            recordedAt = LocalDateTime.parse(occurredAt),
+            recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )
     )
 }

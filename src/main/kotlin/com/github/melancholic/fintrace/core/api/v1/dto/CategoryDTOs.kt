@@ -12,7 +12,7 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.Pattern
 import org.hibernate.validator.constraints.Length
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 data class CreateCategoryRequest(
@@ -79,6 +79,6 @@ data class CategoryResponse(
     val archived: Boolean,
     val systemCode: CategorySystemCode?,
     val icon: String?,
-    val recordedAt: LocalDateTime,
-    val touchedAt: LocalDateTime?
+    val recordedAt: Instant,
+    val touchedAt: Instant?
 )

@@ -5,8 +5,8 @@ import com.github.melancholic.fintrace.core.exception.FrankfurterUnavailableExce
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.math.MathContext
+import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -19,7 +19,7 @@ class ExchangeRatesStoreTest {
         rate("RSD", FRI, "117.00"),
         rate("JPY", FRI, "160"),
     )
-    private val clock = MutableClock(LocalDateTime.of(2026, 1, 20, 12, 0))
+    private val clock = MutableClock(Instant.parse("2026-01-20T12:00:00Z"))
     private val store = ExchangeRatesStoreImpl(cacheManagerOver(loader), conversionProperties(), clock)
 
     @Test

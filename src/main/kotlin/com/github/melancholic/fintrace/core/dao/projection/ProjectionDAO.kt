@@ -3,7 +3,7 @@ package com.github.melancholic.fintrace.core.dao.projection
 import com.github.melancholic.fintrace.core.domain.projection.Projection
 import com.github.melancholic.fintrace.core.domain.projection.TouchableProjection
 import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 sealed interface ProjectionDAO<P : Projection> {
@@ -21,6 +21,6 @@ sealed interface TouchableProjectionDAO<P : TouchableProjection> : ProjectionDAO
     fun touch(
         workspaceId: UUID,
         ids: Set<UUID>,
-        touchedAt: LocalDateTime
+        touchedAt: Instant
     )
 }

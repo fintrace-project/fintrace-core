@@ -11,7 +11,7 @@ OR REPLACE FUNCTION fn_load_feed(
     occurred_at         timestamp,
     item_rank           smallint,
     sort_id             uuid,
-    recorded_at         timestamp,
+    recorded_at         timestamptz,
     comment             text,
     account_id          uuid,
     currency            text,

@@ -29,14 +29,14 @@ class StatisticsRestController(
     private val categoryTotalsMapper: CategoryTotalsMapper,
     private val topCategoriesMapper: TopCategoriesMapper,
     private val weekdaysMapper: WeekdaysMapper,
-    private val timestampProvider: TimestampProvider
+    private val timestampProvider: TimestampProvider,
 ) {
 
     @Operation(summary = "List account balances")
     @ApiResponses(
         ApiResponse(
             responseCode = "200",
-            description = "One row per account, in its own currency, as of the end of `asOf`"
+            description = "One row per account, in its own currency, as of the end of `asOf`",
         ),
         ApiResponse(responseCode = "400", description = "Malformed `asOf` or `includeArchived`"),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
@@ -45,7 +45,7 @@ class StatisticsRestController(
     fun getBalancesByAccounts(
         @PathVariable("workspaceId") workspaceId: UUID,
         @RequestParam("asOf", required = false) asOfRequested: LocalDate?,
-        @RequestParam(value = "includeArchived", required = false, defaultValue = "true") includeArchived: Boolean
+        @RequestParam(value = "includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
     ): ResponseEntity<BalancesByAccountsResponse> {
         val asOf = asOfRequested ?: timestampProvider.today()
         val balancesList: List<AccountBalance> =
@@ -54,8 +54,8 @@ class StatisticsRestController(
             .ok(
                 BalancesByAccountsResponse(
                     asOf = asOf,
-                    balances = mapper.toResponseList(balancesList)
-                )
+                    balances = mapper.toResponseList(balancesList),
+                ),
             )
     }
 
@@ -63,11 +63,11 @@ class StatisticsRestController(
     @ApiResponses(
         ApiResponse(
             responseCode = "200",
-            description = "One total per currency the accounts hold, ordered by code, as of the end of `asOf`"
+            description = "One total per currency the accounts hold, ordered by code, as of the end of `asOf`",
         ),
         ApiResponse(
             responseCode = "400",
-            description = "Malformed `asOf`, `since` or `includeArchived`, `since` after `asOf`, or an unknown `targetCurrency`"
+            description = "Malformed `asOf`, `since` or `includeArchived`, `since` after `asOf`, or an unknown `targetCurrency`",
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
@@ -77,7 +77,7 @@ class StatisticsRestController(
         @RequestParam("asOf", required = false) asOfRequested: LocalDate?,
         @RequestParam("since", required = false) since: LocalDate?,
         @RequestParam(value = "includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
-        @RequestParam("targetCurrency", required = false) targetCurrency: String?
+        @RequestParam("targetCurrency", required = false) targetCurrency: String?,
     ): ResponseEntity<BalancesByCurrenciesResponse> {
         val asOf = asOfRequested ?: timestampProvider.today()
         val result = statisticFacade.getBalancesByCurrencies(workspaceId, asOf, includeArchived, targetCurrency, since)
@@ -85,8 +85,8 @@ class StatisticsRestController(
             .ok(
                 BalancesByCurrenciesResponse(
                     asOf = asOf,
-                    totals = currencyAmountsMapper.toResponse(result)
-                )
+                    totals = currencyAmountsMapper.toResponse(result),
+                ),
             )
     }
 
@@ -94,12 +94,12 @@ class StatisticsRestController(
     @ApiResponses(
         ApiResponse(
             responseCode = "200",
-            description = "One bucket per calendar period, each the balance per currency at its end; bounds widened to whole buckets"
+            description = "One bucket per calendar period, each the balance per currency at its end; bounds widened to whole buckets",
         ),
         ApiResponse(
             responseCode = "400",
             description = "Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, " +
-                "or an `accountIds` not in this workspace"
+                "or an `accountIds` not in this workspace",
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
@@ -111,7 +111,7 @@ class StatisticsRestController(
         @RequestParam("to", required = false) endDate: LocalDate?,
         @RequestParam("accountIds", required = false) accountIds: Set<UUID> = setOf(),
         @RequestParam("includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
-        @RequestParam("targetCurrency", required = false) targetCurrency: String?
+        @RequestParam("targetCurrency", required = false) targetCurrency: String?,
     ): ResponseEntity<BalancesSeriesResponse> {
         val result =
             statisticFacade.getBalancesSeries(workspaceId, granularity, startDate, endDate, accountIds, includeArchived, targetCurrency)
@@ -123,12 +123,12 @@ class StatisticsRestController(
         ApiResponse(
             responseCode = "200",
             description = "One bucket per calendar period with its income, expense, net and operations per currency, transfers excluded; " +
-                "the period's totals and daily averages beside them"
+                "the period's totals and daily averages beside them",
         ),
         ApiResponse(
             responseCode = "400",
             description = "Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, " +
-                "or an `accountIds` not in this workspace"
+                "or an `accountIds` not in this workspace",
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
@@ -141,7 +141,7 @@ class StatisticsRestController(
         @RequestParam("accountIds", required = false) accountIds: Set<UUID> = setOf(),
         @RequestParam("includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
         @RequestParam("includeTransfers", required = false, defaultValue = "false") includeTransfers: Boolean,
-        @RequestParam("targetCurrency", required = false) targetCurrency: String?
+        @RequestParam("targetCurrency", required = false) targetCurrency: String?,
     ): ResponseEntity<CashflowResponse> {
         val result = statisticFacade.getCashflow(
             workspaceId,
@@ -151,7 +151,7 @@ class StatisticsRestController(
             accountIds,
             includeArchived,
             includeTransfers,
-            targetCurrency
+            targetCurrency,
         )
         return ResponseEntity.ok(cashflowMapper.toResponse(result))
     }
@@ -160,12 +160,12 @@ class StatisticsRestController(
     @ApiResponses(
         ApiResponse(
             responseCode = "200",
-            description = "One row per category with operations of `kind` in the period, its total per currency; transfers excluded"
+            description = "One row per category with operations of `kind` in the period, its total per currency; transfers excluded",
         ),
         ApiResponse(
             responseCode = "400",
             description = "Missing or unknown `kind` or `mode`, an unknown `currency` or `targetCurrency`, `from` after `to`, " +
-                "or an `accountIds` not in this workspace"
+                "or an `accountIds` not in this workspace",
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
         ApiResponse(responseCode = "409", description = "`mode` not supported yet"),
@@ -179,7 +179,7 @@ class StatisticsRestController(
         @RequestParam("to", required = false) endDate: LocalDate?,
         @RequestParam("accountIds", required = false) accountIds: Set<UUID> = setOf(),
         @RequestParam("includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
-        @RequestParam("targetCurrency", required = false) targetCurrency: String?
+        @RequestParam("targetCurrency", required = false) targetCurrency: String?,
     ): ResponseEntity<CategoryTotalsResponse> {
         val result = statisticFacade.getCategoryTotals(
             workspaceId,
@@ -189,7 +189,7 @@ class StatisticsRestController(
             endDate,
             accountIds,
             includeArchived,
-            targetCurrency
+            targetCurrency,
         )
         return ResponseEntity.ok(categoryTotalsMapper.toResponse(result))
     }
@@ -198,12 +198,12 @@ class StatisticsRestController(
     @ApiResponses(
         ApiResponse(
             responseCode = "200",
-            description = "The branch's total, its `limit` largest top-level categories and the rest as `other`; transfers excluded"
+            description = "The branch's total, its `limit` largest top-level categories and the rest as `other`; transfers excluded",
         ),
         ApiResponse(
             responseCode = "400",
             description = "Missing or unknown `kind`, an unknown `currency` or `targetCurrency`, missing `limit` or outside 1 to 100, " +
-                "`from` after `to`, or an `accountIds` not in this workspace"
+                "`from` after `to`, or an `accountIds` not in this workspace",
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
@@ -217,7 +217,7 @@ class StatisticsRestController(
         @RequestParam("to", required = false) endDate: LocalDate?,
         @RequestParam("accountIds", required = false) accountIds: Set<UUID> = setOf(),
         @RequestParam("includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
-        @RequestParam("targetCurrency", required = false) targetCurrency: String?
+        @RequestParam("targetCurrency", required = false) targetCurrency: String?,
     ): ResponseEntity<TopCategoriesResponse> {
         val result = statisticFacade.getTopCategories(
             workspaceId,
@@ -228,7 +228,7 @@ class StatisticsRestController(
             endDate,
             accountIds,
             includeArchived,
-            targetCurrency
+            targetCurrency,
         )
         return ResponseEntity.ok(topCategoriesMapper.toResponse(result))
     }
@@ -238,12 +238,12 @@ class StatisticsRestController(
         ApiResponse(
             responseCode = "200",
             description = "Seven rows, Monday first: each weekday's average spending up to today, quiet days at zero, " +
-                "and its ratio to the daily mean; with `day`, that day's spending against its weekday's average"
+                "and its ratio to the daily mean; with `day`, that day's spending against its weekday's average",
         ),
         ApiResponse(
             responseCode = "400",
             description = "`from` after `to`, `day` outside the period or after today, an unknown `targetCurrency`, " +
-                "or an `accountIds` not in this workspace"
+                "or an `accountIds` not in this workspace",
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
@@ -255,7 +255,7 @@ class StatisticsRestController(
         @RequestParam("accountIds", required = false) accountIds: Set<UUID> = setOf(),
         @RequestParam("includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
         @RequestParam("targetCurrency", required = false) targetCurrency: String?,
-        @RequestParam("day", required = false) day: LocalDate?
+        @RequestParam("day", required = false) day: LocalDate?,
     ): ResponseEntity<WeekdaysResponse> {
         val result = statisticFacade.getWeekdays(
             workspaceId,
@@ -264,7 +264,7 @@ class StatisticsRestController(
             accountIds,
             includeArchived,
             targetCurrency,
-            day
+            day,
         )
         return ResponseEntity.ok(weekdaysMapper.toResponse(result))
     }

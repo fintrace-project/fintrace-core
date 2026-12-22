@@ -1,6 +1,7 @@
 package com.github.melancholic.fintrace.core.domain.projection
 
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 
@@ -11,5 +12,5 @@ data class BalanceAnchorProjection(
     val value: BigDecimal,
     override val occurredAt: LocalDateTime,
     val externalRef: String?,
-    override val recordedAt: LocalDateTime
+    override val recordedAt: Instant
 ) : TemporalProjection

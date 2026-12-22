@@ -2,10 +2,11 @@ package com.github.melancholic.fintrace.core.dao.mapper
 
 import com.github.melancholic.fintrace.core.domain.entity.ImportJobHeader
 import com.github.melancholic.fintrace.core.domain.entity.ImportJobStatus
+import com.github.melancholic.fintrace.core.util.getInstant
+import com.github.melancholic.fintrace.core.util.getInstantOrNull
 import org.springframework.jdbc.core.RowMapper
 import org.springframework.stereotype.Component
 import java.sql.ResultSet
-import java.time.LocalDateTime
 import java.util.*
 
 @Component
@@ -15,8 +16,8 @@ class ImportJobHeaderRowMapper : RowMapper<ImportJobHeader> {
         workspaceId = rs.getObject("workspace_id", UUID::class.java),
         status = ImportJobStatus.valueOf(rs.getString("status")),
         startedBy = rs.getObject("started_by", UUID::class.java),
-        startedAt = rs.getObject("started_at", LocalDateTime::class.java),
-        finishedAt = rs.getObject("finished_at", LocalDateTime::class.java),
+        startedAt = rs.getInstant("started_at"),
+        finishedAt = rs.getInstantOrNull("finished_at"),
         importerName = rs.getString("importer_name"),
         importerVersion = rs.getString("importer_version")
     )

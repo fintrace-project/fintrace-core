@@ -1,7 +1,7 @@
 package com.github.melancholic.fintrace.core.domain.event.payload
 
 import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 sealed interface BalanceAnchorCanceled :
@@ -19,7 +19,7 @@ data class BalanceAnchorCanceledV1(
     override val id: UUID,
     override val workspaceId: UUID,
     override val accountId: UUID,
-    override val recordedAt: LocalDateTime,
+    override val recordedAt: Instant,
     override val version: Int = VERSION
 ) : BalanceAnchorCanceled {
 

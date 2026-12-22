@@ -6,6 +6,7 @@ import com.github.melancholic.fintrace.core.domain.entity.TransferSide
 import io.swagger.v3.oas.annotations.media.DiscriminatorMapping
 import io.swagger.v3.oas.annotations.media.Schema
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 
@@ -50,7 +51,7 @@ data class OperationFeedItemDTO(
     val kind: OperationKind,
     val amount: BigDecimal,
     val occurredAt: LocalDateTime,
-    val recordedAt: LocalDateTime,
+    val recordedAt: Instant,
     val comment: String?
 ) : WorkspaceFeedItemDTO,
     AccountFeedItemDTO {
@@ -62,7 +63,7 @@ data class WorkspaceTransferFeedItemDTO(
     override val cursor: String,
     val id: UUID,
     val occurredAt: LocalDateTime,
-    val recordedAt: LocalDateTime,
+    val recordedAt: Instant,
     val comment: String?,
     val source: TransferLegResponse,
     val target: TransferLegResponse,
@@ -76,7 +77,7 @@ data class AccountTransferFeedItemDTO(
     override val cursor: String,
     val id: UUID,
     val occurredAt: LocalDateTime,
-    val recordedAt: LocalDateTime,
+    val recordedAt: Instant,
     val comment: String?,
     val source: TransferLegResponse,
     val target: TransferLegResponse,
@@ -93,7 +94,7 @@ data class BalanceAnchorFeedItemDTO(
     val id: UUID,
     val value: BigDecimal,
     val occurredAt: LocalDateTime,
-    val recordedAt: LocalDateTime
+    val recordedAt: Instant
 ) : AccountFeedItemDTO {
     @get:Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     override val type get() = FeedItemType.BALANCE_ANCHOR

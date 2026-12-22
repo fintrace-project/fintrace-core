@@ -1,6 +1,7 @@
 package com.github.melancholic.fintrace.core.api.v1.dto
 
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 
@@ -15,5 +16,5 @@ data class BalanceAnchorResponse(
     val value: BigDecimal,
     val difference: BigDecimal?,
     val occurredAt: LocalDateTime,
-    val recordedAt: LocalDateTime
+    val recordedAt: Instant
 )

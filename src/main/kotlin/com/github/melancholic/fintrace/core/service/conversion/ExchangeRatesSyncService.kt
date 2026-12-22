@@ -31,8 +31,8 @@ class ExchangeRatesSyncServiceImpl(
     fun refreshCurrentYear() {
         refreshCurrenciesCache()
         refreshRatesCache(
-            LocalDate.of(timestampProvider.today().year, 1, 1),
-            LocalDate.of(timestampProvider.today().year, 12, 31)
+            LocalDate.of(timestampProvider.today(RATES_ZONE).year, 1, 1),
+            LocalDate.of(timestampProvider.today(RATES_ZONE).year, 12, 31)
         )
     }
 
@@ -41,7 +41,7 @@ class ExchangeRatesSyncServiceImpl(
     fun refreshToday() {
         val cachedCurrencies = cacheManager.cache().asMap().keys.map { it.currency }.toSet()
         if (cachedCurrencies.isEmpty()) return
-        val today = timestampProvider.today()
+        val today = timestampProvider.today(RATES_ZONE)
         try {
             val ms = measureTimeMillis {
                 val exchangeRates = exchangeRatesProvider.getExchangeRates(
@@ -67,7 +67,7 @@ class ExchangeRatesSyncServiceImpl(
     fun loadHistoricalCache() {
         refreshCurrenciesCache()
         if (conversionProperties.history.startupPreload) {
-            refreshRatesCache(conversionProperties.history.beginDate, timestampProvider.today())
+            refreshRatesCache(conversionProperties.history.beginDate, timestampProvider.today(RATES_ZONE))
         }
     }
 

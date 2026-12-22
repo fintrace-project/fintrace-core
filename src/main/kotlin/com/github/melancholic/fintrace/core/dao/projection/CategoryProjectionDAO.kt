@@ -8,10 +8,11 @@ import com.github.melancholic.fintrace.core.exception.ApplicationException
 import com.github.melancholic.fintrace.core.exception.CoreErrorCode
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
+import com.github.melancholic.fintrace.core.util.toSqlParam
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 interface CategoryProjectionDAO : TouchableProjectionDAO<CategoryProjection> {
@@ -24,7 +25,7 @@ interface CategoryProjectionDAO : TouchableProjectionDAO<CategoryProjection> {
     override fun touch(
         workspaceId: UUID,
         ids: Set<UUID>,
-        touchedAt: LocalDateTime,
+        touchedAt: Instant,
     )
 
     fun getByIdAsOptional(workspaceId: UUID, categoryId: UUID): Optional<CategoryProjection>
@@ -51,7 +52,7 @@ class CategoryProjectionDAOImpl(
             .param("archived", projection.archived)
             .param("systemCode", projection.systemCode?.name)
             .param("externalRef", projection.externalRef)
-            .param("recordedAt", projection.recordedAt)
+            .param("recordedAt", projection.recordedAt.toSqlParam())
             .query(UUID::class.java)
             .single()
     } catch (_: DuplicateKeyException) {
@@ -71,7 +72,7 @@ class CategoryProjectionDAOImpl(
         .param("archived", projection.archived)
         .param("systemCode", projection.systemCode?.name)
         .param("externalRef", projection.externalRef)
-        .param("recordedAt", projection.recordedAt)
+        .param("recordedAt", projection.recordedAt.toSqlParam())
         .query(CategoryProjection::class.java)
         .optional()
         .orElseThrow {
@@ -84,12 +85,12 @@ class CategoryProjectionDAOImpl(
     override fun touch(
         workspaceId: UUID,
         ids: Set<UUID>,
-        touchedAt: LocalDateTime,
+        touchedAt: Instant,
     ) {
         jdbc.sql(TOUCH)
             .param("workspaceId", workspaceId)
             .param("ids", ids)
-            .param("touchedAt", touchedAt)
+            .param("touchedAt", touchedAt.toSqlParam())
             .update()
     }
 

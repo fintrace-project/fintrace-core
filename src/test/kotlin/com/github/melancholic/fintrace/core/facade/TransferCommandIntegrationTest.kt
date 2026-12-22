@@ -11,6 +11,7 @@ import com.github.melancholic.fintrace.core.domain.command.ReviseTransferCommand
 import com.github.melancholic.fintrace.core.exception.ActionConflictException
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.exception.ValidationError
+import com.github.melancholic.fintrace.core.util.getInstant
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -19,6 +20,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.test.context.support.WithMockUser
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 import kotlin.test.assertEquals
@@ -448,7 +450,7 @@ class TransferCommandIntegrationTest(
                 counterpartId = rs.getObject("counterpart_id", UUID::class.java),
                 comment = rs.getString("comment"),
                 occurredAt = rs.getObject("occurred_at", LocalDateTime::class.java),
-                recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
+                recordedAt = rs.getInstant("recorded_at"),
             )
         }
         .list()
@@ -473,7 +475,7 @@ class TransferCommandIntegrationTest(
         val counterpartId: UUID?,
         val comment: String?,
         val occurredAt: LocalDateTime,
-        val recordedAt: LocalDateTime,
+        val recordedAt: Instant,
     )
 
     private data class EventRow(

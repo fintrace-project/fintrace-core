@@ -10,6 +10,11 @@ fintrace:
 spring:
   application:
     name: fintrace-core
+  flyway:
+    # V0021–V0023 rewrite stored times together: a failure leaves the old schema and data untouched
+    group: true
+    placeholders:
+      "[legacyZone]": ${FINTRACE_LEGACY_ZONE:}
   http:
     service-client:
       fintrace-frankfurter:

@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.json.JsonTest
 import tools.jackson.databind.ObjectMapper
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 import kotlin.test.assertEquals
@@ -124,20 +125,18 @@ class EventPayloadSerializationTest(
     }
 
     @Test
-    fun `writes timestamps without a zone`() {
+    fun `writes the business time without a zone and the system time in UTC`() {
         val json = mapper.readTree(mapper.writeValueAsString(payload))
 
-        // §6.4/§6.5: LocalDateTime carries no offset, and none may be invented on the way out —
-        // neither an appended zone nor a re-anchored epoch number.
         assertEquals("2026-03-15T14:30:00", json.get("occurredAt").asString())
-        assertEquals("2026-03-16T09:00:00", json.get("recordedAt").asString())
+        assertEquals("2026-03-16T09:00:00Z", json.get("recordedAt").asString())
     }
 
     private companion object {
         val OPERATION_ID: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-456789abcdef")
         val WORKSPACE_ID: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-000000000001")
         val OCCURRED_AT: LocalDateTime = LocalDateTime.parse("2026-03-15T14:30:00")
-        val RECORDED_AT: LocalDateTime = LocalDateTime.parse("2026-03-16T09:00:00")
+        val RECORDED_AT: Instant = Instant.parse("2026-03-16T09:00:00Z")
         val ACCOUNT_ID: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000aaaa")
         val CATEGORY_ID: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000bbbb")
     }

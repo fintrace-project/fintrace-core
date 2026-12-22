@@ -1,6 +1,6 @@
 package com.github.melancholic.fintrace.core.api.v1.dto
 
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 data class UserProfileResponse(
@@ -9,7 +9,7 @@ data class UserProfileResponse(
     val firstName: String?,
     val lastName: String?,
     val email: String?,
-    val createdAt: LocalDateTime,
+    val createdAt: Instant,
     val avatar: String?
 )
 

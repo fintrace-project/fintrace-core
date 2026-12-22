@@ -35,17 +35,26 @@ class SchemaMigrationTest(
     }
 
     @Test
-    fun `temporal columns carry no timezone`() {
+    fun `system times are stored as instants`() {
         val columns = listOf(
-            "t_events" to "occurred_at",
             "t_events" to "recorded_at",
-            "t_operations" to "occurred_at",
             "t_operations" to "recorded_at",
+            "t_balance_anchors" to "recorded_at",
+            "t_accounts" to "recorded_at",
+            "t_accounts" to "touched_at",
+            "t_categories" to "recorded_at",
+            "t_categories" to "touched_at",
+            "t_workspaces" to "created_at",
+            "t_workspaces" to "updated_at",
+            "t_workspaces" to "deleted_at",
+            "t_workspaces" to "import_started_at",
+            "t_workspaces" to "touched_at",
+            "t_users" to "created_at",
+            "t_import_jobs" to "started_at",
+            "t_import_jobs" to "finished_at",
         )
-        // §6.4: timestamps are stored in the system timezone with no zone attached. timestamptz
-        // would re-anchor every stored value to the reader's offset.
         columns.forEach { (table, column) ->
-            assertEquals("timestamp without time zone", dataType(table, column), "$table.$column")
+            assertEquals("timestamp with time zone", dataType(table, column), "$table.$column")
         }
     }
 
@@ -187,10 +196,10 @@ class SchemaMigrationTest(
     }
 
     @Test
-    fun `touched_at is a nullable timestamp on workspaces, accounts and categories`() {
+    fun `touched_at is a nullable instant on workspaces, accounts and categories`() {
         // §4.13: null means nothing has written to it since an import, which sorts it last.
         listOf("t_workspaces", "t_accounts", "t_categories").forEach { table ->
-            assertEquals("timestamp without time zone", dataType(table, "touched_at"), "$table.touched_at")
+            assertEquals("timestamp with time zone", dataType(table, "touched_at"), "$table.touched_at")
             assertEquals("YES", isNullable(table, "touched_at"), "$table.touched_at")
         }
     }

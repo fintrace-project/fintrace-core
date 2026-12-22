@@ -20,6 +20,7 @@ import com.github.melancholic.fintrace.core.facade.ImportFacade
 import com.github.melancholic.fintrace.core.service.WorkspaceRetentionService
 import com.github.melancholic.fintrace.core.service.WorkspaceService
 import com.github.melancholic.fintrace.core.util.TimestampProvider
+import com.github.melancholic.fintrace.core.util.toSqlParam
 import org.junit.jupiter.api.*
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
@@ -32,7 +33,9 @@ import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -107,7 +110,7 @@ class WorkspacesCleanBackgroundJobTest(
     @Test
     fun `keeps a workspace deleted more recently than the window`() {
         val recent = populatedWorkspace("recent")
-        markDeleted(recent, at = LocalDateTime.now().minus(window).plusDays(1))
+        markDeleted(recent, at = Instant.now().minus(window).plus(1, ChronoUnit.DAYS))
         val before = TABLES.associateWith { rowsIn(it, recent) }
 
         job.execute()
@@ -122,7 +125,7 @@ class WorkspacesCleanBackgroundJobTest(
             TestWorkspaces.create(workspaceDAO, usersDAO, name = status.lowercase()).also {
                 jdbc.sql("UPDATE t_workspaces SET status = :status, created_at = :old, updated_at = :old WHERE id = :id")
                     .param("status", status)
-                    .param("old", expiredAt())
+                    .param("old", expiredAt().toSqlParam())
                     .param("id", it)
                     .update()
             }
@@ -186,7 +189,7 @@ class WorkspacesCleanBackgroundJobTest(
                 value = BigDecimal("10.0000"),
                 occurredAt = LocalDateTime.now(),
                 externalRef = null,
-                recordedAt = LocalDateTime.now(),
+                recordedAt = Instant.now(),
             )
         )
         return id
@@ -218,13 +221,13 @@ class WorkspacesCleanBackgroundJobTest(
         return id
     }
 
-    private fun markDeleted(workspaceId: UUID, at: LocalDateTime) =
+    private fun markDeleted(workspaceId: UUID, at: Instant) =
         jdbc.sql("UPDATE t_workspaces SET status = 'DELETED', deleted_at = :at WHERE id = :id")
-            .param("at", at)
+            .param("at", at.toSqlParam())
             .param("id", workspaceId)
             .update()
 
-    private fun expiredAt(): LocalDateTime = LocalDateTime.now().minus(window).minusDays(1)
+    private fun expiredAt(): Instant = Instant.now().minus(window).minus(1, ChronoUnit.DAYS)
 
     private fun workspaceRows(workspaceId: UUID) =
         jdbc.sql("SELECT count(*) FROM t_workspaces WHERE id = :id").param("id", workspaceId).query(Int::class.java)

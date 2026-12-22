@@ -5,6 +5,7 @@ import com.github.melancholic.fintrace.core.domain.entity.IUserClaims
 import com.github.melancholic.fintrace.core.domain.entity.User
 import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.util.UUIDGenerator
+import com.github.melancholic.fintrace.core.util.toSqlParam
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import java.util.*
@@ -39,7 +40,7 @@ class UsersDAOImpl(
             .param("id", uuidGenerator.nextUUID())
             .param("externalId", sub)
             .param("username", username)
-            .param("createdAt", timestampProvider.now())
+            .param("createdAt", timestampProvider.now().toSqlParam())
             .update()
     }
 

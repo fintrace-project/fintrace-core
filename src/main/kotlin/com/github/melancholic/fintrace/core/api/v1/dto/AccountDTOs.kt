@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
 import org.hibernate.validator.constraints.Length
 import java.math.BigDecimal
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 data class CreateAccountRequest(
@@ -40,6 +40,6 @@ data class AccountResponse(
     val currency: String,
     val archived: Boolean,
     val icon: String?,
-    val recordedAt: LocalDateTime,
-    val touchedAt: LocalDateTime?
+    val recordedAt: Instant,
+    val touchedAt: Instant?
 )

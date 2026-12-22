@@ -1,19 +1,19 @@
 package com.github.melancholic.fintrace.core.domain.entity
 
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 data class User(
     val id: UUID,
     val username: String,
     val externalId: String,
-    val createdAt: LocalDateTime
+    val createdAt: Instant
 )
 
 data class UserProfile(
     val id: UUID,
     val username: String,
-    val createdAt: LocalDateTime,
+    val createdAt: Instant,
     val firstName: String? = null,
     val lastName: String? = null,
     val email: String? = null,

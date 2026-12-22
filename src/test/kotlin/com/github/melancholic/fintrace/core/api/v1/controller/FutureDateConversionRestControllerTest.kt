@@ -24,8 +24,11 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.*
 
 /** A date after today converts at today's rate: none is published later, and the USD one is 9 days old (D5). */
@@ -46,8 +49,8 @@ class FutureDateConversionRestControllerTest(
         @Bean
         @Primary
         fun fixedTimestampProvider() = object : TimestampProvider {
-            override fun now(): LocalDateTime = TODAY.atTime(12, 0)
-            override fun today(): LocalDate = TODAY
+            override fun now(): Instant = TODAY.atTime(12, 0).toInstant(ZoneOffset.UTC)
+            override fun today(zone: ZoneId): LocalDate = TODAY
         }
     }
 
@@ -68,7 +71,7 @@ class FutureDateConversionRestControllerTest(
                 value = BigDecimal("110.0000"),
                 occurredAt = LocalDateTime.parse("2026-03-28T10:00:00"),
                 externalRef = null,
-                recordedAt = LocalDateTime.parse("2026-03-28T10:00:00"),
+                recordedAt = Instant.parse("2026-03-28T10:00:00Z"),
             )
         )
     }

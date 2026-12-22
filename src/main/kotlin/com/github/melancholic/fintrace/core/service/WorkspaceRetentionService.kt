@@ -5,10 +5,10 @@ import com.github.melancholic.fintrace.core.domain.entity.WorkspacePurgeData
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
+import java.time.Instant
 
 interface WorkspaceRetentionService {
-    fun findDeletedBefore(cutoff: LocalDateTime): List<WorkspacePurgeData>
+    fun findDeletedBefore(cutoff: Instant): List<WorkspacePurgeData>
     fun purgeWorkspace(workspacePurged: WorkspacePurgeData): Boolean
 }
 
@@ -19,7 +19,7 @@ class WorkspaceRetentionServiceImpl(
     private val workspaceDAO: WorkspaceDAO,
 ) : WorkspaceRetentionService {
 
-    override fun findDeletedBefore(cutoff: LocalDateTime): List<WorkspacePurgeData> = workspaceDAO.findDeletedBefore(cutoff)
+    override fun findDeletedBefore(cutoff: Instant): List<WorkspacePurgeData> = workspaceDAO.findDeletedBefore(cutoff)
 
     override fun purgeWorkspace(workspacePurged: WorkspacePurgeData): Boolean = workspaceDAO.purgeWorkspace(workspacePurged)
 }

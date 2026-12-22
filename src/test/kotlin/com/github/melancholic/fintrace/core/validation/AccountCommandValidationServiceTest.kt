@@ -10,7 +10,7 @@ import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.exception.ValidationError
 import com.github.melancholic.fintrace.core.service.DefaultIconRegistry
 import org.junit.jupiter.api.Test
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -45,7 +45,7 @@ class AccountCommandValidationServiceTest {
         override fun touch(
             workspaceId: UUID,
             ids: Set<UUID>,
-            touchedAt: LocalDateTime
+            touchedAt: Instant
         ): Unit = unsupported()
 
         private fun unsupported(): Nothing = throw UnsupportedOperationException("validation reads existence only")

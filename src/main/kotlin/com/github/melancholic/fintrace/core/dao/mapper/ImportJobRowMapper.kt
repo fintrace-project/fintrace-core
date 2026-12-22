@@ -4,12 +4,13 @@ import com.github.melancholic.fintrace.core.domain.entity.ImportDiagnostic
 import com.github.melancholic.fintrace.core.domain.entity.ImportJob
 import com.github.melancholic.fintrace.core.domain.entity.ImportJobStatus
 import com.github.melancholic.fintrace.core.domain.entity.ImportProblem
+import com.github.melancholic.fintrace.core.util.getInstant
+import com.github.melancholic.fintrace.core.util.getInstantOrNull
 import org.springframework.jdbc.core.RowMapper
 import org.springframework.stereotype.Component
 import tools.jackson.core.type.TypeReference
 import tools.jackson.databind.json.JsonMapper
 import java.sql.ResultSet
-import java.time.LocalDateTime
 import java.util.*
 
 @Component
@@ -21,8 +22,8 @@ class ImportJobRowMapper(
         workspaceId = rs.getObject("workspace_id", UUID::class.java),
         status = ImportJobStatus.valueOf(rs.getString("status")),
         startedBy = rs.getObject("started_by", UUID::class.java),
-        startedAt = rs.getObject("started_at", LocalDateTime::class.java),
-        finishedAt = rs.getObject("finished_at", LocalDateTime::class.java),
+        startedAt = rs.getInstant("started_at"),
+        finishedAt = rs.getInstantOrNull("finished_at"),
         importerName = rs.getString("importer_name"),
         importerVersion = rs.getString("importer_version"),
         message = rs.getString("message"),

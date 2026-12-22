@@ -2,8 +2,8 @@ package com.github.melancholic.fintrace.core.service.conversion
 
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -18,7 +18,7 @@ class ExchangeRatesCacheLoaderTest {
             rate("RSD", LocalDate.of(2024, 3, 1), "117.00"),
         )
     )
-    private val clock = MutableClock(LocalDateTime.of(2026, 11, 28, 10, 0))
+    private val clock = MutableClock(Instant.parse("2026-11-28T10:00:00Z"))
     private val loader = ExchangeRatesCacheLoaderImpl(provider, conversionProperties(), clock)
 
     @Test

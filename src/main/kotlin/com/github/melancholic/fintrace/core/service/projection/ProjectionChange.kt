@@ -1,7 +1,7 @@
 package com.github.melancholic.fintrace.core.service.projection
 
 import com.github.melancholic.fintrace.core.domain.projection.Projection
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 sealed interface ProjectionChange {
@@ -20,7 +20,7 @@ sealed interface ProjectionChange {
         val target: ProjectionTarget,
         val workspaceId: UUID,
         val ids: Set<UUID>,
-        val touchedAt: LocalDateTime
+        val touchedAt: Instant
     ) : ProjectionChange
 }
 

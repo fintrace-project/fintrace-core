@@ -10,6 +10,7 @@ import com.github.melancholic.fintrace.core.service.command.handler.CommandHandl
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.ObjectProvider
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 import java.util.stream.Stream
@@ -34,7 +35,7 @@ class CommandDispatcherTest {
         }
     }
 
-    private val context = CommandContext(initiator = UUID.randomUUID(), recordedAt = LocalDateTime.parse("2026-03-16T09:00:00"))
+    private val context = CommandContext(initiator = UUID.randomUUID(), recordedAt = Instant.parse("2026-03-16T09:00:00Z"))
 
     @Test
     fun `routes a command to the handler declaring its type`() {
@@ -99,7 +100,7 @@ class CommandDispatcherTest {
         comment = null,
         externalRef = null,
         occurredAt = LocalDateTime.parse("2026-03-15T14:30:00"),
-        recordedAt = LocalDateTime.parse("2026-03-16T09:00:00"),
+        recordedAt = Instant.parse("2026-03-16T09:00:00Z"),
     )
 
     private fun createOperation() = CreateOperationCommand(

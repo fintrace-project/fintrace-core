@@ -115,7 +115,7 @@ class EventTouchesTest {
         entityId = payload.id,
         eventType = payload.eventType(),
         payload = payload,
-        occurredAt = RECORDED_AT,
+        occurredAt = SamplePayloads.OCCURRED_AT,
         recordedAt = payload.recordedAt,
         recordedBy = RECORDER,
         importJobId = importJobId,

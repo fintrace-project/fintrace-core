@@ -18,6 +18,7 @@ import com.github.melancholic.fintrace.core.domain.event.EntityType
 import com.github.melancholic.fintrace.core.domain.projection.CategoryProjection
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 import kotlin.test.assertEquals
@@ -643,7 +644,7 @@ class ImportValidationServiceTest {
             systemCode = code,
             icon = null,
             externalRef = null,
-            recordedAt = OCCURRED_AT,
+            recordedAt = Instant.EPOCH,
         )
 
         override fun getById(workspaceId: UUID, categoryId: UUID): CategoryProjection = unsupported()
@@ -662,7 +663,7 @@ class ImportValidationServiceTest {
         override fun touch(
             workspaceId: UUID,
             ids: Set<UUID>,
-            touchedAt: LocalDateTime
+            touchedAt: Instant
         ): Unit = unsupported()
         override fun remove(workspaceId: UUID, categoryId: UUID): Unit = unsupported()
         override fun remove(workspaceId: UUID, ids: Set<UUID>): Unit = unsupported()

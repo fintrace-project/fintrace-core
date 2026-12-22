@@ -21,6 +21,8 @@ import com.github.melancholic.fintrace.core.exception.ActionConflictException
 import com.github.melancholic.fintrace.core.exception.OperationNotAllowedException
 import com.github.melancholic.fintrace.core.service.ImportLifecycleService
 import com.github.melancholic.fintrace.core.service.WorkspaceService
+import com.github.melancholic.fintrace.core.util.getInstantOrNull
+import com.github.melancholic.fintrace.core.util.toSqlParam
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -31,7 +33,9 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -130,13 +134,13 @@ class ImportFacadeIntegrationTest(
     @Test
     fun `an import's events are all recorded at the moment its job started`() {
         val job = importFacade.importWorkspaceData(workspaceId, fullPayload())
-        val startedAt = jdbc.sql("SELECT started_at FROM t_import_jobs WHERE id = :id").param("id", job.id)
-            .query(LocalDateTime::class.java).single()
+        val startedAt = jobStartedAt(job.id)
 
         val recordedAt = jdbc.sql("SELECT DISTINCT recorded_at FROM t_events WHERE import_job_id = :id")
             .param("id", job.id)
-            .query(LocalDateTime::class.java)
+            .query(OffsetDateTime::class.java)
             .list()
+            .map { it!!.toInstant() }
 
         assertEquals(listOf(startedAt), recordedAt, "one import, one moment")
     }
@@ -197,9 +201,8 @@ class ImportFacadeIntegrationTest(
         assertEquals(seededCategoryIds(), touched("t_categories"))
     }
 
-    private fun jobStartedAt(jobId: UUID): LocalDateTime =
-        jdbc.sql("SELECT started_at FROM t_import_jobs WHERE id = :id").param("id", jobId)
-            .query(LocalDateTime::class.java).single()
+    private fun jobStartedAt(jobId: UUID): Instant = jdbc.sql("SELECT started_at FROM t_import_jobs WHERE id = :id").param("id", jobId)
+        .query(OffsetDateTime::class.java).single().toInstant()
 
     private fun touched(table: String): Set<UUID> = jdbc.sql("SELECT id FROM $table WHERE workspace_id = :ws AND touched_at IS NOT NULL")
         .param("ws", workspaceId).query(UUID::class.java).list().filterNotNull().toSet()
@@ -688,7 +691,7 @@ class ImportFacadeIntegrationTest(
 
     private fun expireLease() = jdbc.sql("UPDATE t_workspaces SET import_started_at = :startedAt WHERE id = :id")
         .param("id", workspaceId)
-        .param("startedAt", LocalDateTime.now().minusSeconds(IMPORT_LEASE_TIME * 2))
+        .param("startedAt", Instant.now().minusSeconds(IMPORT_LEASE_TIME * 2).toSqlParam())
         .update()
 
     private fun jobStatus(jobId: UUID): String = jdbc.sql("SELECT status FROM t_import_jobs WHERE id = :id")
@@ -697,12 +700,12 @@ class ImportFacadeIntegrationTest(
     private fun version(): Long = jdbc.sql("SELECT version FROM t_workspaces WHERE id = :id")
         .param("id", workspaceId).query(Long::class.java).single()
 
-    private fun importStartedAt(): LocalDateTime? = jdbc
+    private fun importStartedAt(): Instant? = jdbc
         .sql("SELECT import_started_at FROM t_workspaces WHERE id = :id")
         .param("id", workspaceId)
-        .query(LocalDateTime::class.java)
-        .optional()
-        .orElse(null)
+        .query { rs, _ -> rs.getInstantOrNull("import_started_at") }
+        .list()
+        .single()
 
     private fun fullPayload() = envelope(
         ImportPayloadRequest(
@@ -944,10 +947,10 @@ class ImportFacadeIntegrationTest(
 
     private fun count(table: String): Int = jdbc.sql("SELECT count(*) FROM $table").query(Int::class.java).single()
 
-    private fun jobRow(): Pair<String, LocalDateTime?> = jdbc.sql(
+    private fun jobRow(): Pair<String, Instant?> = jdbc.sql(
         "SELECT status, finished_at FROM t_import_jobs WHERE workspace_id = :ws"
     ).param("ws", workspaceId)
-        .query { rs, _ -> rs.getString("status") to rs.getObject("finished_at", LocalDateTime::class.java) }
+        .query { rs, _ -> rs.getString("status") to rs.getInstantOrNull("finished_at") }
         .single()
 
     private companion object {

@@ -1,5 +1,6 @@
 package com.github.melancholic.fintrace.core.domain.event.payload
 
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 
@@ -15,7 +16,7 @@ data class TransferCreatedV1(
     override val id: UUID,
     override val workspaceId: UUID,
     override val occurredAt: LocalDateTime,
-    override val recordedAt: LocalDateTime,
+    override val recordedAt: Instant,
     override val source: TransferLegPayload,
     override val target: TransferLegPayload,
     override val comment: String?,

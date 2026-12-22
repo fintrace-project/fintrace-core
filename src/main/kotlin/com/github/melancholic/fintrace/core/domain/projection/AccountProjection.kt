@@ -1,6 +1,6 @@
 package com.github.melancholic.fintrace.core.domain.projection
 
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 data class AccountProjection(
@@ -11,7 +11,7 @@ data class AccountProjection(
     val archived: Boolean,
     val icon: String?,
     val externalRef: String?,
-    override val recordedAt: LocalDateTime,
-    override val touchedAt: LocalDateTime? = null
+    override val recordedAt: Instant,
+    override val touchedAt: Instant? = null
 ) : Projection,
     TouchableProjection
