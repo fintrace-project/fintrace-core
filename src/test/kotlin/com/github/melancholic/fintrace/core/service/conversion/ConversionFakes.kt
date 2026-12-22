@@ -7,9 +7,10 @@ import com.github.melancholic.fintrace.core.config.ConversionProperties.Conversi
 import com.github.melancholic.fintrace.core.util.TimestampProvider
 import java.math.BigDecimal
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.Period
+import java.time.ZoneId
 
 internal fun conversionProperties(
     startupPreload: Boolean = true,
@@ -29,10 +30,10 @@ internal fun rate(
 ) = ExchangeRate(currency, date, BigDecimal(value))
 
 internal class MutableClock(
-    var now: LocalDateTime
+    var now: Instant
 ) : TimestampProvider {
-    override fun now(): LocalDateTime = now
-    override fun today(): LocalDate = now.toLocalDate()
+    override fun now(): Instant = now
+    override fun today(zone: ZoneId): LocalDate = LocalDate.ofInstant(now, zone)
 }
 
 internal data class RatesRequest(

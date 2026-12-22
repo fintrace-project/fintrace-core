@@ -20,6 +20,7 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -561,7 +562,7 @@ class BalanceDAOIntegrationTest(
             comment = null,
             externalRef = null,
             occurredAt = occurredAt,
-            recordedAt = occurredAt,
+            recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
         )
     )
 
@@ -577,7 +578,7 @@ class BalanceDAOIntegrationTest(
         comment = null,
         externalRef = null,
         occurredAt = occurredAt,
-        recordedAt = occurredAt,
+        recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
     )
 
     private fun anchor(
@@ -593,7 +594,7 @@ class BalanceDAOIntegrationTest(
             value = BigDecimal(value),
             occurredAt = occurredAt,
             externalRef = null,
-            recordedAt = occurredAt,
+            recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
         )
     )
 

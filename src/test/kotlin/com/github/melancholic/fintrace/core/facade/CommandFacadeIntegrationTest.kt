@@ -16,6 +16,10 @@ import com.github.melancholic.fintrace.core.domain.event.payload.OperationCreate
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
 import com.github.melancholic.fintrace.core.service.WorkspaceService
 import com.github.melancholic.fintrace.core.util.TimestampProvider
+import com.github.melancholic.fintrace.core.util.getInstant
+import com.github.melancholic.fintrace.core.util.getInstantOrNull
+import com.github.melancholic.fintrace.core.util.toServerLocal
+import com.github.melancholic.fintrace.core.util.toSqlParam
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -29,7 +33,11 @@ import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.transaction.support.TransactionTemplate
 import tools.jackson.databind.ObjectMapper
 import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
@@ -65,8 +73,8 @@ class CommandFacadeIntegrationTest(
         @Bean
         @Primary
         fun fixedTimestampProvider() = object : TimestampProvider {
-            override fun now(): LocalDateTime = RECORDED_AT
-            override fun today() = now().toLocalDate()
+            override fun now(): Instant = RECORDED_AT
+            override fun today(zone: ZoneId): LocalDate = LocalDate.ofInstant(RECORDED_AT, zone)
         }
     }
 
@@ -183,7 +191,7 @@ class CommandFacadeIntegrationTest(
 
         // §6.1: retrospective entry is the norm, not an error path.
         assertEquals(backDated, operation().occurredAt)
-        assertTrue(operation().recordedAt > operation().occurredAt)
+        assertTrue(operation().recordedAt.toServerLocal() > operation().occurredAt)
     }
 
     @Test
@@ -371,7 +379,7 @@ class CommandFacadeIntegrationTest(
     fun `a command touches its workspace and leaves the workspace's version and updated_at alone`() {
         // ACTIVE first, or activation bumps the version and updated_at itself
         jdbc.sql("UPDATE t_workspaces SET status = 'ACTIVE', touched_at = :old WHERE id = :id")
-            .param("old", RECORDED_AT.minusDays(1)).param("id", workspaceId).update()
+            .param("old", RECORDED_AT.minus(1, ChronoUnit.DAYS).toSqlParam()).param("id", workspaceId).update()
         val before = workspaceRow()
 
         facade.processCommand(command())
@@ -384,8 +392,10 @@ class CommandFacadeIntegrationTest(
 
     @Test
     fun `a rejected command leaves its workspace untouched`() {
-        val old = RECORDED_AT.minusDays(1)
-        jdbc.sql("UPDATE t_workspaces SET touched_at = :old WHERE id = :id").param("old", old).param("id", workspaceId).update()
+        val old = RECORDED_AT.minus(1, ChronoUnit.DAYS)
+        jdbc.sql(
+            "UPDATE t_workspaces SET touched_at = :old WHERE id = :id"
+        ).param("old", old.toSqlParam()).param("id", workspaceId).update()
 
         assertFails { facade.processCommand(command().copy(accountId = UUID.randomUUID())) }
 
@@ -398,16 +408,16 @@ class CommandFacadeIntegrationTest(
         .query { rs, _ ->
             WorkspaceTouchRow(
                 rs.getLong("version"),
-                rs.getObject("updated_at", LocalDateTime::class.java),
-                rs.getObject("touched_at", LocalDateTime::class.java),
+                rs.getInstant("updated_at"),
+                rs.getInstantOrNull("touched_at"),
             )
         }
         .single()
 
     private data class WorkspaceTouchRow(
         val version: Long,
-        val updatedAt: LocalDateTime,
-        val touchedAt: LocalDateTime?
+        val updatedAt: Instant,
+        val touchedAt: Instant?
     )
 
     private fun untouch(accountId: UUID) =
@@ -474,7 +484,7 @@ class CommandFacadeIntegrationTest(
                 eventType = rs.getString("event_type"),
                 payload = rs.getString("payload"),
                 occurredAt = rs.getObject("occurred_at", LocalDateTime::class.java),
-                recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
+                recordedAt = rs.getInstant("recorded_at"),
             )
         }
         .list()
@@ -500,7 +510,7 @@ class CommandFacadeIntegrationTest(
                 comment = rs.getString("comment"),
                 externalRef = rs.getString("external_ref"),
                 occurredAt = rs.getObject("occurred_at", LocalDateTime::class.java),
-                recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
+                recordedAt = rs.getInstant("recorded_at"),
             )
         }
         .single()
@@ -524,7 +534,7 @@ class CommandFacadeIntegrationTest(
         val eventType: String,
         val payload: String,
         val occurredAt: LocalDateTime,
-        val recordedAt: LocalDateTime,
+        val recordedAt: Instant,
     )
 
     private data class OperationRow(
@@ -539,11 +549,11 @@ class CommandFacadeIntegrationTest(
         val comment: String?,
         val externalRef: String?,
         val occurredAt: LocalDateTime,
-        val recordedAt: LocalDateTime,
+        val recordedAt: Instant,
     )
 
     private companion object {
         val OCCURRED_AT: LocalDateTime = LocalDateTime.parse("2026-03-15T14:30:00")
-        val RECORDED_AT: LocalDateTime = LocalDateTime.parse("2026-03-16T09:00:00")
+        val RECORDED_AT: Instant = Instant.parse("2026-03-16T09:00:00Z")
     }
 }

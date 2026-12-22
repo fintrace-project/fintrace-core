@@ -10,6 +10,8 @@ import com.github.melancholic.fintrace.core.domain.command.*
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import com.github.melancholic.fintrace.core.service.WorkspaceService
+import com.github.melancholic.fintrace.core.util.getInstant
+import com.github.melancholic.fintrace.core.util.getInstantOrNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -19,6 +21,7 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 import kotlin.test.assertEquals
@@ -472,10 +475,7 @@ class AdminFacadeReplayTest(
         val categoriesBefore = categories(seeded)
 
         // A snapshot of nulls equals itself, so pin a real value first: the last operation's own event time
-        val latestRecordedAt = jdbc.sql("SELECT recorded_at FROM t_events WHERE aggregate_id = :id")
-            .param("id", latest)
-            .query(LocalDateTime::class.java)
-            .single()
+        val latestRecordedAt = TestWorkspaces.latestRecordedAt(jdbc, latest)
         assertEquals(latestRecordedAt, accountsBefore.single { it.id == cash }.touchedAt)
         assertEquals(latestRecordedAt, categoriesBefore.single { it.id == food }.touchedAt)
 
@@ -559,8 +559,8 @@ class AdminFacadeReplayTest(
                 archived = rs.getBoolean("archived"),
                 systemCode = rs.getString("system_code"),
                 externalRef = rs.getString("external_ref"),
-                recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
-                touchedAt = rs.getObject("touched_at", LocalDateTime::class.java),
+                recordedAt = rs.getInstant("recorded_at"),
+                touchedAt = rs.getInstantOrNull("touched_at"),
             )
         }
         .list()
@@ -583,8 +583,8 @@ class AdminFacadeReplayTest(
                 icon = rs.getString("icon"),
                 archived = rs.getBoolean("archived"),
                 externalRef = rs.getString("external_ref"),
-                recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
-                touchedAt = rs.getObject("touched_at", LocalDateTime::class.java),
+                recordedAt = rs.getInstant("recorded_at"),
+                touchedAt = rs.getInstantOrNull("touched_at"),
             )
         }
         .list()
@@ -612,7 +612,7 @@ class AdminFacadeReplayTest(
                 comment = rs.getString("comment"),
                 externalRef = rs.getString("external_ref"),
                 occurredAt = rs.getObject("occurred_at", LocalDateTime::class.java),
-                recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
+                recordedAt = rs.getInstant("recorded_at"),
             )
         }
         .list()
@@ -633,7 +633,7 @@ class AdminFacadeReplayTest(
                 value = rs.getBigDecimal("value"),
                 occurredAt = rs.getObject("occurred_at", LocalDateTime::class.java),
                 externalRef = rs.getString("external_ref"),
-                recordedAt = rs.getObject("recorded_at", LocalDateTime::class.java),
+                recordedAt = rs.getInstant("recorded_at"),
             )
         }
         .list()
@@ -647,7 +647,7 @@ class AdminFacadeReplayTest(
         val value: BigDecimal,
         val occurredAt: LocalDateTime,
         val externalRef: String?,
-        val recordedAt: LocalDateTime,
+        val recordedAt: Instant,
     )
 
     private data class AccountRow(
@@ -658,8 +658,8 @@ class AdminFacadeReplayTest(
         val icon: String?,
         val archived: Boolean,
         val externalRef: String?,
-        val recordedAt: LocalDateTime,
-        val touchedAt: LocalDateTime?,
+        val recordedAt: Instant,
+        val touchedAt: Instant?,
     )
 
     private data class CategoryRow(
@@ -672,8 +672,8 @@ class AdminFacadeReplayTest(
         val archived: Boolean,
         val systemCode: String?,
         val externalRef: String?,
-        val recordedAt: LocalDateTime,
-        val touchedAt: LocalDateTime?,
+        val recordedAt: Instant,
+        val touchedAt: Instant?,
     )
 
     private data class Row(
@@ -688,7 +688,7 @@ class AdminFacadeReplayTest(
         val comment: String?,
         val externalRef: String?,
         val occurredAt: LocalDateTime,
-        val recordedAt: LocalDateTime,
+        val recordedAt: Instant,
     )
 
     private companion object {

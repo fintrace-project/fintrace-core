@@ -26,6 +26,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.simple.JdbcClient
 import java.math.BigDecimal
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -198,7 +199,7 @@ class FeedDAOIntegrationTest(
             comment = null,
             externalRef = null,
             occurredAt = occurredAt,
-            recordedAt = occurredAt,
+            recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
         )
     )
 
@@ -210,7 +211,7 @@ class FeedDAOIntegrationTest(
             value = BigDecimal(value),
             occurredAt = occurredAt,
             externalRef = null,
-            recordedAt = occurredAt,
+            recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
         )
     )
 

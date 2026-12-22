@@ -28,6 +28,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPat
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.math.BigDecimal
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -610,7 +611,7 @@ class FeedRestControllerTest(
             comment = null,
             externalRef = null,
             occurredAt = occurredAt,
-            recordedAt = occurredAt,
+            recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
         )
     )
 
@@ -622,7 +623,7 @@ class FeedRestControllerTest(
             value = BigDecimal(value),
             occurredAt = occurredAt,
             externalRef = null,
-            recordedAt = occurredAt,
+            recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
         )
     )
 

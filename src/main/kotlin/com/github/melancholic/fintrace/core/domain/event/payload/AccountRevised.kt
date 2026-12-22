@@ -1,6 +1,6 @@
 package com.github.melancholic.fintrace.core.domain.event.payload
 
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 sealed interface AccountRevised :
@@ -18,7 +18,7 @@ data class AccountRevisedV1(
     override val currency: String,
     override val archived: Boolean,
     override val icon: String?,
-    override val recordedAt: LocalDateTime,
+    override val recordedAt: Instant,
     override val externalRef: String?,
     override val version: Int = VERSION,
 ) : AccountRevised {

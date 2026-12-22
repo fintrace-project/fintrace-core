@@ -20,7 +20,10 @@ import com.github.melancholic.fintrace.core.exception.ValidationError
 import com.github.melancholic.fintrace.core.util.TimestampProvider
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -61,7 +64,7 @@ class OperationValidationServiceTest {
                     comment = null,
                     externalRef = null,
                     occurredAt = OCCURRED_AT,
-                    recordedAt = NOW,
+                    recordedAt = NOW_INSTANT,
                 )
             )
         }
@@ -101,7 +104,7 @@ class OperationValidationServiceTest {
                 archived = archived,
                 icon = null,
                 externalRef = null,
-                recordedAt = NOW,
+                recordedAt = NOW_INSTANT,
             )
         }
 
@@ -119,7 +122,7 @@ class OperationValidationServiceTest {
         override fun touch(
             workspaceId: UUID,
             ids: Set<UUID>,
-            touchedAt: LocalDateTime
+            touchedAt: Instant
         ): Unit = unsupported()
         override fun remove(workspaceId: UUID, accountId: UUID): Unit = unsupported()
         override fun remove(workspaceId: UUID, ids: Set<UUID>): Unit = unsupported()
@@ -147,7 +150,7 @@ class OperationValidationServiceTest {
                 systemCode = systemCode,
                 icon = null,
                 externalRef = null,
-                recordedAt = NOW,
+                recordedAt = NOW_INSTANT,
             )
         }
 
@@ -168,7 +171,7 @@ class OperationValidationServiceTest {
         override fun touch(
             workspaceId: UUID,
             ids: Set<UUID>,
-            touchedAt: LocalDateTime
+            touchedAt: Instant
         ): Unit = unsupported()
         override fun remove(workspaceId: UUID, categoryId: UUID): Unit = unsupported()
         override fun remove(workspaceId: UUID, ids: Set<UUID>): Unit = unsupported()
@@ -189,8 +192,8 @@ class OperationValidationServiceTest {
     ) = dao to OperationValidationServiceImpl(
         dao,
         object : TimestampProvider {
-            override fun now(): LocalDateTime = NOW
-            override fun today() = now().toLocalDate()
+            override fun now(): Instant = NOW_INSTANT
+            override fun today(zone: ZoneId): LocalDate = LocalDate.ofInstant(NOW_INSTANT, zone)
         },
         FakeAccountDAO(knownAccounts, accountArchived),
         FakeCategoryDAO(knownCategories, categoryArchived, categoryKind, categorySystemCode),
@@ -522,6 +525,7 @@ class OperationValidationServiceTest {
         val OTHER_WORKSPACE: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-000000000002")
         val OPERATION: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-456789abcdef")
         val NOW: LocalDateTime = LocalDateTime.parse("2026-03-16T09:00:00")
+        val NOW_INSTANT: Instant = NOW.atZone(ZoneId.systemDefault()).toInstant()
         val OCCURRED_AT: LocalDateTime = LocalDateTime.parse("2026-03-15T14:30:00")
         val ACCOUNT: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000aaaa")
         val CATEGORY: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000bbbb")

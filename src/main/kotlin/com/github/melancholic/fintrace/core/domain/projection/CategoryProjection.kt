@@ -2,7 +2,7 @@ package com.github.melancholic.fintrace.core.domain.projection
 
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.entity.CategorySystemCode
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 data class CategoryProjection(
@@ -15,8 +15,8 @@ data class CategoryProjection(
     val systemCode: CategorySystemCode?,
     val icon: String?,
     val externalRef: String?,
-    override val recordedAt: LocalDateTime,
-    override val touchedAt: LocalDateTime? = null
+    override val recordedAt: Instant,
+    override val touchedAt: Instant? = null
 ) : Projection,
     TouchableProjection {
 

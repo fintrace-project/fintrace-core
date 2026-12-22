@@ -7,8 +7,8 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
 import java.math.MathContext
+import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
 
 sealed interface ExchangeRatesStore {
     fun getBaseExchangeRate(targetCurrency: String, date: LocalDate): Rate?
@@ -27,7 +27,7 @@ class ExchangeRatesStoreImpl(
 ) : ExchangeRatesStore {
 
     @Volatile
-    private var loadsPausedUntil: LocalDateTime = LocalDateTime.MIN
+    private var loadsPausedUntil: Instant = Instant.MIN
 
     override fun getBaseExchangeRate(targetCurrency: String, date: LocalDate): Rate? {
         if (targetCurrency == conversionProperties.baseCurrency) return Rate(BigDecimal.ONE, date)

@@ -19,7 +19,7 @@ sealed interface StatisticService {
     fun getBalancesByAccounts(
         workspaceId: UUID,
         asOf: LocalDate,
-        includeArchived: Boolean
+        includeArchived: Boolean,
     ): List<AccountBalance>
 
     fun getBalancesByCurrencies(
@@ -27,7 +27,7 @@ sealed interface StatisticService {
         asOf: LocalDate,
         includeArchived: Boolean,
         targetCurrency: String,
-        since: LocalDate?
+        since: LocalDate?,
     ): CurrencyAmounts
 
     fun getBalancesSeries(
@@ -37,7 +37,7 @@ sealed interface StatisticService {
         endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        targetCurrency: String
+        targetCurrency: String,
     ): BalancesSeries
 
     fun getCashflow(
@@ -48,7 +48,7 @@ sealed interface StatisticService {
         accountIds: Set<UUID>,
         includeArchived: Boolean,
         includeTransfers: Boolean,
-        targetCurrency: String
+        targetCurrency: String,
     ): Cashflow
 
     fun getCategoryTotals(
@@ -59,7 +59,7 @@ sealed interface StatisticService {
         endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        targetCurrency: String
+        targetCurrency: String,
     ): CategoryTotals
 
     fun getTopCategories(
@@ -71,7 +71,7 @@ sealed interface StatisticService {
         endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        targetCurrency: String
+        targetCurrency: String,
     ): TopCategories
 
     fun getWeekdays(
@@ -81,7 +81,7 @@ sealed interface StatisticService {
         accountIds: Set<UUID>,
         includeArchived: Boolean,
         targetCurrency: String,
-        day: LocalDate?
+        day: LocalDate?,
     ): Weekdays
 }
 
@@ -91,13 +91,13 @@ class StatisticServiceImpl(
     private val balanceDAO: BalanceDAO,
     private val statisticDAO: StatisticDAO,
     private val timestampProvider: TimestampProvider,
-    private val currencyConversionService: CurrencyConversionService
+    private val currencyConversionService: CurrencyConversionService,
 ) : StatisticService {
 
     override fun getBalancesByAccounts(
         workspaceId: UUID,
         asOf: LocalDate,
-        includeArchived: Boolean
+        includeArchived: Boolean,
     ): List<AccountBalance> = balanceDAO.getBalancesByAccounts(workspaceId, asOf, includeArchived)
 
     override fun getBalancesByCurrencies(
@@ -105,7 +105,7 @@ class StatisticServiceImpl(
         asOf: LocalDate,
         includeArchived: Boolean,
         targetCurrency: String,
-        since: LocalDate?
+        since: LocalDate?,
     ): CurrencyAmounts {
         if (since != null && since.isAfter(asOf)) {
             throw ValidationError("'since' $since is after 'asOf' $asOf", "since")
@@ -121,7 +121,7 @@ class StatisticServiceImpl(
         endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        targetCurrency: String
+        targetCurrency: String,
     ): BalancesSeries {
         val to = endDate ?: timestampProvider.today()
         val from = startDate
@@ -141,7 +141,7 @@ class StatisticServiceImpl(
             buckets,
             to.plusDays(1).atStartOfDay(),
             accountIds,
-            includeArchived
+            includeArchived,
         )
 
         // Change starts at the first activity day's closing balance, or before a requested `from`
@@ -153,8 +153,8 @@ class StatisticServiceImpl(
                 splitByBuckets(Granularity.DAY, openingDay, openingDay),
                 openingDay.plusDays(1).atStartOfDay(),
                 accountIds,
-                includeArchived
-            )
+                includeArchived,
+            ),
         )
         val convert = converterTo(targetCurrency)
 
@@ -164,7 +164,7 @@ class StatisticServiceImpl(
             to = buckets.end,
             buckets = rows.toSeriesBuckets(granularity, to, opening, targetCurrency, convert),
             totals = rows.toSeriesTotals(granularity, to, opening, targetCurrency, convert),
-            opening = opening.toAmounts(targetCurrency, convert)
+            opening = opening.toAmounts(targetCurrency, convert),
         )
     }
 
@@ -176,7 +176,7 @@ class StatisticServiceImpl(
         accountIds: Set<UUID>,
         includeArchived: Boolean,
         includeTransfers: Boolean,
-        targetCurrency: String
+        targetCurrency: String,
     ): Cashflow {
         if (includeTransfers && accountIds.size != 1) {
             throw ValidationError("'includeTransfers' needs exactly one account in 'accountIds'", "includeTransfers")
@@ -201,7 +201,7 @@ class StatisticServiceImpl(
             until,
             accountIds,
             includeArchived,
-            includeTransfers
+            includeTransfers,
         )
         val convert = converterTo(targetCurrency)
 
@@ -210,7 +210,7 @@ class StatisticServiceImpl(
             from = splits.firstStart,
             to = splits.end,
             buckets = rows.toCashflowBuckets(granularity, to, targetCurrency, convert),
-            totals = rows.toCashflowTotals(splits.firstStart, until, targetCurrency, convert)
+            totals = rows.toCashflowTotals(splits.firstStart, until, targetCurrency, convert),
         )
     }
 
@@ -222,7 +222,7 @@ class StatisticServiceImpl(
         endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        targetCurrency: String
+        targetCurrency: String,
     ): CategoryTotals {
         val days = categoryDays(workspaceId, currency, kind, startDate, endDate, accountIds, includeArchived)
         return days.toTotals(kind, targetCurrency)
@@ -237,7 +237,7 @@ class StatisticServiceImpl(
         endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        targetCurrency: String
+        targetCurrency: String,
     ): TopCategories {
         val days = categoryDays(workspaceId, currency, kind, startDate, endDate, accountIds, includeArchived)
         return days.toTotals(kind, targetCurrency)
@@ -251,7 +251,7 @@ class StatisticServiceImpl(
         accountIds: Set<UUID>,
         includeArchived: Boolean,
         targetCurrency: String,
-        day: LocalDate?
+        day: LocalDate?,
     ): Weekdays {
         val today = timestampProvider.today()
         val requestedTo = endDate ?: today
@@ -278,7 +278,7 @@ class StatisticServiceImpl(
             to.plusDays(1).atStartOfDay(),
             accountIds,
             includeArchived,
-            false
+            false,
         )
         return rows.toWeekdays(from, to, day, targetCurrency, converterTo(targetCurrency))
     }
@@ -291,7 +291,7 @@ class StatisticServiceImpl(
         startDate: LocalDate?,
         endDate: LocalDate?,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
     ): CategoryDays {
         val to = endDate ?: timestampProvider.today()
         val from = startDate
@@ -311,7 +311,7 @@ class StatisticServiceImpl(
             from.atStartOfDay(),
             to.plusDays(1).atStartOfDay(),
             accountIds,
-            includeArchived
+            includeArchived,
         )
         return CategoryDays(from, to, rows)
     }
@@ -320,25 +320,25 @@ class StatisticServiceImpl(
         from = from,
         to = to,
         kind = kind,
-        rows = rows.toCategoryTotals(targetCurrency, converterTo(targetCurrency))
+        rows = rows.toCategoryTotals(targetCurrency, converterTo(targetCurrency)),
     )
 
     private data class CategoryDays(
         val from: LocalDate,
         val to: LocalDate,
-        val rows: List<CategoryTotalRow>
+        val rows: List<CategoryTotalRow>,
     )
 
     private fun splitByBuckets(
         granularity: Granularity,
         from: LocalDate,
-        to: LocalDate
+        to: LocalDate,
     ): StatisticBuckets {
         val buckets = StatisticBuckets.splitByBuckets(granularity, from, to)
         if (buckets.count > MAX_BUCKETS_LIMIT) {
             throw ValidationError(
                 "$granularity from $from to $to is ${buckets.count} buckets, at most $MAX_BUCKETS_LIMIT",
-                "granularity"
+                "granularity",
             )
         }
         return buckets
@@ -363,7 +363,7 @@ class StatisticServiceImpl(
             from = window.firstStart,
             to = window.end,
             buckets = emptyList(),
-            totals = CashflowTotals.EMPTY
+            totals = CashflowTotals.EMPTY,
         )
     }
 

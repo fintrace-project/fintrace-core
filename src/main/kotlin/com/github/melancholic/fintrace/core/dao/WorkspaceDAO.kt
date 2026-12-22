@@ -7,9 +7,10 @@ import com.github.melancholic.fintrace.core.domain.entity.WorkspacePurgeData
 import com.github.melancholic.fintrace.core.domain.entity.WorkspaceStatus
 import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.util.UUIDGenerator
+import com.github.melancholic.fintrace.core.util.toSqlParam
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 interface WorkspaceDAO {
@@ -45,7 +46,7 @@ interface WorkspaceDAO {
     fun touch(
         userId: UUID,
         workspaceId: UUID,
-        touchedAt: LocalDateTime
+        touchedAt: Instant
     ): Boolean
 
     fun startImport(
@@ -64,13 +65,13 @@ interface WorkspaceDAO {
 
     fun isEmpty(workspaceId: UUID): Boolean
 
-    fun findDeletedBefore(cutoff: LocalDateTime, limit: Int = 100): List<WorkspacePurgeData>
+    fun findDeletedBefore(cutoff: Instant, limit: Int = 100): List<WorkspacePurgeData>
 
     fun purgeWorkspace(workspacePurgeData: WorkspacePurgeData): Boolean
 
-    fun resetWorkspaceStatusIfImportAbandoned(id: UUID, staleBefore: LocalDateTime): Optional<Workspace>
+    fun resetWorkspaceStatusIfImportAbandoned(id: UUID, staleBefore: Instant): Optional<Workspace>
 
-    fun resetMultipleWorkspacesWithAbandonedImport(chunkSize: Int, staleBefore: LocalDateTime): List<UUID>
+    fun resetMultipleWorkspacesWithAbandonedImport(chunkSize: Int, staleBefore: Instant): List<UUID>
 }
 
 @Repository
@@ -87,7 +88,7 @@ class WorkspaceDAOImpl(
             .param("status", WorkspaceStatus.NEW.name)
             .param("ownerId", userId)
             .param("defaultCurrency", request.defaultCurrency)
-            .param("createdAt", timestampProvider.now())
+            .param("createdAt", timestampProvider.now().toSqlParam())
             .query(UUID::class.java)
             .single()
 
@@ -123,7 +124,7 @@ class WorkspaceDAOImpl(
         val queryBuilder = jdbc.sql(updateSql(request))
             .param("ownerId", userId)
             .param("id", workspaceId)
-            .param("updatedAt", timestampProvider.now())
+            .param("updatedAt", timestampProvider.now().toSqlParam())
             .param("version", version)
 
         request.workspaceName?.let { queryBuilder.param("name", it) }
@@ -151,7 +152,7 @@ class WorkspaceDAOImpl(
         val builder = jdbc.sql(sql)
             .param("ownerId", userId)
             .param("id", workspaceId)
-            .param("updatedAt", timestampProvider.now())
+            .param("updatedAt", timestampProvider.now().toSqlParam())
             .param("newStatus", newStatus.name)
             .param("sourceStatuses", sourceStatuses.map { it.name })
 
@@ -169,11 +170,11 @@ class WorkspaceDAOImpl(
     override fun touch(
         userId: UUID,
         workspaceId: UUID,
-        touchedAt: LocalDateTime
+        touchedAt: Instant
     ): Boolean = jdbc.sql(TOUCH)
         .param("workspaceId", workspaceId)
         .param("ownerId", userId)
-        .param("touchedAt", touchedAt)
+        .param("touchedAt", touchedAt.toSqlParam())
         .update() == 1
 
     override fun startImport(
@@ -185,7 +186,7 @@ class WorkspaceDAOImpl(
         .param("ownerId", userId)
         .param("id", workspaceId)
         .param("jobId", jobId)
-        .param("updatedAt", timestampProvider.now())
+        .param("updatedAt", timestampProvider.now().toSqlParam())
         .param("version", version)
         .update() == 1
 
@@ -199,7 +200,7 @@ class WorkspaceDAOImpl(
         .param("id", workspaceId)
         .param("jobId", jobId)
         .param("newStatus", newStatus.name)
-        .param("updatedAt", timestampProvider.now())
+        .param("updatedAt", timestampProvider.now().toSqlParam())
         .update() == 1
 
     override fun isEmpty(workspaceId: UUID): Boolean = jdbc.sql("SELECT fn_is_workspace_empty(:workspaceId)")
@@ -207,8 +208,8 @@ class WorkspaceDAOImpl(
         .query(Boolean::class.java)
         .single()
 
-    override fun findDeletedBefore(cutoff: LocalDateTime, limit: Int): List<WorkspacePurgeData> = jdbc.sql(FIND_CANDIDATES_FOR_PURGE)
-        .param("cutoffDateTime", cutoff)
+    override fun findDeletedBefore(cutoff: Instant, limit: Int): List<WorkspacePurgeData> = jdbc.sql(FIND_CANDIDATES_FOR_PURGE)
+        .param("cutoffDateTime", cutoff.toSqlParam())
         .param("limit", limit)
         .query(WorkspacePurgeData::class.java)
         .list() as List<WorkspacePurgeData>
@@ -218,19 +219,19 @@ class WorkspaceDAOImpl(
         .param("version", workspacePurgeData.version)
         .update() == 1
 
-    override fun resetWorkspaceStatusIfImportAbandoned(id: UUID, staleBefore: LocalDateTime): Optional<Workspace> =
+    override fun resetWorkspaceStatusIfImportAbandoned(id: UUID, staleBefore: Instant): Optional<Workspace> =
         jdbc.sql(RESET_STATUS_IF_ABANDONED_IMPORT)
             .param("workspaceId", id)
-            .param("staleBefore", staleBefore)
-            .param("updatedAt", timestampProvider.now())
+            .param("staleBefore", staleBefore.toSqlParam())
+            .param("updatedAt", timestampProvider.now().toSqlParam())
             .query(Workspace::class.java)
             .optional()
 
-    override fun resetMultipleWorkspacesWithAbandonedImport(chunkSize: Int, staleBefore: LocalDateTime): List<UUID> =
+    override fun resetMultipleWorkspacesWithAbandonedImport(chunkSize: Int, staleBefore: Instant): List<UUID> =
         jdbc.sql(RESET_MULTIPLE_WORKSPACES_WITH_ABANDONED_IMPORT)
             .param("chunkSize", chunkSize)
-            .param("staleBefore", staleBefore)
-            .param("updatedAt", timestampProvider.now())
+            .param("staleBefore", staleBefore.toSqlParam())
+            .param("updatedAt", timestampProvider.now().toSqlParam())
             .query(UUID::class.java)
             .list() as List<UUID>
 

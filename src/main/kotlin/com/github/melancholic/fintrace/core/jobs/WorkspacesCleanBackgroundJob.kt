@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.TransactionDefinition
 import java.time.Duration
-import java.time.LocalDateTime
+import java.time.Instant
 import kotlin.system.measureTimeMillis
 
 @Component
@@ -86,9 +86,9 @@ class WorkspacesCleanBackgroundJob(
             "rows: events=${data.numOfEvents}, accounts=${data.numOfAccounts}, " +
             "categories=${data.numOfCategories}, operations=${data.numOfOperations}, anchors=${data.numOfBalanceAnchors}"
 
-    private fun evaluateInactiveDays(deletedAt: LocalDateTime): Long = Duration.between(deletedAt, timestampProvider.now()).toDays()
+    private fun evaluateInactiveDays(deletedAt: Instant): Long = Duration.between(deletedAt, timestampProvider.now()).toDays()
 
-    private fun evaluateCutoff(persistPeriod: Duration): LocalDateTime = timestampProvider.now().minus(persistPeriod)
+    private fun evaluateCutoff(persistPeriod: Duration): Instant = timestampProvider.now().minus(persistPeriod)
 
     companion object {
         private val logger = KotlinLogging.logger {}

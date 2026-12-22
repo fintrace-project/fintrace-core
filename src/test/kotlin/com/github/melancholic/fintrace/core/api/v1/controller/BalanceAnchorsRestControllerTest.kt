@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.math.BigDecimal
 import java.net.URI
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.*
 import kotlin.test.assertEquals
 
@@ -285,7 +286,7 @@ class BalanceAnchorsRestControllerTest(
             comment = null,
             externalRef = null,
             occurredAt = occurredAt,
-            recordedAt = occurredAt,
+            recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
         )
     )
 

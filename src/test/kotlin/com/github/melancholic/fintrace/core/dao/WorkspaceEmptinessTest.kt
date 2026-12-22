@@ -21,7 +21,9 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -84,7 +86,7 @@ class WorkspaceEmptinessTest(
                 archived = true,
                 icon = null,
                 externalRef = null,
-                recordedAt = LocalDateTime.now(),
+                recordedAt = Instant.now(),
             )
         )
 
@@ -111,7 +113,7 @@ class WorkspaceEmptinessTest(
                 systemCode = null,
                 icon = null,
                 externalRef = null,
-                recordedAt = LocalDateTime.now(),
+                recordedAt = Instant.now(),
             )
         )
 
@@ -134,7 +136,7 @@ class WorkspaceEmptinessTest(
                 comment = null,
                 externalRef = null,
                 occurredAt = NOW,
-                recordedAt = NOW,
+                recordedAt = NOW.toInstant(ZoneOffset.UTC),
             )
         )
 
@@ -192,7 +194,7 @@ class WorkspaceEmptinessTest(
             value = BigDecimal("50.0000"),
             occurredAt = NOW,
             externalRef = null,
-            recordedAt = NOW,
+            recordedAt = NOW.toInstant(ZoneOffset.UTC),
         )
     )
 

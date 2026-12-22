@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Positive
 import org.hibernate.validator.constraints.Length
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 
@@ -46,7 +47,7 @@ data class TransferResponse(
     val id: UUID,
     val workspaceId: UUID,
     val occurredAt: LocalDateTime,
-    val recordedAt: LocalDateTime,
+    val recordedAt: Instant,
     val comment: String?,
     val source: TransferLegResponse,
     val target: TransferLegResponse,

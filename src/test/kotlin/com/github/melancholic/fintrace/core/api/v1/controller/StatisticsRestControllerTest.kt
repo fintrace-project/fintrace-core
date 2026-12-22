@@ -30,6 +30,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPat
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.math.BigDecimal
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.*
 
 /**
@@ -369,7 +370,7 @@ class StatisticsRestControllerTest(
             comment = null,
             externalRef = null,
             occurredAt = occurredAt,
-            recordedAt = occurredAt,
+            recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
         )
     )
 
@@ -385,7 +386,7 @@ class StatisticsRestControllerTest(
             value = BigDecimal(value),
             occurredAt = occurredAt,
             externalRef = null,
-            recordedAt = occurredAt,
+            recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
         )
     )
 

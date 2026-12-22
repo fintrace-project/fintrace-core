@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import java.util.*
 
@@ -265,7 +266,7 @@ class BalanceSeriesRestControllerTest(
             value = BigDecimal(value),
             occurredAt = LocalDateTime.parse(occurredAt),
             externalRef = null,
-            recordedAt = LocalDateTime.parse(occurredAt),
+            recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )
     )
 

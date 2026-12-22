@@ -1,6 +1,6 @@
 package com.github.melancholic.fintrace.core.domain.entity
 
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 sealed interface ImportJobInfo {
@@ -8,8 +8,8 @@ sealed interface ImportJobInfo {
     val workspaceId: UUID
     val status: ImportJobStatus
     val startedBy: UUID
-    val startedAt: LocalDateTime
-    val finishedAt: LocalDateTime?
+    val startedAt: Instant
+    val finishedAt: Instant?
     val importerName: String
     val importerVersion: String
 }
@@ -19,8 +19,8 @@ data class ImportJobHeader(
     override val workspaceId: UUID,
     override val status: ImportJobStatus,
     override val startedBy: UUID,
-    override val startedAt: LocalDateTime,
-    override val finishedAt: LocalDateTime?,
+    override val startedAt: Instant,
+    override val finishedAt: Instant?,
     override val importerName: String,
     override val importerVersion: String
 ) : ImportJobInfo
@@ -30,8 +30,8 @@ data class ImportJob(
     override val workspaceId: UUID,
     override val status: ImportJobStatus,
     override val startedBy: UUID,
-    override val startedAt: LocalDateTime,
-    override val finishedAt: LocalDateTime?,
+    override val startedAt: Instant,
+    override val finishedAt: Instant?,
     override val importerName: String,
     override val importerVersion: String,
     val message: String?,

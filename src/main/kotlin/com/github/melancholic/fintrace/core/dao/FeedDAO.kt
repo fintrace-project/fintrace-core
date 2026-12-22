@@ -1,6 +1,7 @@
 package com.github.melancholic.fintrace.core.dao
 
 import com.github.melancholic.fintrace.core.domain.entity.*
+import com.github.melancholic.fintrace.core.util.getInstant
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import java.sql.ResultSet
@@ -110,7 +111,7 @@ class FeedDAOImpl(
                 kind = OperationKind.valueOf(rs.getString("kind")),
                 amount = rs.getBigDecimal("amount"),
                 occurredAt = position.occurredAt,
-                recordedAt = rs.getLocalDateTime("recorded_at"),
+                recordedAt = rs.getInstant("recorded_at"),
                 comment = rs.getString("comment"),
             )
 
@@ -118,7 +119,7 @@ class FeedDAOImpl(
                 position = position,
                 id = position.sortId,
                 occurredAt = position.occurredAt,
-                recordedAt = rs.getLocalDateTime("recorded_at"),
+                recordedAt = rs.getInstant("recorded_at"),
                 comment = rs.getString("comment"),
                 source = rs.getLeg("source"),
                 target = rs.getLeg("target"),
@@ -131,7 +132,7 @@ class FeedDAOImpl(
                 id = position.sortId,
                 value = rs.getBigDecimal("anchor_value"),
                 occurredAt = position.occurredAt,
-                recordedAt = rs.getLocalDateTime("recorded_at"),
+                recordedAt = rs.getInstant("recorded_at"),
             )
 
             FeedItemType.DIFFERENCE -> DifferenceFeedItem(

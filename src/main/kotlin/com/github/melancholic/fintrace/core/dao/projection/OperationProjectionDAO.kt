@@ -6,6 +6,7 @@ import com.github.melancholic.fintrace.core.exception.ApplicationException
 import com.github.melancholic.fintrace.core.exception.CoreErrorCode
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
+import com.github.melancholic.fintrace.core.util.toSqlParam
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
@@ -42,7 +43,7 @@ class OperationProjectionDAOImpl(
             .param("comment", projection.comment)
             .param("externalRef", projection.externalRef)
             .param("occurredAt", projection.occurredAt)
-            .param("recordedAt", projection.recordedAt)
+            .param("recordedAt", projection.recordedAt.toSqlParam())
             .query(UUID::class.java)
             .single()
     } catch (_: DuplicateKeyException) {
@@ -61,7 +62,7 @@ class OperationProjectionDAOImpl(
         .param("comment", projection.comment)
         .param("externalRef", projection.externalRef)
         .param("occurredAt", projection.occurredAt)
-        .param("recordedAt", projection.recordedAt)
+        .param("recordedAt", projection.recordedAt.toSqlParam())
         .query(OperationProjection::class.java)
         .optional()
         .orElseThrow {

@@ -21,6 +21,7 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -429,7 +430,7 @@ class CashflowDAOIntegrationTest(
             comment = null,
             externalRef = null,
             occurredAt = LocalDateTime.parse(occurredAt),
-            recordedAt = LocalDateTime.parse(occurredAt),
+            recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )
     )
 
@@ -451,7 +452,7 @@ class CashflowDAOIntegrationTest(
             comment = null,
             externalRef = null,
             occurredAt = LocalDateTime.parse(occurredAt),
-            recordedAt = LocalDateTime.parse(occurredAt),
+            recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )
     )
 
@@ -467,7 +468,7 @@ class CashflowDAOIntegrationTest(
             value = BigDecimal(value),
             occurredAt = LocalDateTime.parse(occurredAt),
             externalRef = null,
-            recordedAt = LocalDateTime.parse(occurredAt),
+            recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )
     )
 }

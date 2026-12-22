@@ -7,8 +7,8 @@ import com.github.melancholic.fintrace.core.exception.FrankfurterUnavailableExce
 import org.junit.jupiter.api.Test
 import java.lang.reflect.Proxy
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -24,7 +24,7 @@ class ExchangeRatesSyncServiceTest {
             rate("USD", TODAY, "1.10"),
         )
     )
-    private val clock = MutableClock(LocalDateTime.of(2026, 11, 27, 12, 0))
+    private val clock = MutableClock(Instant.parse("2026-11-27T12:00:00Z"))
     private val cacheManager = cacheManagerOver(CacheLoader { HistoricalRates.EMPTY })
     private var used = setOf("EUR", "USD", "RSD")
     private val currenciesProvider = FakeCurrenciesProvider(

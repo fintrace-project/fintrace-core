@@ -9,6 +9,7 @@ import com.github.melancholic.fintrace.core.exception.ActionConflictException
 import com.github.melancholic.fintrace.core.exception.CoreErrorCode
 import com.github.melancholic.fintrace.core.exception.ValidationError
 import com.github.melancholic.fintrace.core.util.TimestampProvider
+import com.github.melancholic.fintrace.core.util.toServerLocal
 import org.springframework.stereotype.Service
 
 interface BalanceAnchorValidationService {
@@ -28,7 +29,7 @@ class BalanceAnchorValidationServiceImpl(
     }
 
     private fun checkOccurredAt(command: CreateBalanceAnchorCommand) {
-        if (timestampProvider.now().isBefore(command.occurredAt)) {
+        if (timestampProvider.now().toServerLocal().isBefore(command.occurredAt)) {
             throw ValidationError("A balance anchor cannot be dated in the future", "occurredAt")
         }
 

@@ -26,8 +26,10 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.*
 
 /** `GET /statistics/categories/totals` (3.7, 3.8): the contract, the rollup, the defaults and the refusals (§11.4). */
@@ -305,7 +307,7 @@ class CategoryTotalsRestControllerTest(
             systemCode = null,
             icon = null,
             externalRef = null,
-            recordedAt = LocalDateTime.now(),
+            recordedAt = Instant.now(),
         )
     )
 
@@ -341,7 +343,7 @@ class CategoryTotalsRestControllerTest(
             comment = null,
             externalRef = null,
             occurredAt = LocalDateTime.parse(occurredAt),
-            recordedAt = LocalDateTime.parse(occurredAt),
+            recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )
     )
 

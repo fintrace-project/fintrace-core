@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.*
 
 /** `GET /statistics/weekdays` (3.16): the contract, the bounds and the refusals (§11.4). */
@@ -273,7 +274,7 @@ class WeekdaysRestControllerTest(
             comment = null,
             externalRef = null,
             occurredAt = LocalDateTime.parse(occurredAt),
-            recordedAt = LocalDateTime.parse(occurredAt),
+            recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )
     )
 
@@ -289,7 +290,7 @@ class WeekdaysRestControllerTest(
             value = BigDecimal(value),
             occurredAt = LocalDateTime.parse(occurredAt),
             externalRef = null,
-            recordedAt = LocalDateTime.parse(occurredAt),
+            recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )
     )
 

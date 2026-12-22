@@ -1,6 +1,7 @@
 package com.github.melancholic.fintrace.core.domain.entity
 
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 
@@ -61,7 +62,7 @@ data class OperationFeedItem(
     val kind: OperationKind,
     val amount: BigDecimal,
     val occurredAt: LocalDateTime,
-    val recordedAt: LocalDateTime,
+    val recordedAt: Instant,
     val comment: String?
 ) : FeedItem
 
@@ -69,7 +70,7 @@ data class TransferFeedItem(
     override val position: FeedPosition,
     val id: UUID,
     val occurredAt: LocalDateTime,
-    val recordedAt: LocalDateTime,
+    val recordedAt: Instant,
     val comment: String?,
     val source: TransferLeg,
     val target: TransferLeg,
@@ -82,7 +83,7 @@ data class AnchorFeedItem(
     val id: UUID,
     val value: BigDecimal,
     val occurredAt: LocalDateTime,
-    val recordedAt: LocalDateTime
+    val recordedAt: Instant
 ) : FeedItem
 
 data class DifferenceFeedItem(

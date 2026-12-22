@@ -22,7 +22,7 @@ class ExchangeRatesCacheLoaderImpl(
 
     private fun loadableSpan(key: HistoricalRateKey): Pair<LocalDate, LocalDate>? {
         val from = maxOf(LocalDate.of(key.year, 1, 1), conversionProperties.history.beginDate)
-        val to = minOf(LocalDate.of(key.year, 12, 31), timestampProvider.today())
+        val to = minOf(LocalDate.of(key.year, 12, 31), timestampProvider.today(RATES_ZONE))
         return if (from.isAfter(to)) null else from to to
     }
 

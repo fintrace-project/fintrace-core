@@ -37,7 +37,7 @@ class CurrencyConversionServiceImpl(
         from: String,
         to: String,
         amount: BigDecimal
-    ): BigDecimal? = convertCurrency(from, to, amount, timestampProvider.today())
+    ): BigDecimal? = convertCurrency(from, to, amount, timestampProvider.today(RATES_ZONE))
 
     override fun convertCurrency(
         from: String,

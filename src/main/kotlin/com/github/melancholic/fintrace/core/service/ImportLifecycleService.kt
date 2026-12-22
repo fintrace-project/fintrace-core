@@ -8,6 +8,7 @@ import com.github.melancholic.fintrace.core.exception.ActionConflictException
 import com.github.melancholic.fintrace.core.exception.CoreErrorCode
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.exception.OperationNotAllowedException
+import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.util.TransactionsUtil.runInNewTransaction
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
@@ -15,7 +16,7 @@ import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.TransactionDefinition
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 interface ImportLifecycleService {
@@ -53,6 +54,7 @@ class ImportLifecycleServiceImpl(
     private val workspaceDAO: WorkspaceDAO,
     private val importJobDAO: ImportJobDAO,
     private val platformTransactionManager: PlatformTransactionManager,
+    private val timestampProvider: TimestampProvider,
 ) : ImportLifecycleService {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -171,7 +173,7 @@ class ImportLifecycleServiceImpl(
         return startedAt.isBefore(staleBefore())
     }
 
-    private fun staleBefore(): LocalDateTime = LocalDateTime.now().minusSeconds(IMPORT_LEASE_TIME)
+    private fun staleBefore(): Instant = timestampProvider.now().minusSeconds(IMPORT_LEASE_TIME)
 
     companion object {
         private val logger = KotlinLogging.logger {}

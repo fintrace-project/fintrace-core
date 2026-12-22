@@ -6,6 +6,7 @@ import com.github.melancholic.fintrace.core.domain.event.EventType
 import com.github.melancholic.fintrace.core.domain.projection.Projection
 import com.github.melancholic.fintrace.core.service.projection.ProjectionChange
 import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 
@@ -39,7 +40,7 @@ sealed interface EventPayload {
     val version: Int
     val id: UUID
     val workspaceId: UUID
-    val recordedAt: LocalDateTime
+    val recordedAt: Instant
 
     fun eventType(): EventType
 

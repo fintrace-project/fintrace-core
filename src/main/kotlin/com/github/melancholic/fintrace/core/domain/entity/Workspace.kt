@@ -1,6 +1,6 @@
 package com.github.melancholic.fintrace.core.domain.entity
 
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 data class Workspace(
@@ -9,18 +9,18 @@ data class Workspace(
     val status: WorkspaceStatus,
     val ownerId: UUID,
     val defaultCurrency: String,
-    val createdAt: LocalDateTime,
-    val updatedAt: LocalDateTime,
-    val touchedAt: LocalDateTime? = null,
+    val createdAt: Instant,
+    val updatedAt: Instant,
+    val touchedAt: Instant? = null,
     val version: Long,
-    val deletedAt: LocalDateTime?,
-    val importStartedAt: LocalDateTime? = null
+    val deletedAt: Instant?,
+    val importStartedAt: Instant? = null
 )
 
 data class WorkspacePurgeData(
     val id: UUID,
     val version: Long,
-    val deletedAt: LocalDateTime,
+    val deletedAt: Instant,
     val numOfEvents: Long,
     val numOfOperations: Long,
     val numOfAccounts: Long,

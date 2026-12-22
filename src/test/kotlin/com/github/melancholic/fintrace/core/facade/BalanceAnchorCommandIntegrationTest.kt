@@ -10,6 +10,8 @@ import com.github.melancholic.fintrace.core.domain.command.CreateBalanceAnchorCo
 import com.github.melancholic.fintrace.core.exception.ActionConflictException
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.exception.ValidationError
+import com.github.melancholic.fintrace.core.util.getInstant
+import com.github.melancholic.fintrace.core.util.toServerLocal
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -304,7 +306,7 @@ class BalanceAnchorCommandIntegrationTest(
         .param("id", id)
         .query { rs, _ ->
             rs.getObject("occurred_at", LocalDateTime::class.java) to
-                rs.getObject("recorded_at", LocalDateTime::class.java)
+                rs.getInstant("recorded_at").toServerLocal()
         }
         .single()
 

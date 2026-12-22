@@ -2,7 +2,7 @@ package com.github.melancholic.fintrace.core.domain.event.payload
 
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.entity.CategorySystemCode
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 sealed interface CategoryCreated :
@@ -22,7 +22,7 @@ data class CategoryCreatedV1(
     override val icon: String?,
     override val archived: Boolean,
     override val systemCode: CategorySystemCode?,
-    override val recordedAt: LocalDateTime,
+    override val recordedAt: Instant,
     override val externalRef: String?,
     override val version: Int = VERSION,
 ) : CategoryCreated {

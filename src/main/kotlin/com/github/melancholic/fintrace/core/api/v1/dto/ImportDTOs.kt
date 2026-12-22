@@ -12,6 +12,7 @@ import jakarta.validation.Valid
 import jakarta.validation.constraints.*
 import org.hibernate.validator.constraints.Length
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.*
 
@@ -155,8 +156,8 @@ data class ImportJobResponse(
     val workspaceId: UUID,
     val status: ImportJobStatus,
     val startedBy: UUID,
-    val startedAt: LocalDateTime,
-    val finishedAt: LocalDateTime?,
+    val startedAt: Instant,
+    val finishedAt: Instant?,
     val importerName: String,
     val importerVersion: String,
     val message: String?,
