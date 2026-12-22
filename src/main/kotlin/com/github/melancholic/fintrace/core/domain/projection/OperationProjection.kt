@@ -3,7 +3,7 @@ package com.github.melancholic.fintrace.core.domain.projection
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 data class OperationProjection(
@@ -17,7 +17,7 @@ data class OperationProjection(
     val counterpartId: UUID?,
     val comment: String?,
     val externalRef: String?,
-    override val occurredAt: LocalDateTime,
+    override val occurredAt: OffsetDateTime,
     override val recordedAt: Instant
 ) : TemporalProjection {
     fun isTransfer(): Boolean = transferId != null

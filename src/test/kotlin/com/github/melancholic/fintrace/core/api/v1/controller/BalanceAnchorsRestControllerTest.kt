@@ -26,8 +26,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPat
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.math.BigDecimal
 import java.net.URI
-import java.time.LocalDateTime
-import java.time.ZoneOffset
+import java.time.OffsetDateTime
 import java.util.*
 import kotlin.test.assertEquals
 
@@ -230,7 +229,7 @@ class BalanceAnchorsRestControllerTest(
     @Test
     fun `a back-dated operation moves the difference, never the value`() {
         createdId(value = "0.0000")
-        val betweenTheAnchors = LocalDateTime.now()
+        val betweenTheAnchors = OffsetDateTime.now()
         val id = createdId(value = "1500.0000")
 
         operation(betweenTheAnchors, "-200.0000")
@@ -273,7 +272,7 @@ class BalanceAnchorsRestControllerTest(
         idOf(mvc.perform(createRequest(value)).andExpect(status().isCreated).andReturn().response.contentAsString)
     )
 
-    private fun operation(occurredAt: LocalDateTime, amount: String) = operationDAO.create(
+    private fun operation(occurredAt: OffsetDateTime, amount: String) = operationDAO.create(
         OperationProjection(
             id = UUID.randomUUID(),
             workspaceId = workspaceId,
@@ -286,7 +285,7 @@ class BalanceAnchorsRestControllerTest(
             comment = null,
             externalRef = null,
             occurredAt = occurredAt,
-            recordedAt = occurredAt.toInstant(ZoneOffset.UTC),
+            recordedAt = occurredAt.toInstant(),
         )
     )
 

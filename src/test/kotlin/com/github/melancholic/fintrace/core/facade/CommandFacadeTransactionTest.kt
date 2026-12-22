@@ -21,7 +21,7 @@ import org.springframework.context.annotation.Primary
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.test.context.support.WithMockUser
 import java.math.BigDecimal
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -91,7 +91,7 @@ class CommandFacadeTransactionTest(
             facade.processCommand(
                 CreateOperationCommand(
                     workspaceId = workspaceId,
-                    occurredAt = LocalDateTime.parse("2026-03-15T14:30:00"),
+                    occurredAt = OffsetDateTime.parse("2026-03-15T14:30:00+01:00"),
                     amount = BigDecimal("100.0000"),
                     accountId = accountId,
                     kind = OperationKind.EXPENSE,

@@ -135,6 +135,14 @@ class TransfersRestControllerTest(
             .andExpect(jsonPath("$.target.currency").value("GBP"))
             .andExpect(jsonPath("$.target.amount").value(85.0000))
             .andExpect(jsonPath("$.rate").value(0.850000))
+            .andExpect(jsonPath("$.occurredAt").value(OCCURRED_AT))
+    }
+
+    @Test
+    fun `rejects a business time without an offset`() {
+        mvc.perform(createRequest(occurredAt = "2026-03-15T14:30:00")).andExpect(status().isBadRequest)
+
+        assertEquals(0, eventCount())
     }
 
     @Test
@@ -208,7 +216,7 @@ class TransfersRestControllerTest(
         mvc.perform(
             post(transfersPath).with(user(USER)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"occurredAt":"2026-03-15T14:30:00","source":{"amount":"nope"}}""")
+                .content("""{"occurredAt":"$OCCURRED_AT","source":{"amount":"nope"}}""")
         ).andExpect(status().isBadRequest)
     }
 
@@ -236,11 +244,12 @@ class TransfersRestControllerTest(
         sourceAmount: String = "100.0000",
         targetAccountId: UUID = this.poundAccount,
         targetAmount: String = "85.0000",
+        occurredAt: String = OCCURRED_AT,
     ) = post(transfersPath)
         .with(user(USER))
         .with(csrf())
         .contentType(MediaType.APPLICATION_JSON)
-        .content(body(sourceAccountId, sourceAmount, targetAccountId, targetAmount))
+        .content(body(sourceAccountId, sourceAmount, targetAccountId, targetAmount, occurredAt))
 
     private fun reviseRequest(
         transferId: UUID,
@@ -261,8 +270,9 @@ class TransfersRestControllerTest(
         sourceAmount: String = "100.0000",
         targetAccountId: UUID = this.poundAccount,
         targetAmount: String = "85.0000",
+        occurredAt: String = OCCURRED_AT,
     ) = """
-        {"occurredAt":"2026-03-15T14:30:00",
+        {"occurredAt":"$occurredAt",
          "source":{"accountId":"$sourceAccountId","amount":"$sourceAmount"},
          "target":{"accountId":"$targetAccountId","amount":"$targetAmount"},
          "comment":"rent"}
@@ -294,5 +304,6 @@ class TransfersRestControllerTest(
 
     private companion object {
         val USER = TestWorkspaces.TEST_SUBJECT
+        const val OCCURRED_AT = "2026-03-15T14:30:00-05:00"
     }
 }

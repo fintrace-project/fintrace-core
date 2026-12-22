@@ -19,7 +19,7 @@ import com.github.melancholic.fintrace.core.domain.projection.CategoryProjection
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -815,6 +815,6 @@ class ImportValidationServiceTest {
         val D: UUID = UUID.fromString("01930000-0000-7000-8000-00000000c0a4")
         val E: UUID = UUID.fromString("01930000-0000-7000-8000-00000000c0a5")
 
-        val OCCURRED_AT: LocalDateTime = LocalDateTime.parse("2025-03-10T12:00:00")
+        val OCCURRED_AT: OffsetDateTime = OffsetDateTime.parse("2025-03-10T12:00:00+01:00")
     }
 }

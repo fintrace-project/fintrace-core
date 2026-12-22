@@ -2,6 +2,7 @@ package com.github.melancholic.fintrace.core.facade
 
 import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
+import com.github.melancholic.fintrace.core.atServerOffset
 import com.github.melancholic.fintrace.core.dao.StatisticDAO
 import com.github.melancholic.fintrace.core.dao.UsersDAO
 import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
@@ -25,6 +26,7 @@ import org.springframework.security.test.context.support.WithMockUser
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 import kotlin.test.assertEquals
 
@@ -151,7 +153,7 @@ class BotHandoverSeriesIntegrationTest(
     ) = facade.processCommand(
         CreateOperationCommand(
             workspaceId = workspaceId,
-            occurredAt = LocalDateTime.parse(occurredAt),
+            occurredAt = LocalDateTime.parse(occurredAt).atServerOffset(),
             amount = BigDecimal(amount),
             accountId = wallet,
             kind = kind,
@@ -161,13 +163,13 @@ class BotHandoverSeriesIntegrationTest(
     )
 
     private fun redate(operation: OperationProjection, occurredAt: String) =
-        revise(operation, LocalDateTime.parse(occurredAt), operation.amount.abs())
+        revise(operation, LocalDateTime.parse(occurredAt).atServerOffset(), operation.amount.abs())
 
     private fun revalue(operation: OperationProjection, amount: String) = revise(operation, operation.occurredAt, BigDecimal(amount))
 
     private fun revise(
         operation: OperationProjection,
-        occurredAt: LocalDateTime,
+        occurredAt: OffsetDateTime,
         amount: BigDecimal
     ) = facade.processCommand(
         ReviseOperationCommand(

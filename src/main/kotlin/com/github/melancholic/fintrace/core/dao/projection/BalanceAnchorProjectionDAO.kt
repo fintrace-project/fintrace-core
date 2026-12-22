@@ -1,13 +1,15 @@
 package com.github.melancholic.fintrace.core.dao.projection
 
+import com.github.melancholic.fintrace.core.dao.mapper.BalanceAnchorProjectionRowMapper
 import com.github.melancholic.fintrace.core.domain.projection.BalanceAnchorProjection
 import com.github.melancholic.fintrace.core.exception.*
 import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
+import com.github.melancholic.fintrace.core.util.getInstant
 import com.github.melancholic.fintrace.core.util.toSqlParam
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 
 interface BalanceAnchorProjectionDAO : ProjectionDAO<BalanceAnchorProjection> {
@@ -26,12 +28,13 @@ interface BalanceAnchorProjectionDAO : ProjectionDAO<BalanceAnchorProjection> {
         anchorId: UUID
     ): BalanceAnchorProjection
     fun isLast(requested: BalanceAnchorProjection): Boolean
-    fun latestOccurredAt(workspaceId: UUID, accountId: UUID): Optional<LocalDateTime>
+    fun latestOccurredAt(workspaceId: UUID, accountId: UUID): Optional<Instant>
 }
 
 @Repository
 class BalanceAnchorProjectionDAOImpl(
-    private val jdbc: JdbcClient
+    private val jdbc: JdbcClient,
+    private val rowMapper: BalanceAnchorProjectionRowMapper
 ) : BalanceAnchorProjectionDAO {
 
     override fun create(projection: BalanceAnchorProjection): UUID = try {
@@ -42,6 +45,7 @@ class BalanceAnchorProjectionDAOImpl(
             .param("value", projection.value)
             .param("externalRef", projection.externalRef)
             .param("occurredAt", projection.occurredAt)
+            .param("occurredOffset", projection.occurredAt.offset.totalSeconds)
             .param("recordedAt", projection.recordedAt.toSqlParam())
             .query(UUID::class.java)
             .single()
@@ -52,14 +56,14 @@ class BalanceAnchorProjectionDAOImpl(
     override fun getById(workspaceId: UUID, id: UUID): BalanceAnchorProjection = jdbc.sql(SELECT_BY_ID)
         .param("id", id)
         .param("workspaceId", workspaceId)
-        .query(BalanceAnchorProjection::class.java).optional()
+        .query(rowMapper).optional()
         .orElseThrow { NotFoundEntityException("Balance Anchor not found in workspace (workspaceId='$workspaceId', anchorId='$id')") }
 
     override fun getAll(workspaceId: UUID, accountId: UUID): List<BalanceAnchorProjection> = jdbc.sql(SELECT_ALL_BY_ACCOUNT_ID)
         .param("workspaceId", workspaceId)
         .param("accountId", accountId)
-        .query(BalanceAnchorProjection::class.java)
-        .list() as List<BalanceAnchorProjection>
+        .query(rowMapper)
+        .list()
 
     override fun getById(
         workspaceId: UUID,
@@ -69,7 +73,7 @@ class BalanceAnchorProjectionDAOImpl(
         .param("workspaceId", workspaceId)
         .param("accountId", accountId)
         .param("anchorId", anchorId)
-        .query(BalanceAnchorProjection::class.java).optional()
+        .query(rowMapper).optional()
         .orElseThrow {
             NotFoundEntityException(
                 "Balance Anchor not found for account (workspaceId='$workspaceId', accountId='$accountId', anchorId='$anchorId')"
@@ -84,10 +88,10 @@ class BalanceAnchorProjectionDAOImpl(
         .optional()
         .orElseThrow { ApplicationException("Couldn't check that the balance anchor is the latest: nothing was returned") }
 
-    override fun latestOccurredAt(workspaceId: UUID, accountId: UUID): Optional<LocalDateTime> = jdbc.sql(SELECT_LATEST_OCCURRED_AT)
+    override fun latestOccurredAt(workspaceId: UUID, accountId: UUID): Optional<Instant> = jdbc.sql(SELECT_LATEST_OCCURRED_AT)
         .param("workspaceId", workspaceId)
         .param("accountId", accountId)
-        .query(LocalDateTime::class.java)
+        .query { rs, _ -> rs.getInstant("occurred_at") }
         .optional()
 
     override fun removeAll(workspaceId: UUID) {
@@ -105,11 +109,11 @@ class BalanceAnchorProjectionDAOImpl(
 
     companion object {
         const val TABLE_NAME = "t_balance_anchors"
-        const val ALL_COLUMNS = "id, workspace_id, account_id, value, occurred_at, external_ref, recorded_at"
+        const val ALL_COLUMNS = "id, workspace_id, account_id, value, occurred_at, occurred_offset, external_ref, recorded_at"
 
         const val INSERT = """
             INSERT INTO $TABLE_NAME ($ALL_COLUMNS)
-            VALUES (:id, :workspaceId, :accountId, :value, :occurredAt, :externalRef, :recordedAt)
+            VALUES (:id, :workspaceId, :accountId, :value, :occurredAt, :occurredOffset, :externalRef, :recordedAt)
             RETURNING id
         """
 

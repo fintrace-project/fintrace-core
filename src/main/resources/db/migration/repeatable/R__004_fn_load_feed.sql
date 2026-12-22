@@ -8,7 +8,8 @@ OR REPLACE FUNCTION fn_load_feed(
     p_account_id uuid
 ) RETURNS TABLE (
     item_type           text,
-    occurred_at         timestamp,
+    occurred_at         timestamptz,
+    occurred_offset     integer,
     item_rank           smallint,
     sort_id             uuid,
     recorded_at         timestamptz,
@@ -37,6 +38,7 @@ $$
 WITH anchors AS (SELECT a.id,
                         a.value,
                         a.occurred_at,
+                        a.occurred_offset,
                         a.recorded_at,
                         fn_unexplained_difference_of(a.workspace_id, a.id) AS difference
                  FROM t_balance_anchors a
@@ -44,6 +46,7 @@ WITH anchors AS (SELECT a.id,
                    AND a.account_id = p_account_id)
 SELECT 'OPERATION'::text,
        o.occurred_at,
+       o.occurred_offset,
        0::smallint,
        o.id,
        o.recorded_at,
@@ -73,6 +76,7 @@ UNION ALL
 
 SELECT 'TRANSFER',
        s.occurred_at,
+       s.occurred_offset,
        0,
        s.transfer_id,
        s.recorded_at,
@@ -105,6 +109,7 @@ UNION ALL
 
 SELECT 'BALANCE_ANCHOR',
        a.occurred_at,
+       a.occurred_offset,
        2,
        a.id,
        a.recorded_at,
@@ -130,6 +135,7 @@ UNION ALL
 
 SELECT 'DIFFERENCE',
        a.occurred_at,
+       a.occurred_offset,
        1,
        a.id,
        NULL,

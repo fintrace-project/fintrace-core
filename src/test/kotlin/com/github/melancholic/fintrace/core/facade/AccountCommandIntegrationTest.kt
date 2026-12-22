@@ -13,7 +13,6 @@ import com.github.melancholic.fintrace.core.domain.event.payload.EventPayload
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.exception.ValidationError
 import com.github.melancholic.fintrace.core.util.getInstant
-import com.github.melancholic.fintrace.core.util.toServerLocal
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -24,7 +23,6 @@ import org.springframework.security.test.context.support.WithMockUser
 import tools.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.util.*
 import kotlin.test.assertEquals
@@ -100,7 +98,7 @@ class AccountCommandIntegrationTest(
         // occurred_at is NOT NULL, so a non-temporal payload falls back to recorded_at rather
         // than inventing a date the domain does not have.
         val event = events().single()
-        assertEquals(event.recordedAt.toServerLocal(), event.occurredAt)
+        assertEquals(event.recordedAt, event.occurredAt)
     }
 
     @Test
@@ -391,7 +389,7 @@ class AccountCommandIntegrationTest(
                 entityId = rs.getObject("aggregate_id", UUID::class.java),
                 eventType = rs.getString("event_type"),
                 payload = rs.getString("payload"),
-                occurredAt = rs.getObject("occurred_at", LocalDateTime::class.java),
+                occurredAt = rs.getInstant("occurred_at"),
                 recordedAt = rs.getInstant("recorded_at"),
             )
         }
@@ -410,7 +408,7 @@ class AccountCommandIntegrationTest(
         val entityId: UUID,
         val eventType: String,
         val payload: String,
-        val occurredAt: LocalDateTime,
+        val occurredAt: Instant,
         val recordedAt: Instant,
     )
 }

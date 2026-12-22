@@ -2,6 +2,7 @@ package com.github.melancholic.fintrace.core.dao
 
 import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
+import com.github.melancholic.fintrace.core.atServerOffset
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.BalanceAnchorProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
@@ -89,7 +90,7 @@ class CategoryTotalsSqlIntegrationTest(
             workspaceId,
             wallet,
             savings,
-            occurredAt = LocalDateTime.parse("2026-01-12T09:00:00"),
+            occurredAt = LocalDateTime.parse("2026-01-12T09:00:00").atServerOffset(),
         )
         anchor(wallet, "2026-01-05T09:00:00", "1500.0000")
 
@@ -372,7 +373,7 @@ class CategoryTotalsSqlIntegrationTest(
             counterpartId = null,
             comment = null,
             externalRef = null,
-            occurredAt = LocalDateTime.parse(occurredAt),
+            occurredAt = LocalDateTime.parse(occurredAt).atServerOffset(),
             recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )
     )
@@ -387,7 +388,7 @@ class CategoryTotalsSqlIntegrationTest(
             workspaceId = workspaceId,
             accountId = account,
             value = BigDecimal(value),
-            occurredAt = LocalDateTime.parse(occurredAt),
+            occurredAt = LocalDateTime.parse(occurredAt).atServerOffset(),
             externalRef = null,
             recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )

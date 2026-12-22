@@ -1,5 +1,6 @@
 package com.github.melancholic.fintrace.core.dao.projection
 
+import com.github.melancholic.fintrace.core.dao.mapper.OperationProjectionRowMapper
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
 import com.github.melancholic.fintrace.core.exception.ActionConflictException
 import com.github.melancholic.fintrace.core.exception.ApplicationException
@@ -27,7 +28,8 @@ interface OperationProjectionDAO : ProjectionDAO<OperationProjection> {
 
 @Repository
 class OperationProjectionDAOImpl(
-    private val jdbc: JdbcClient
+    private val jdbc: JdbcClient,
+    private val rowMapper: OperationProjectionRowMapper
 ) : OperationProjectionDAO {
 
     override fun create(projection: OperationProjection): UUID = try {
@@ -43,6 +45,7 @@ class OperationProjectionDAOImpl(
             .param("comment", projection.comment)
             .param("externalRef", projection.externalRef)
             .param("occurredAt", projection.occurredAt)
+            .param("occurredOffset", projection.occurredAt.offset.totalSeconds)
             .param("recordedAt", projection.recordedAt.toSqlParam())
             .query(UUID::class.java)
             .single()
@@ -62,8 +65,9 @@ class OperationProjectionDAOImpl(
         .param("comment", projection.comment)
         .param("externalRef", projection.externalRef)
         .param("occurredAt", projection.occurredAt)
+        .param("occurredOffset", projection.occurredAt.offset.totalSeconds)
         .param("recordedAt", projection.recordedAt.toSqlParam())
-        .query(OperationProjection::class.java)
+        .query(rowMapper)
         .optional()
         .orElseThrow {
             ApplicationException("Couldn't update operation '${projection.id}': no such row in workspace '${projection.workspaceId}'")
@@ -75,7 +79,7 @@ class OperationProjectionDAOImpl(
     override fun getByIdAsOptional(workspaceId: UUID, operationId: UUID): Optional<OperationProjection> = jdbc.sql(SELECT)
         .param("id", operationId)
         .param("workspaceId", workspaceId)
-        .query(OperationProjection::class.java)
+        .query(rowMapper)
         .optional()
 
     override fun removeAll(workspaceId: UUID) {
@@ -114,7 +118,7 @@ class OperationProjectionDAOImpl(
     private companion object {
         const val TABLE_NAME = "t_operations"
         const val ALL_COLUMNS = "id, workspace_id, amount, kind, account_id, category_id, transfer_id, counterpart_id, comment, " +
-            "external_ref, occurred_at, recorded_at"
+            "external_ref, occurred_at, occurred_offset, recorded_at"
 
         const val INSERT = """
             INSERT INTO $TABLE_NAME ($ALL_COLUMNS)
@@ -130,6 +134,7 @@ class OperationProjectionDAOImpl(
                 :comment,
                 :externalRef,
                 :occurredAt,
+                :occurredOffset,
                 :recordedAt
             ) RETURNING id
         """
@@ -146,6 +151,7 @@ class OperationProjectionDAOImpl(
                 comment = :comment,
                 external_ref = :externalRef,
                 occurred_at = :occurredAt,
+                occurred_offset = :occurredOffset,
                 recorded_at = :recordedAt
             WHERE id = :id AND workspace_id = :workspaceId
             RETURNING $ALL_COLUMNS

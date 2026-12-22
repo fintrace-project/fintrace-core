@@ -7,7 +7,7 @@ import com.github.melancholic.fintrace.core.domain.projection.Projection
 import com.github.melancholic.fintrace.core.service.projection.ProjectionChange
 import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 /**
@@ -50,7 +50,7 @@ sealed interface EventPayload {
 }
 
 sealed interface TemporalEventPayload : EventPayload {
-    val occurredAt: LocalDateTime
+    val occurredAt: OffsetDateTime
 }
 
 sealed interface CancelEventPayload : EventPayload {

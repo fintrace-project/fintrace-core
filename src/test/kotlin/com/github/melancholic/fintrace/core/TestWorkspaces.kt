@@ -159,7 +159,7 @@ internal object TestWorkspaces {
         sourceAmount: BigDecimal = BigDecimal("100.0000"),
         targetAmount: BigDecimal = sourceAmount,
         comment: String? = null,
-        occurredAt: LocalDateTime = LocalDateTime.now(),
+        occurredAt: OffsetDateTime = OffsetDateTime.now(),
     ): Pair<UUID, UUID> {
         val sourceId = UUID.randomUUID()
         val targetId = UUID.randomUUID()

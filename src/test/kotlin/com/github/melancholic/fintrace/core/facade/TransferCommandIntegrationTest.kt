@@ -12,6 +12,7 @@ import com.github.melancholic.fintrace.core.exception.ActionConflictException
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.exception.ValidationError
 import com.github.melancholic.fintrace.core.util.getInstant
+import com.github.melancholic.fintrace.core.util.getOffsetDateTime
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -21,7 +22,7 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.test.context.support.WithMockUser
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -120,7 +121,8 @@ class TransferCommandIntegrationTest(
 
         val source = legOn(euroAccount)
         val target = legOn(poundAccount)
-        assertEquals(source.occurredAt, target.occurredAt, "one business date for the pair")
+        assertEquals(OCCURRED_AT, source.occurredAt, "the command's time, offset included")
+        assertEquals(source.occurredAt, target.occurredAt, "one business date and one offset for the pair")
         assertEquals(source.recordedAt, target.recordedAt, "one clock read for the pair")
         assertEquals("rent", source.comment)
         assertEquals("rent", target.comment)
@@ -335,7 +337,7 @@ class TransferCommandIntegrationTest(
     @Test
     fun `rejects a transfer dated in the future`() {
         assertFailsWith<ValidationError> {
-            facade.processCommand(create(occurredAt = LocalDateTime.now().plusDays(1)))
+            facade.processCommand(create(occurredAt = OffsetDateTime.now().plusDays(1)))
         }
 
         assertEquals(0, count("t_events"))
@@ -383,7 +385,7 @@ class TransferCommandIntegrationTest(
     }
 
     private fun create(
-        occurredAt: LocalDateTime = OCCURRED_AT,
+        occurredAt: OffsetDateTime = OCCURRED_AT,
         sourceAccountId: UUID = this.euroAccount,
         sourceAmount: BigDecimal = BigDecimal("100.0000"),
         targetAccountId: UUID = this.poundAccount,
@@ -401,7 +403,7 @@ class TransferCommandIntegrationTest(
 
     private fun revise(
         transferId: UUID,
-        occurredAt: LocalDateTime = OCCURRED_AT,
+        occurredAt: OffsetDateTime = OCCURRED_AT,
         sourceAccountId: UUID = this.euroAccount,
         sourceAmount: BigDecimal = BigDecimal("120.0000"),
         targetAccountId: UUID = this.poundAccount,
@@ -436,7 +438,7 @@ class TransferCommandIntegrationTest(
         .sql(
             """
             SELECT id, account_id, amount, category_id, transfer_id, counterpart_id, comment,
-                   occurred_at, recorded_at
+                   occurred_at, occurred_offset, recorded_at
             FROM t_operations ORDER BY amount
             """
         )
@@ -449,7 +451,7 @@ class TransferCommandIntegrationTest(
                 transferId = rs.getObject("transfer_id", UUID::class.java),
                 counterpartId = rs.getObject("counterpart_id", UUID::class.java),
                 comment = rs.getString("comment"),
-                occurredAt = rs.getObject("occurred_at", LocalDateTime::class.java),
+                occurredAt = rs.getOffsetDateTime("occurred_at", "occurred_offset"),
                 recordedAt = rs.getInstant("recorded_at"),
             )
         }
@@ -474,7 +476,7 @@ class TransferCommandIntegrationTest(
         val transferId: UUID?,
         val counterpartId: UUID?,
         val comment: String?,
-        val occurredAt: LocalDateTime,
+        val occurredAt: OffsetDateTime,
         val recordedAt: Instant,
     )
 
@@ -485,6 +487,6 @@ class TransferCommandIntegrationTest(
     )
 
     private companion object {
-        val OCCURRED_AT: LocalDateTime = LocalDateTime.parse("2026-03-15T14:30:00")
+        val OCCURRED_AT: OffsetDateTime = OffsetDateTime.parse("2026-03-15T14:30:00-05:00")
     }
 }

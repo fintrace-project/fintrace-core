@@ -2,6 +2,7 @@ package com.github.melancholic.fintrace.core.api.v1.controller
 
 import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
+import com.github.melancholic.fintrace.core.atServerOffset
 import com.github.melancholic.fintrace.core.dao.UsersDAO
 import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
@@ -158,7 +159,7 @@ class TopCategoriesRestControllerTest(
             workspaceId,
             wallet,
             savings,
-            occurredAt = LocalDateTime.parse("2026-01-12T09:00:00"),
+            occurredAt = LocalDateTime.parse("2026-01-12T09:00:00").atServerOffset(),
         )
 
         mvc.perform(get("$topPath?kind=INCOME&currency=EUR&limit=3&$january").with(user(USER)))
@@ -373,7 +374,7 @@ class TopCategoriesRestControllerTest(
             counterpartId = null,
             comment = null,
             externalRef = null,
-            occurredAt = LocalDateTime.parse(occurredAt),
+            occurredAt = LocalDateTime.parse(occurredAt).atServerOffset(),
             recordedAt = LocalDateTime.parse(occurredAt).toInstant(ZoneOffset.UTC),
         )
     )

@@ -22,6 +22,7 @@ import com.github.melancholic.fintrace.core.exception.OperationNotAllowedExcepti
 import com.github.melancholic.fintrace.core.service.ImportLifecycleService
 import com.github.melancholic.fintrace.core.service.WorkspaceService
 import com.github.melancholic.fintrace.core.util.getInstantOrNull
+import com.github.melancholic.fintrace.core.util.getOffsetDateTime
 import com.github.melancholic.fintrace.core.util.toSqlParam
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -34,7 +35,6 @@ import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.util.*
 import kotlin.test.assertEquals
@@ -234,9 +234,10 @@ class ImportFacadeIntegrationTest(
         importFacade.importWorkspaceData(workspaceId, fullPayload())
 
         val occurredAt = jdbc.sql(
-            "SELECT occurred_at FROM t_balance_anchors WHERE account_id = :id AND workspace_id = :ws ORDER BY occurred_at LIMIT 1"
+            "SELECT occurred_at, occurred_offset FROM t_balance_anchors WHERE account_id = :id AND workspace_id = :ws " +
+                "ORDER BY occurred_at LIMIT 1"
         ).param("id", CASH).param("ws", workspaceId)
-            .query(LocalDateTime::class.java).single()
+            .query { rs, _ -> rs.getOffsetDateTime("occurred_at", "occurred_offset") }.single()
 
         assertEquals(OPENED_AT, occurredAt)
         assertTrue(occurredAt.isBefore(OCCURRED_AT), "the opening anchor must precede the operations it explains")
@@ -975,7 +976,7 @@ class ImportFacadeIntegrationTest(
 
         /** Version 4: the nibble after the third dash is what `UUID.version()` reads. */
         val BAD_CATEGORY: UUID = UUID.fromString("01930000-0000-4000-8000-00000000dead")
-        val OPENED_AT: LocalDateTime = LocalDateTime.parse("2023-01-01T09:00:00")
-        val OCCURRED_AT: LocalDateTime = LocalDateTime.parse("2025-03-10T12:00:00")
+        val OPENED_AT: OffsetDateTime = OffsetDateTime.parse("2023-01-01T09:00:00+01:00")
+        val OCCURRED_AT: OffsetDateTime = OffsetDateTime.parse("2025-03-10T12:00:00+01:00")
     }
 }

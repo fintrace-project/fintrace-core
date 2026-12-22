@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Positive
 import org.hibernate.validator.constraints.Length
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 data class CreateOperationRequest(
@@ -14,7 +14,7 @@ data class CreateOperationRequest(
     @NotNull
     val amount: BigDecimal,
     @NotNull
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     @NotNull
     val kind: OperationKind,
     @NotNull
@@ -28,7 +28,7 @@ data class UpdateOperationRequest(
     @Positive
     val amount: BigDecimal,
     @NotNull
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     @NotNull
     val kind: OperationKind,
     @NotNull
@@ -45,7 +45,7 @@ data class OperationResponse(
     val categoryId: UUID?,
     val transferId: UUID?,
     val amount: BigDecimal,
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     val recordedAt: Instant,
     val kind: OperationKind,
     val counterpartId: UUID?,

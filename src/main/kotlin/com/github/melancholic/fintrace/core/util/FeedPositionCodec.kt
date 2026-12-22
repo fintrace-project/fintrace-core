@@ -2,7 +2,7 @@ package com.github.melancholic.fintrace.core.util
 
 import com.github.melancholic.fintrace.core.domain.entity.FeedPosition
 import com.github.melancholic.fintrace.core.exception.ValidationError
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.*
 
@@ -11,7 +11,7 @@ object FeedPositionCodec {
 
     fun encode(position: FeedPosition): String = Base64.getUrlEncoder().withoutPadding().encodeToString(
         buildString {
-            append(position.occurredAt.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME))
+            append(position.occurredAt.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))
             append(SPLITTER)
             append(position.rank)
             append(SPLITTER)
@@ -27,7 +27,7 @@ object FeedPositionCodec {
                 throw IllegalArgumentException("Cursor should contain exactly 3 parts, split by '$SPLITTER'")
             }
             return FeedPosition(
-                occurredAt = LocalDateTime.parse(parts[0]),
+                occurredAt = OffsetDateTime.parse(parts[0]),
                 rank = parts[1].toInt(),
                 sortId = UUID.fromString(parts[2])
             )

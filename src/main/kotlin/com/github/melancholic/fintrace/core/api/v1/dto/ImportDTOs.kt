@@ -13,7 +13,7 @@ import jakarta.validation.constraints.*
 import org.hibernate.validator.constraints.Length
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 data class ImportEnvelopRequest(
@@ -63,7 +63,7 @@ data class ImportAccountRequest(
     val icon: String?,
     val archived: Boolean = false,
     val initialBalance: BigDecimal?,
-    val initialBalanceAt: LocalDateTime?
+    val initialBalanceAt: OffsetDateTime?
 ) : ImportIdentifiedEntityRequest
 
 data class ImportCategoryRequest(
@@ -88,7 +88,7 @@ data class ImportOperationRequest(
     @Length(max = MAX_EXTERNAL_REF_LENGTH)
     val externalRef: String?,
     @NotNull
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     @Positive
     @NotNull
     val amount: BigDecimal,
@@ -107,7 +107,7 @@ data class ImportTransferRequest(
     @Length(max = MAX_EXTERNAL_REF_LENGTH)
     val externalRef: String?,
     @NotNull
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     @Valid
     @NotNull
     val source: ImportTransferLegRequest,
@@ -134,7 +134,7 @@ data class ImportBalanceAnchorRequest(
     @NotNull
     val accountId: UUID,
     @NotNull
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     @NotNull
     val value: BigDecimal
 ) : ImportIdentifiedEntityRequest

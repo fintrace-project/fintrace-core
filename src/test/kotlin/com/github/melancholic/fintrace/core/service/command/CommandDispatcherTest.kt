@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.ObjectProvider
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 import java.util.stream.Stream
 import kotlin.reflect.KClass
@@ -99,13 +99,13 @@ class CommandDispatcherTest {
         counterpartId = null,
         comment = null,
         externalRef = null,
-        occurredAt = LocalDateTime.parse("2026-03-15T14:30:00"),
+        occurredAt = OffsetDateTime.parse("2026-03-15T14:30:00+01:00"),
         recordedAt = Instant.parse("2026-03-16T09:00:00Z"),
     )
 
     private fun createOperation() = CreateOperationCommand(
         workspaceId = UUID.randomUUID(),
-        occurredAt = LocalDateTime.parse("2026-03-15T14:30:00"),
+        occurredAt = OffsetDateTime.parse("2026-03-15T14:30:00+01:00"),
         amount = BigDecimal("100.0000"),
         accountId = UUID.randomUUID(),
         kind = OperationKind.EXPENSE,

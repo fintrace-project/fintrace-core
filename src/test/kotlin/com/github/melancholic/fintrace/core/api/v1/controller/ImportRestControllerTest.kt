@@ -112,6 +112,14 @@ class ImportRestControllerTest(
     }
 
     @Test
+    fun `a business time without an offset is refused before the import starts`() {
+        mvc.perform(importing(COMMAND_REFUSED_PAYLOAD.replace("12:00:00+01:00", "12:00:00")))
+            .andExpect(status().isBadRequest)
+
+        assertEquals(0, jdbc.sql("SELECT count(*) FROM t_import_jobs").query(Int::class.java).single())
+    }
+
+    @Test
     fun `an envelope without a payload is refused`() {
         mvc.perform(importing("""{"importerName": "mok", "importerVersion": "1.2.3"}"""))
             .andExpect(status().isBadRequest)
@@ -180,7 +188,7 @@ class ImportRestControllerTest(
                 "operations": [
                   {
                     "id": "$V7_OPERATION",
-                    "occurredAt": "2024-05-01T12:00:00",
+                    "occurredAt": "2024-05-01T12:00:00+01:00",
                     "amount": 1.00,
                     "kind": "INCOME",
                     "accountId": "$V7_ACCOUNT",

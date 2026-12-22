@@ -3,7 +3,6 @@ package com.github.melancholic.fintrace.core.domain.event
 import com.github.melancholic.fintrace.core.domain.event.payload.EventPayload
 import com.github.melancholic.fintrace.core.service.projection.ProjectionChange
 import java.time.Instant
-import java.time.LocalDateTime
 import java.util.*
 
 data class Event(
@@ -13,7 +12,7 @@ data class Event(
     val entityId: UUID,
     val eventType: EventType,
     val payload: EventPayload,
-    val occurredAt: LocalDateTime,
+    val occurredAt: Instant,
     val recordedAt: Instant,
     val recordedBy: UUID,
     val importJobId: UUID?

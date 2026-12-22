@@ -18,7 +18,8 @@ import com.github.melancholic.fintrace.core.domain.event.payload.TransferLegPayl
 import com.github.melancholic.fintrace.core.domain.event.payload.TransferRevisedV1
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.util.*
 
 /** One payload of every V1 class, for tests that must hold for each of them. */
@@ -32,7 +33,7 @@ internal object SamplePayloads {
     val SOURCE_LEG: UUID = UUID.fromString("01930000-0000-7000-8000-00000000a007")
     val TARGET_LEG: UUID = UUID.fromString("01930000-0000-7000-8000-00000000a008")
     val ANCHOR: UUID = UUID.fromString("01930000-0000-7000-8000-00000000a009")
-    val OCCURRED_AT: LocalDateTime = LocalDateTime.of(2026, 3, 15, 14, 30)
+    val OCCURRED_AT: OffsetDateTime = OffsetDateTime.of(2026, 3, 15, 14, 30, 0, 0, ZoneOffset.ofHours(1))
     val RECORDED_AT: Instant = Instant.parse("2026-03-16T09:00:00Z")
 
     val operationCreated = OperationCreatedV1(

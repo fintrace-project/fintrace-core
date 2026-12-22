@@ -12,6 +12,7 @@ import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import com.github.melancholic.fintrace.core.service.WorkspaceService
 import com.github.melancholic.fintrace.core.util.getInstant
 import com.github.melancholic.fintrace.core.util.getInstantOrNull
+import com.github.melancholic.fintrace.core.util.getOffsetDateTime
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -22,7 +23,8 @@ import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -498,10 +500,39 @@ class AdminFacadeReplayTest(
         assertEquals(BACK_DATED, row.occurredAt)
     }
 
+    @Test
+    fun `rebuilds each row at the offset it was entered at`() {
+        create(occurredAt = OCCURRED_AT)
+        create(occurredAt = BACK_DATED)
+        commandFacade.processCommand(
+            CreateBalanceAnchorCommand(
+                workspaceId = workspace,
+                accountId = seededAccountOf(workspace),
+                value = BigDecimal("10.0000"),
+                occurredAt = OCCURRED_AT,
+            )
+        )
+        val operationsBefore = operations(workspace)
+        val anchorsBefore = anchorRows(workspace)
+
+        jdbc.sql("DELETE FROM t_operations").update()
+        jdbc.sql("DELETE FROM t_balance_anchors").update()
+        adminFacade.replayWorkspace(workspace)
+
+        // Data-class equality compares each OffsetDateTime's offset as well as its instant
+        assertEquals(operationsBefore, operations(workspace))
+        assertEquals(anchorsBefore, anchorRows(workspace))
+        assertEquals(
+            setOf(ZoneOffset.ofHours(9), ZoneOffset.ofHours(-5)),
+            operations(workspace).map { it.occurredAt.offset }.toSet(),
+        )
+        assertEquals(ZoneOffset.ofHours(9), anchorRows(workspace).single().occurredAt.offset)
+    }
+
     private fun create(
         workspaceId: UUID = workspace,
         amount: String = "100.0000",
-        occurredAt: LocalDateTime = OCCURRED_AT,
+        occurredAt: OffsetDateTime = OCCURRED_AT,
         accountId: UUID = seededAccountOf(workspaceId),
         categoryId: UUID? = seededCategoryOf(workspaceId),
     ): UUID = commandFacade.processCommand(
@@ -594,7 +625,7 @@ class AdminFacadeReplayTest(
         .sql(
             """
 			SELECT id, workspace_id, amount, kind, account_id, category_id, transfer_id,
-			       counterpart_id, comment, external_ref, occurred_at, recorded_at
+			       counterpart_id, comment, external_ref, occurred_at, occurred_offset, recorded_at
 			FROM t_operations WHERE workspace_id = :ws ORDER BY id
 			"""
         )
@@ -611,7 +642,7 @@ class AdminFacadeReplayTest(
                 counterpartId = rs.getObject("counterpart_id", UUID::class.java),
                 comment = rs.getString("comment"),
                 externalRef = rs.getString("external_ref"),
-                occurredAt = rs.getObject("occurred_at", LocalDateTime::class.java),
+                occurredAt = rs.getOffsetDateTime("occurred_at", "occurred_offset"),
                 recordedAt = rs.getInstant("recorded_at"),
             )
         }
@@ -620,7 +651,7 @@ class AdminFacadeReplayTest(
     private fun anchorRows(workspaceId: UUID): List<AnchorRow> = jdbc
         .sql(
             """
-            SELECT id, workspace_id, account_id, value, occurred_at, external_ref, recorded_at
+            SELECT id, workspace_id, account_id, value, occurred_at, occurred_offset, external_ref, recorded_at
             FROM t_balance_anchors WHERE workspace_id = :ws ORDER BY id
             """
         )
@@ -631,7 +662,7 @@ class AdminFacadeReplayTest(
                 workspaceId = rs.getObject("workspace_id", UUID::class.java),
                 accountId = rs.getObject("account_id", UUID::class.java),
                 value = rs.getBigDecimal("value"),
-                occurredAt = rs.getObject("occurred_at", LocalDateTime::class.java),
+                occurredAt = rs.getOffsetDateTime("occurred_at", "occurred_offset"),
                 externalRef = rs.getString("external_ref"),
                 recordedAt = rs.getInstant("recorded_at"),
             )
@@ -645,7 +676,7 @@ class AdminFacadeReplayTest(
         val workspaceId: UUID,
         val accountId: UUID,
         val value: BigDecimal,
-        val occurredAt: LocalDateTime,
+        val occurredAt: OffsetDateTime,
         val externalRef: String?,
         val recordedAt: Instant,
     )
@@ -687,12 +718,13 @@ class AdminFacadeReplayTest(
         val counterpartId: UUID?,
         val comment: String?,
         val externalRef: String?,
-        val occurredAt: LocalDateTime,
+        val occurredAt: OffsetDateTime,
         val recordedAt: Instant,
     )
 
     private companion object {
-        val OCCURRED_AT: LocalDateTime = LocalDateTime.parse("2026-03-15T14:30:00")
-        val BACK_DATED: LocalDateTime = LocalDateTime.parse("2020-01-01T08:00:00")
+        // Two offsets either side of UTC, so a rebuild that dropped or normalised one would show
+        val OCCURRED_AT: OffsetDateTime = OffsetDateTime.parse("2026-03-15T14:30:00+09:00")
+        val BACK_DATED: OffsetDateTime = OffsetDateTime.parse("2020-01-01T08:00:00-05:00")
     }
 }

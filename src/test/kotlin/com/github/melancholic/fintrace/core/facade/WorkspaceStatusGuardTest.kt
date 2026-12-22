@@ -21,7 +21,8 @@ import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.util.*
 import kotlin.test.assertEquals
 
@@ -78,7 +79,7 @@ class WorkspaceStatusGuardTest(
                 workspaceId = workspaceId,
                 accountId = cash,
                 value = BigDecimal("50.0000"),
-                occurredAt = LocalDateTime.now(),
+                occurredAt = OffsetDateTime.now(),
             )
         ).projection.id
     }
@@ -145,7 +146,7 @@ class WorkspaceStatusGuardTest(
             workspaceId = workspaceId,
             accountId = cash,
             value = BigDecimal.ZERO,
-            occurredAt = LocalDateTime.now(),
+            occurredAt = OffsetDateTime.now(),
         ),
         CancelBalanceAnchorCommand(workspaceId = workspaceId, accountId = cash, anchorId = anchorId),
     )
@@ -208,7 +209,7 @@ class WorkspaceStatusGuardTest(
     }
 
     companion object {
-        private val OCCURRED_AT: LocalDateTime = LocalDateTime.of(2026, 9, 1, 12, 0)
+        private val OCCURRED_AT: OffsetDateTime = OffsetDateTime.of(2026, 9, 1, 12, 0, 0, 0, ZoneOffset.ofHours(1))
         private val TABLES = listOf("t_events", "t_accounts", "t_categories", "t_operations", "t_balance_anchors")
     }
 }

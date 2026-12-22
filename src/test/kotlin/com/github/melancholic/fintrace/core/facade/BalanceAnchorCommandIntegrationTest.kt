@@ -11,7 +11,6 @@ import com.github.melancholic.fintrace.core.exception.ActionConflictException
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.exception.ValidationError
 import com.github.melancholic.fintrace.core.util.getInstant
-import com.github.melancholic.fintrace.core.util.toServerLocal
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -21,7 +20,7 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.test.context.support.WithMockUser
 import java.math.BigDecimal
 import java.time.Duration
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
 import java.util.*
 import kotlin.test.assertEquals
@@ -100,20 +99,20 @@ class BalanceAnchorCommandIntegrationTest(
     fun `rejects an anchor dated in the future`() {
         // §4.6 as amended: a count cannot have happened yet.
         assertFailsWith<ValidationError> {
-            facade.processCommand(create(occurredAt = LocalDateTime.now().plusDays(1)))
+            facade.processCommand(create(occurredAt = OffsetDateTime.now().plusDays(1)))
         }
         assertEquals(0, count("t_balance_anchors"))
     }
 
     @Test
     fun `rejects an anchor that precedes the account's newest`() {
-        facade.processCommand(create(occurredAt = LocalDateTime.now().minusDays(1)))
+        facade.processCommand(create(occurredAt = OffsetDateTime.now().minusDays(1)))
 
         // Per-account anchors are append-only in business time — the ordering fn_balance_of and
         // the delete-only-the-head rule (§10.4) both assume. Inserting behind the head would
         // shift every balance after it.
         assertFailsWith<ActionConflictException> {
-            facade.processCommand(create(occurredAt = LocalDateTime.now().minusDays(2)))
+            facade.processCommand(create(occurredAt = OffsetDateTime.now().minusDays(2)))
         }
         assertEquals(1, count("t_balance_anchors"), "the refused anchor wrote nothing")
     }
@@ -125,7 +124,7 @@ class BalanceAnchorCommandIntegrationTest(
         //
         // Truncated on purpose: Postgres stores microseconds and rounds, so a value carrying finer
         // digits comes back as a different instant and the comparison stops being about the rule.
-        val sameInstant = LocalDateTime.now().minusDays(1).truncatedTo(ChronoUnit.MICROS)
+        val sameInstant = OffsetDateTime.now().minusDays(1).truncatedTo(ChronoUnit.MICROS)
         facade.processCommand(create(occurredAt = sameInstant))
         facade.processCommand(create(occurredAt = sameInstant))
 
@@ -136,17 +135,17 @@ class BalanceAnchorCommandIntegrationTest(
     fun `accepts a back-dated anchor on an account that has none`() {
         // Import's opening anchor is dated before the earliest operation (decision 5), so
         // back-dating is only refused relative to an existing anchor, never on its own.
-        facade.processCommand(create(occurredAt = LocalDateTime.now().minusYears(3)))
+        facade.processCommand(create(occurredAt = OffsetDateTime.now().minusYears(3)))
 
         assertEquals(1, count("t_balance_anchors"))
     }
 
     @Test
     fun `orders anchors per account, not across them`() {
-        facade.processCommand(create(occurredAt = LocalDateTime.now().minusDays(1)))
+        facade.processCommand(create(occurredAt = OffsetDateTime.now().minusDays(1)))
 
         // A second account starts its own sequence; the first account's head must not constrain it.
-        facade.processCommand(create(accountId = otherAccountId, occurredAt = LocalDateTime.now().minusDays(5)))
+        facade.processCommand(create(accountId = otherAccountId, occurredAt = OffsetDateTime.now().minusDays(5)))
 
         assertEquals(2, count("t_balance_anchors"))
     }
@@ -278,7 +277,7 @@ class BalanceAnchorCommandIntegrationTest(
         accountId: UUID = this.accountId,
         // Aligned like TimestampProvider, because Postgres rounds to microseconds while Core
         // truncates: an unaligned value would come back from a replay one tick off (§6.4).
-        occurredAt: LocalDateTime = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS),
+        occurredAt: OffsetDateTime = OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS),
     ) = CreateBalanceAnchorCommand(
         workspaceId = workspaceId,
         accountId = accountId,
@@ -305,8 +304,7 @@ class BalanceAnchorCommandIntegrationTest(
         .sql("SELECT occurred_at, recorded_at FROM t_balance_anchors WHERE id = :id")
         .param("id", id)
         .query { rs, _ ->
-            rs.getObject("occurred_at", LocalDateTime::class.java) to
-                rs.getInstant("recorded_at").toServerLocal()
+            rs.getInstant("occurred_at") to rs.getInstant("recorded_at")
         }
         .single()
 
@@ -321,7 +319,7 @@ class BalanceAnchorCommandIntegrationTest(
                 rs.getObject("id", UUID::class.java).toString(),
                 rs.getObject("account_id", UUID::class.java).toString(),
                 rs.getBigDecimal("value").toPlainString(),
-                rs.getObject("occurred_at", LocalDateTime::class.java).toString(),
+                rs.getInstant("occurred_at").toString(),
             ).joinToString("|")
         }
         .list()

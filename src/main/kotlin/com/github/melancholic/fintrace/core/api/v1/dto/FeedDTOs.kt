@@ -7,7 +7,7 @@ import io.swagger.v3.oas.annotations.media.DiscriminatorMapping
 import io.swagger.v3.oas.annotations.media.Schema
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 sealed interface FeedItemDTO {
@@ -50,7 +50,7 @@ data class OperationFeedItemDTO(
     val categoryId: UUID,
     val kind: OperationKind,
     val amount: BigDecimal,
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     val recordedAt: Instant,
     val comment: String?
 ) : WorkspaceFeedItemDTO,
@@ -62,7 +62,7 @@ data class OperationFeedItemDTO(
 data class WorkspaceTransferFeedItemDTO(
     override val cursor: String,
     val id: UUID,
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     val recordedAt: Instant,
     val comment: String?,
     val source: TransferLegResponse,
@@ -76,7 +76,7 @@ data class WorkspaceTransferFeedItemDTO(
 data class AccountTransferFeedItemDTO(
     override val cursor: String,
     val id: UUID,
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     val recordedAt: Instant,
     val comment: String?,
     val source: TransferLegResponse,
@@ -93,7 +93,7 @@ data class BalanceAnchorFeedItemDTO(
     override val cursor: String,
     val id: UUID,
     val value: BigDecimal,
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     val recordedAt: Instant
 ) : AccountFeedItemDTO {
     @get:Schema(requiredMode = Schema.RequiredMode.REQUIRED)
@@ -104,7 +104,7 @@ data class DifferenceFeedItemDTO(
     override val cursor: String,
     val anchorId: UUID,
     val amount: BigDecimal,
-    val occurredAt: LocalDateTime
+    val occurredAt: OffsetDateTime
 ) : AccountFeedItemDTO {
     @get:Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     override val type get() = FeedItemType.DIFFERENCE

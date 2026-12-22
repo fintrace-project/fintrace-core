@@ -4,7 +4,7 @@ import com.github.melancholic.fintrace.core.domain.projection.BalanceAnchorProje
 import com.github.melancholic.fintrace.core.service.projection.ProjectionTarget
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 sealed interface BalanceAnchorCreated :
@@ -38,7 +38,7 @@ data class BalanceAnchorCreatedV1(
     override val workspaceId: UUID,
     override val accountId: UUID,
     override val value: BigDecimal,
-    override val occurredAt: LocalDateTime,
+    override val occurredAt: OffsetDateTime,
     override val recordedAt: Instant,
     override val externalRef: String?,
     override val version: Int = VERSION

@@ -11,7 +11,7 @@ import com.github.melancholic.fintrace.core.domain.entity.BalanceAnchorContainer
 import com.github.melancholic.fintrace.core.facade.CommandFacade
 import com.github.melancholic.fintrace.core.facade.ProjectionFacade
 import com.github.melancholic.fintrace.core.util.TimestampProvider
-import com.github.melancholic.fintrace.core.util.toServerLocal
+import com.github.melancholic.fintrace.core.util.atSystemOffset
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
@@ -50,7 +50,7 @@ class BalanceAnchorsRestController(
                 workspaceId = workspaceId,
                 accountId = accountId,
                 value = request.value,
-                occurredAt = timestampProvider.now().toServerLocal(),
+                occurredAt = timestampProvider.now().atSystemOffset(),
             )
         )
 

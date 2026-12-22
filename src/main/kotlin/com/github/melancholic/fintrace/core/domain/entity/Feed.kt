@@ -3,6 +3,7 @@ package com.github.melancholic.fintrace.core.domain.entity
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 enum class FeedItemType {
@@ -20,7 +21,7 @@ enum class FeedItemType {
 enum class TransferSide { SOURCE, TARGET }
 
 data class FeedPosition(
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     val rank: Int,
     val sortId: UUID
 )
@@ -61,7 +62,7 @@ data class OperationFeedItem(
     val categoryId: UUID,
     val kind: OperationKind,
     val amount: BigDecimal,
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     val recordedAt: Instant,
     val comment: String?
 ) : FeedItem
@@ -69,7 +70,7 @@ data class OperationFeedItem(
 data class TransferFeedItem(
     override val position: FeedPosition,
     val id: UUID,
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     val recordedAt: Instant,
     val comment: String?,
     val source: TransferLeg,
@@ -82,7 +83,7 @@ data class AnchorFeedItem(
     override val position: FeedPosition,
     val id: UUID,
     val value: BigDecimal,
-    val occurredAt: LocalDateTime,
+    val occurredAt: OffsetDateTime,
     val recordedAt: Instant
 ) : FeedItem
 
@@ -90,7 +91,7 @@ data class DifferenceFeedItem(
     override val position: FeedPosition,
     val anchorId: UUID,
     val amount: BigDecimal,
-    val occurredAt: LocalDateTime
+    val occurredAt: OffsetDateTime
 ) : FeedItem
 
 data class FeedRequest(

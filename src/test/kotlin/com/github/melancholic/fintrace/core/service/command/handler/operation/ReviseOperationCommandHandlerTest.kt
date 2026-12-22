@@ -18,7 +18,7 @@ import com.github.melancholic.fintrace.core.service.command.handler.operation.Ha
 import com.github.melancholic.fintrace.core.service.projection.ProjectionChange
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -109,7 +109,7 @@ class ReviseOperationCommandHandlerTest {
 
     @Test
     fun `takes occurred_at from the command and recorded_at from the clock`() {
-        val moved = LocalDateTime.parse("2019-07-04T12:00:00")
+        val moved = OffsetDateTime.parse("2019-07-04T12:00:00-05:00")
         seedCreated()
 
         handler().handle(command(occurredAt = moved), CONTEXT)
@@ -158,7 +158,7 @@ class ReviseOperationCommandHandlerTest {
 
     private fun command(
         amount: BigDecimal = BigDecimal("1234.5600"),
-        occurredAt: LocalDateTime = OCCURRED_AT,
+        occurredAt: OffsetDateTime = OCCURRED_AT,
         kind: OperationKind = OperationKind.EXPENSE,
     ) = ReviseOperationCommand(
         workspaceId = WORKSPACE,

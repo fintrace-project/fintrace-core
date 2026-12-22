@@ -34,7 +34,7 @@ import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
 import java.util.*
 import kotlin.test.assertEquals
@@ -187,7 +187,7 @@ class WorkspacesCleanBackgroundJobTest(
                 workspaceId = id,
                 accountId = source,
                 value = BigDecimal("10.0000"),
-                occurredAt = LocalDateTime.now(),
+                occurredAt = OffsetDateTime.now(),
                 externalRef = null,
                 recordedAt = Instant.now(),
             )
@@ -211,7 +211,7 @@ class WorkspacesCleanBackgroundJobTest(
                             currency = "EUR",
                             icon = null,
                             initialBalance = BigDecimal("10.0000"),
-                            initialBalanceAt = LocalDateTime.now().minusDays(1),
+                            initialBalanceAt = OffsetDateTime.now().minusDays(1),
                         ),
                     ),
                 ),

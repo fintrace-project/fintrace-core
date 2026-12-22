@@ -9,7 +9,6 @@ import org.springframework.jdbc.core.RowMapper
 import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
 import java.sql.ResultSet
-import java.time.LocalDateTime
 import java.util.*
 
 @Component
@@ -23,7 +22,7 @@ class EventRowMapper(
         entityId = rs.getObject("aggregate_id", UUID::class.java),
         eventType = EventType.valueOf(rs.getString("event_type")),
         payload = mapper.readValue(rs.getString("payload"), EventPayload::class.java),
-        occurredAt = rs.getObject("occurred_at", LocalDateTime::class.java),
+        occurredAt = rs.getInstant("occurred_at"),
         recordedAt = rs.getInstant("recorded_at"),
         recordedBy = rs.getObject("recorded_by", UUID::class.java),
         importJobId = rs.getObject("import_job_id", UUID::class.java),

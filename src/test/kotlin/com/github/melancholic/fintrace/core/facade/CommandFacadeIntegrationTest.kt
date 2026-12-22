@@ -18,7 +18,7 @@ import com.github.melancholic.fintrace.core.service.WorkspaceService
 import com.github.melancholic.fintrace.core.util.TimestampProvider
 import com.github.melancholic.fintrace.core.util.getInstant
 import com.github.melancholic.fintrace.core.util.getInstantOrNull
-import com.github.melancholic.fintrace.core.util.toServerLocal
+import com.github.melancholic.fintrace.core.util.getOffsetDateTime
 import com.github.melancholic.fintrace.core.util.toSqlParam
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -35,7 +35,7 @@ import tools.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.*
@@ -152,13 +152,24 @@ class CommandFacadeIntegrationTest(
         facade.processCommand(command())
 
         val event = event()
-        assertEquals(OCCURRED_AT, event.occurredAt)
+        assertEquals(OCCURRED_AT.toInstant(), event.occurredAt)
         assertEquals(RECORDED_AT, event.recordedAt)
 
         // §6.2: occurred_at is user-supplied and freely back-dated; recorded_at is when it
         // entered the system. They are independent, and here deliberately different.
         assertEquals(OCCURRED_AT, operation().occurredAt)
         assertEquals(RECORDED_AT, operation().recordedAt)
+    }
+
+    @Test
+    fun `stores the business time as an instant beside the offset it was entered at`() {
+        facade.processCommand(command())
+
+        val (instant, offset) = jdbc.sql("SELECT occurred_at, occurred_offset FROM t_operations")
+            .query { rs, _ -> rs.getInstant("occurred_at") to rs.getInt("occurred_offset") }
+            .single()
+        assertEquals(Instant.parse("2026-03-15T05:30:00Z"), instant)
+        assertEquals(9 * 3600, offset)
     }
 
     @Test
@@ -185,13 +196,13 @@ class CommandFacadeIntegrationTest(
 
     @Test
     fun `back-dating is accepted`() {
-        val backDated = LocalDateTime.parse("2020-01-01T08:00:00")
+        val backDated = OffsetDateTime.parse("2020-01-01T08:00:00-05:00")
 
         facade.processCommand(command(occurredAt = backDated))
 
         // §6.1: retrospective entry is the norm, not an error path.
         assertEquals(backDated, operation().occurredAt)
-        assertTrue(operation().recordedAt.toServerLocal() > operation().occurredAt)
+        assertTrue(operation().recordedAt > operation().occurredAt.toInstant())
     }
 
     @Test
@@ -295,7 +306,7 @@ class CommandFacadeIntegrationTest(
     @Test
     fun `a revision can move the business date`() {
         val id = facade.processCommand(command()).id
-        val moved = LocalDateTime.parse("2019-07-04T12:00:00")
+        val moved = OffsetDateTime.parse("2019-07-04T12:00:00-05:00")
 
         facade.processCommand(revise(id, occurredAt = moved))
 
@@ -425,7 +436,7 @@ class CommandFacadeIntegrationTest(
 
     private fun command(
         workspaceId: UUID = this.workspaceId,
-        occurredAt: LocalDateTime = OCCURRED_AT,
+        occurredAt: OffsetDateTime = OCCURRED_AT,
         amount: BigDecimal = BigDecimal("100.0000"),
         accountId: UUID = this.accountId,
         categoryId: UUID? = this.categoryId,
@@ -442,7 +453,7 @@ class CommandFacadeIntegrationTest(
     private fun revise(
         operationId: UUID,
         workspaceId: UUID = this.workspaceId,
-        occurredAt: LocalDateTime = OCCURRED_AT,
+        occurredAt: OffsetDateTime = OCCURRED_AT,
         amount: BigDecimal = BigDecimal("200.0000"),
     ) = ReviseOperationCommand(
         workspaceId = workspaceId,
@@ -458,7 +469,7 @@ class CommandFacadeIntegrationTest(
     private fun cancel(
         operationId: UUID,
         workspaceId: UUID = this.workspaceId,
-        occurredAt: LocalDateTime = OCCURRED_AT,
+        occurredAt: OffsetDateTime = OCCURRED_AT,
     ) = CancelOperationCommand(workspaceId = workspaceId, operationId = operationId)
 
     private fun count(table: String) = jdbc.sql("SELECT count(*) FROM $table").query(Int::class.java).single()
@@ -483,7 +494,7 @@ class CommandFacadeIntegrationTest(
                 entityId = rs.getObject("aggregate_id", UUID::class.java),
                 eventType = rs.getString("event_type"),
                 payload = rs.getString("payload"),
-                occurredAt = rs.getObject("occurred_at", LocalDateTime::class.java),
+                occurredAt = rs.getInstant("occurred_at"),
                 recordedAt = rs.getInstant("recorded_at"),
             )
         }
@@ -493,7 +504,7 @@ class CommandFacadeIntegrationTest(
         .sql(
             """
 			SELECT id, workspace_id, amount, kind, account_id, category_id, transfer_id,
-			       counterpart_id, comment, external_ref, occurred_at, recorded_at
+			       counterpart_id, comment, external_ref, occurred_at, occurred_offset, recorded_at
 			FROM t_operations ORDER BY occurred_at
 			"""
         )
@@ -509,7 +520,7 @@ class CommandFacadeIntegrationTest(
                 counterpartId = rs.getObject("counterpart_id", UUID::class.java),
                 comment = rs.getString("comment"),
                 externalRef = rs.getString("external_ref"),
-                occurredAt = rs.getObject("occurred_at", LocalDateTime::class.java),
+                occurredAt = rs.getOffsetDateTime("occurred_at", "occurred_offset"),
                 recordedAt = rs.getInstant("recorded_at"),
             )
         }
@@ -533,7 +544,7 @@ class CommandFacadeIntegrationTest(
         val entityId: UUID,
         val eventType: String,
         val payload: String,
-        val occurredAt: LocalDateTime,
+        val occurredAt: Instant,
         val recordedAt: Instant,
     )
 
@@ -548,12 +559,12 @@ class CommandFacadeIntegrationTest(
         val counterpartId: UUID?,
         val comment: String?,
         val externalRef: String?,
-        val occurredAt: LocalDateTime,
+        val occurredAt: OffsetDateTime,
         val recordedAt: Instant,
     )
 
     private companion object {
-        val OCCURRED_AT: LocalDateTime = LocalDateTime.parse("2026-03-15T14:30:00")
+        val OCCURRED_AT: OffsetDateTime = OffsetDateTime.parse("2026-03-15T14:30:00+09:00")
         val RECORDED_AT: Instant = Instant.parse("2026-03-16T09:00:00Z")
     }
 }
