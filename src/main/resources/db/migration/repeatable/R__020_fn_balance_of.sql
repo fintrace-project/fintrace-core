@@ -1,5 +1,5 @@
--- The bound is exclusive, so `16 March 00:00` means the whole of 15 March. `p_` keeps a
--- parameter from resolving to a column.
+-- The balance just before an instant: the bound is exclusive, so an anchor observes the state before anything
+-- sharing its own instant. `p_` keeps a parameter from resolving to a column.
 DROP FUNCTION IF EXISTS fn_balance_of(uuid, uuid, timestamp);
 DROP FUNCTION IF EXISTS fn_balance_of(uuid, uuid, timestamptz);
 

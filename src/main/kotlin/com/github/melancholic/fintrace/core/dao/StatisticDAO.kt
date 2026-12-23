@@ -29,7 +29,7 @@ interface StatisticDAO {
     fun getBalanceSeries(
         workspaceId: UUID,
         buckets: StatisticBuckets,
-        until: LocalDateTime,
+        to: LocalDate,
         accountIds: Set<UUID>,
         includeArchived: Boolean
     ): List<BalanceSeriesRow>
@@ -92,16 +92,16 @@ class StatisticDAOImpl(
     override fun getBalanceSeries(
         workspaceId: UUID,
         buckets: StatisticBuckets,
-        until: LocalDateTime,
+        to: LocalDate,
         accountIds: Set<UUID>,
         includeArchived: Boolean
     ): List<BalanceSeriesRow> {
         val builder = jdbc.sql(SELECT_BALANCE_SERIES)
             .param("workspaceId", workspaceId)
-            .param("firstStart", buckets.firstStart.atStartOfDay())
-            .param("lastStart", buckets.lastStart.atStartOfDay())
+            .param("firstStart", buckets.firstStart)
+            .param("lastStart", buckets.lastStart)
             .param("step", buckets.granularity.postgresInterval())
-            .param("until", until)
+            .param("to", to)
             .param("accountIds", accountIds.takeIf { it.isNotEmpty() }?.toTypedArray())
             .param("includeArchived", includeArchived)
 
@@ -192,17 +192,17 @@ class StatisticDAOImpl(
                                 AND (CAST(:accountIds AS uuid[]) IS NULL 
                                     OR id = ANY (CAST(:accountIds AS uuid[]))))
             SELECT LEAST(
-                       (SELECT MIN(o.occurred_at)
+                       (SELECT MIN(fn_local_time(o.occurred_at, o.occurred_offset))
                             FROM t_operations o
                             WHERE o.workspace_id = :workspaceId AND o.account_id IN (SELECT id FROM accounts)),
-                       (SELECT MIN(b.occurred_at)
+                       (SELECT MIN(fn_local_time(b.occurred_at, b.occurred_offset))
                             FROM t_balance_anchors b
                             WHERE b.workspace_id = :workspaceId AND b.account_id IN (SELECT id FROM accounts))
                    )::date
         """
 
         const val SELECT_FIRST_OPERATION_DATE = """
-            SELECT MIN(o.occurred_at)::date
+            SELECT MIN(fn_local_time(o.occurred_at, o.occurred_offset))::date
             FROM t_operations o
                 JOIN t_accounts a ON a.workspace_id = o.workspace_id AND a.id = o.account_id
             WHERE o.workspace_id = :workspaceId
@@ -219,7 +219,7 @@ class StatisticDAOImpl(
                 :firstStart,
                 :lastStart,
                 CAST(:step AS interval),
-                :until,
+                :to,
                 CAST(:accountIds AS uuid[]),
                 :includeArchived
         )

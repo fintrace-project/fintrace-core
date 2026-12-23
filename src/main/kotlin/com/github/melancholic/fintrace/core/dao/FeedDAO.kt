@@ -68,11 +68,11 @@ class FeedDAOImpl(
         }
 
         filter.from?.let {
-            conditions += "occurred_at >= :from"
+            conditions += "$LOCAL_TIME >= :from"
             params["from"] = it
         }
         filter.to?.let {
-            conditions += "occurred_at < :to"
+            conditions += "$LOCAL_TIME < :to"
             params["to"] = it
         }
         if (filter.types.isNotEmpty()) {
@@ -156,6 +156,7 @@ class FeedDAOImpl(
     companion object {
         private const val POSITION = "(occurred_at, item_rank, sort_id)"
         private const val CURSOR = "(:cursorAt, :cursorRank, :cursorId)"
+        private const val LOCAL_TIME = "fn_local_time(occurred_at, occurred_offset)"
 
         const val ORDER_DESC = "ORDER BY occurred_at DESC, item_rank DESC, sort_id DESC"
         const val ORDER_ASC = "ORDER BY occurred_at, item_rank, sort_id"

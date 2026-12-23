@@ -147,7 +147,7 @@ class StatisticServiceImpl(
         val rows = statisticDAO.getBalanceSeries(
             workspaceId,
             buckets,
-            to.plusDays(1).atStartOfDay(),
+            to,
             accountIds,
             includeArchived,
         )
@@ -159,7 +159,7 @@ class StatisticServiceImpl(
             statisticDAO.getBalanceSeries(
                 workspaceId,
                 splitByBuckets(Granularity.DAY, openingDay, openingDay),
-                openingDay.plusDays(1).atStartOfDay(),
+                openingDay,
                 accountIds,
                 includeArchived,
             ),

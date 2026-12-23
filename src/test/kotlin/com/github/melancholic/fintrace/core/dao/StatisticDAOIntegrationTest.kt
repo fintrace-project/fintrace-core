@@ -254,7 +254,7 @@ class StatisticDAOIntegrationTest(
         return statisticDAO.getBalanceSeries(
             workspaceId,
             buckets,
-            LocalDate.parse(to).plusDays(1).atStartOfDay(),
+            LocalDate.parse(to),
             accountIds,
             includeArchived,
         )
