@@ -1,10 +1,10 @@
 -- One row per (bucket, currency, day), so each day converts at its own rate (M3 D6); a quiet bucket answers one zero
--- row. p_include_transfers counts transfer legs by their sign.
+-- row. Every operation counts on its own local day. p_include_transfers counts transfer legs by their sign.
 DROP FUNCTION IF EXISTS fn_cashflow_series(uuid, timestamp, timestamp, text, timestamp, uuid[], boolean);
 CREATE
 OR REPLACE FUNCTION fn_cashflow_series(
     p_workspace_id uuid,
-    p_first_start timestamp,
+    p_first_start timestamp,        -- local wall-clock bounds, like every row's fn_local_time
     p_last_start timestamp,
     p_unit text,                    -- 'day' | 'week' | 'month' | 'year': the step, and date_trunc's field
     p_until timestamp,              -- the requested `to` + 1 day
@@ -26,9 +26,12 @@ WITH accounts AS (SELECT id, currency
      currencies AS (SELECT DISTINCT currency FROM accounts),
      buckets AS (SELECT b AS starts
                  FROM generate_series(p_first_start, p_last_start, ('1 ' || p_unit)::interval) AS b),
+     operations AS (SELECT o.*, fn_local_time(o.occurred_at, o.occurred_offset) AS local_at
+                    FROM t_operations o
+                    WHERE o.workspace_id = p_workspace_id),
      -- Signed amounts (expenses negative): income as it is, expense negated to a magnitude, net the plain sum
-     flows AS (SELECT date_trunc(p_unit, o.occurred_at)                AS starts,
-                      date_trunc('day', o.occurred_at)                 AS day,
+     flows AS (SELECT date_trunc(p_unit, o.local_at)                   AS starts,
+                      date_trunc('day', o.local_at)                    AS day,
                       a.currency,
                       SUM(o.amount) FILTER (WHERE o.kind = 'INCOME'
                           OR (o.kind = 'TRANSFER' AND o.amount > 0))   AS income,
@@ -36,12 +39,11 @@ WITH accounts AS (SELECT id, currency
                           OR (o.kind = 'TRANSFER' AND o.amount < 0))   AS expense,
                       SUM(o.amount)                                    AS net,
                       COUNT(*)                                         AS operations
-               FROM t_operations o
+               FROM operations o
                         JOIN accounts a ON a.id = o.account_id
-               WHERE o.workspace_id = p_workspace_id
-                 AND (p_include_transfers OR o.kind <> 'TRANSFER')
-                 AND o.occurred_at >= p_first_start
-                 AND o.occurred_at < p_until
+               WHERE (p_include_transfers OR o.kind <> 'TRANSFER')
+                 AND o.local_at >= p_first_start
+                 AND o.local_at < p_until
                GROUP BY 1, 2, 3)
 SELECT bk.starts::date,
        f.day::date,

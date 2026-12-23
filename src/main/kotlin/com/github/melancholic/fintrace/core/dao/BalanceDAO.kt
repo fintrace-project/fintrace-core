@@ -7,8 +7,9 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import java.math.BigDecimal
 import java.sql.Types
+import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.*
 
 interface BalanceDAO {
@@ -20,7 +21,7 @@ interface BalanceDAO {
     fun getBalanceOf(
         workspaceId: UUID,
         accountId: UUID,
-        asOf: LocalDateTime
+        before: Instant
     ): BigDecimal
 
     fun getBalancesByAccounts(
@@ -29,24 +30,11 @@ interface BalanceDAO {
         includeArchived: Boolean
     ): List<AccountBalance>
 
-    fun getBalancesByAccounts(
-        workspaceId: UUID,
-        asOf: LocalDateTime,
-        includeArchived: Boolean
-    ): List<AccountBalance>
-
     fun getBalancesByCurrencies(
         workspaceId: UUID,
         asOf: LocalDate,
         includeArchived: Boolean,
         since: LocalDate? = null
-    ): List<CurrencyBalance>
-
-    fun getBalancesByCurrencies(
-        workspaceId: UUID,
-        asOf: LocalDateTime,
-        includeArchived: Boolean,
-        since: LocalDateTime? = null
     ): List<CurrencyBalance>
 
     fun getUnexplainedDifference(workspaceId: UUID, anchorId: UUID): BigDecimal?
@@ -62,16 +50,21 @@ class BalanceDAOImpl(
         workspaceId: UUID,
         accountId: UUID,
         asOf: LocalDate
-    ): BigDecimal = getBalanceOf(workspaceId, accountId, asOf.atBeginNextDay())
+    ): BigDecimal = jdbc.sql(CALL_BALANCE_AT_END_OF_FUNC)
+        .param("workspaceId", workspaceId)
+        .param("accountId", accountId)
+        .param("day", asOf)
+        .query(BigDecimal::class.java)
+        .single()
 
     override fun getBalanceOf(
         workspaceId: UUID,
         accountId: UUID,
-        asOf: LocalDateTime
+        before: Instant
     ): BigDecimal = jdbc.sql(CALL_BALANCE_OF_FUNC)
         .param("workspaceId", workspaceId)
         .param("accountId", accountId)
-        .param("until", asOf)
+        .param("until", before.atOffset(ZoneOffset.UTC))
         .query(BigDecimal::class.java)
         .single()
 
@@ -97,15 +90,9 @@ class BalanceDAOImpl(
         workspaceId: UUID,
         asOf: LocalDate,
         includeArchived: Boolean
-    ): List<AccountBalance> = getBalancesByAccounts(workspaceId, asOf.atBeginNextDay(), includeArchived)
-
-    override fun getBalancesByAccounts(
-        workspaceId: UUID,
-        asOf: LocalDateTime,
-        includeArchived: Boolean
     ): List<AccountBalance> = jdbc.sql(CALL_BALANCE_OF_MULTI_ACCOUNT_FUNC)
         .param("workspaceId", workspaceId)
-        .param("until", asOf)
+        .param("day", asOf)
         .param("includeArchived", includeArchived)
         .query(AccountBalance::class.java)
         .list() as List<AccountBalance>
@@ -115,18 +102,11 @@ class BalanceDAOImpl(
         asOf: LocalDate,
         includeArchived: Boolean,
         since: LocalDate?
-    ): List<CurrencyBalance> = getBalancesByCurrencies(workspaceId, asOf.atBeginNextDay(), includeArchived, since?.atStartOfDay())
-
-    override fun getBalancesByCurrencies(
-        workspaceId: UUID,
-        asOf: LocalDateTime,
-        includeArchived: Boolean,
-        since: LocalDateTime?
     ): List<CurrencyBalance> = jdbc.sql(CALL_BALANCE_OF_MULTI_CURRENCY_FUNC)
         .param("workspaceId", workspaceId)
-        .param("until", asOf)
+        .param("day", asOf)
         .param("includeArchived", includeArchived)
-        .param("since", since, Types.TIMESTAMP)
+        .param("dayBeforeSince", since?.minusDays(1), Types.DATE)
         .query(CurrencyBalance::class.java)
         .list() as List<CurrencyBalance>
 
@@ -135,8 +115,12 @@ class BalanceDAOImpl(
             SELECT fn_balance_of(:workspaceId, :accountId, :until)
         """
 
+        const val CALL_BALANCE_AT_END_OF_FUNC = """
+            SELECT fn_balance_at_end_of(:workspaceId, :accountId, :day)
+        """
+
         const val CALL_BALANCE_OF_MULTI_ACCOUNT_FUNC = """
-            SELECT a.id AS account_id, a.currency, fn_balance_of(a.workspace_id, a.id, :until) AS balance
+            SELECT a.id AS account_id, a.currency, fn_balance_at_end_of(a.workspace_id, a.id, :day) AS balance
             FROM t_accounts a
             WHERE a.workspace_id = :workspaceId
               AND (:includeArchived OR NOT a.archived)
@@ -145,9 +129,9 @@ class BalanceDAOImpl(
 
         const val CALL_BALANCE_OF_MULTI_CURRENCY_FUNC = """
             SELECT a.currency,
-                   SUM(fn_balance_of(a.workspace_id, a.id, :until)) AS total,
-                   SUM(CASE WHEN CAST(:since AS timestamp) IS NOT NULL
-                       THEN fn_balance_of(a.workspace_id, a.id, :since) END) AS start_total
+                   SUM(fn_balance_at_end_of(a.workspace_id, a.id, :day)) AS total,
+                   SUM(CASE WHEN CAST(:dayBeforeSince AS date) IS NOT NULL
+                       THEN fn_balance_at_end_of(a.workspace_id, a.id, :dayBeforeSince) END) AS start_total
             FROM t_accounts a
             WHERE a.workspace_id = :workspaceId
               AND (:includeArchived OR NOT a.archived)
@@ -163,5 +147,3 @@ class BalanceDAOImpl(
         """
     }
 }
-
-private fun LocalDate.atBeginNextDay(): LocalDateTime = this.plusDays(1).atStartOfDay()

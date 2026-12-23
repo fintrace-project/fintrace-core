@@ -199,7 +199,7 @@ class BotHandoverSeriesIntegrationTest(
     ) = statisticDAO.getBalanceSeries(
         workspaceId,
         StatisticBuckets.splitByBuckets(granularity, LocalDate.parse(from), LocalDate.parse(to)),
-        LocalDate.parse(to).plusDays(1).atStartOfDay(),
+        LocalDate.parse(to),
         emptySet(),
         true,
     )

@@ -141,7 +141,7 @@ class BalanceDAOIntegrationTest(
         operation(MARCH_01, "-300.0000")
 
         // The same account id read through another workspace must see nothing at all.
-        assertEquals(BigDecimal("0.0000"), balanceDAO.getBalanceOf(other, accountId, MARCH_31))
+        assertEquals(BigDecimal("0.0000"), balanceDAO.getBalanceOf(other, accountId, MARCH_31.toLocalDate()))
     }
 
     @Test
@@ -548,7 +548,7 @@ class BalanceDAOIntegrationTest(
         }
     }
 
-    private fun balanceOf(asOf: LocalDateTime) = balanceDAO.getBalanceOf(workspaceId, accountId, asOf)
+    private fun balanceOf(before: LocalDateTime) = balanceDAO.getBalanceOf(workspaceId, accountId, before.atServerOffset().toInstant())
 
     private fun operation(occurredAt: LocalDateTime, amount: String): UUID = operationDAO.create(
         OperationProjection(
