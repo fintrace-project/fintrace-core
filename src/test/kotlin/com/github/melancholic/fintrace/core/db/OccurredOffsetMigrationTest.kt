@@ -32,7 +32,7 @@ class OccurredOffsetMigrationTest {
 
         database.migrate(AFTER, legacyZone = LEGACY_ZONE)
 
-        // PostgreSQL's rule, which the importer must share: the spring gap and the autumn overlap both standard time
+        // PostgreSQL's rule, standard time for both; an import takes Java's earlier offset in the overlap instead
         assertOperation(SPRING_GAP, Instant.parse("2026-03-08T07:30:00Z"), -5)
         assertOperation(AUTUMN_OVERLAP, Instant.parse("2026-11-01T06:30:00Z"), -5)
     }
