@@ -6,6 +6,7 @@ import com.github.melancholic.fintrace.core.api.v1.dto.CreateWorkspaceRequest
 import com.github.melancholic.fintrace.core.dao.UsersDAO
 import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
 import com.github.melancholic.fintrace.core.facade.WorkspaceFacade
+import com.github.melancholic.fintrace.core.validation.NameExamples
 import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.hasItem
 import org.hamcrest.Matchers.nullValue
@@ -203,8 +204,29 @@ class CategoriesRestControllerTest(
 
     @Test
     fun `rejects a name outside the permitted pattern`() {
-        mvc.perform(createRequest(parent = expenseRootId(), name = "bad name!"))
+        val food = createdId(parent = expenseRootId(), name = "Food")
+
+        mvc.perform(createRequest(parent = expenseRootId(), name = "bad\u200Cname"))
             .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("name"))
+        mvc.perform(reviseRequest(food, parent = expenseRootId(), name = "bad\u200Cname"))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("name"))
+    }
+
+    @Test
+    fun `takes a name of 60 code points and refuses one of 61, on create and revise`() {
+        val id = createdId(parent = expenseRootId(), name = NameExamples.LONGEST)
+
+        mvc.perform(reviseRequest(id, parent = expenseRootId(), name = NameExamples.LONGEST))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.name").value(NameExamples.LONGEST))
+        mvc.perform(createRequest(parent = expenseRootId(), name = NameExamples.TOO_LONG))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("name"))
+        mvc.perform(reviseRequest(id, parent = expenseRootId(), name = NameExamples.TOO_LONG))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("name"))
     }
 
     @Test
@@ -307,12 +329,31 @@ class CategoriesRestControllerTest(
     fun `refuses an invalid grandchild in a tree, naming its path`() {
         val body = """
             {"nodes":[{"parentId":"${expenseRootId()}","name":"Food",
-              "children":[{"name":"Cafe","children":[{"name":"bad name!"}]}]}]}
+              "children":[{"name":"Cafe","children":[{"name":"bad\u200Cname"}]}]}]}
         """
         mvc.perform(treeRequest(body))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.errors[*].field", hasItem("nodes[0].children[0].children[0].name")))
         assertEquals(4, count())
+    }
+
+    @Test
+    fun `takes 60 code point names at every level of a tree and refuses 61`() {
+        fun tree(top: String, child: String) =
+            """{"nodes":[{"parentId":"${expenseRootId()}","name":"$top","children":[{"name":"$child"}]}]}"""
+
+        mvc.perform(treeRequest(tree(NameExamples.TOO_LONG, "Cafe")))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("nodes[0].name"))
+        mvc.perform(treeRequest(tree("Food", NameExamples.TOO_LONG)))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("nodes[0].children[0].name"))
+        assertEquals(4, count())
+
+        mvc.perform(treeRequest(tree(NameExamples.LONGEST, "Dr. Smith")))
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.items[0].category.name").value(NameExamples.LONGEST))
+            .andExpect(jsonPath("$.items[0].children[0].category.name").value("Dr. Smith"))
     }
 
     @Test

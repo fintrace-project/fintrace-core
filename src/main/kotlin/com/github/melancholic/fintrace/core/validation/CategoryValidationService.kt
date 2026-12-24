@@ -101,9 +101,10 @@ class CategoryValidationServiceImpl(
         if (name.isBlank()) {
             throw ValidationError("Category name must not be blank", "name")
         }
-        if (name.length > MAX_NAME_LENGTH) {
+        val length = name.codePointCount(0, name.length)
+        if (length > MAX_NAME_LENGTH) {
             throw ValidationError(
-                "Category name must be at most $MAX_NAME_LENGTH characters, was ${name.length}",
+                "Category name must be at most $MAX_NAME_LENGTH characters, was $length",
                 "name",
             )
         }

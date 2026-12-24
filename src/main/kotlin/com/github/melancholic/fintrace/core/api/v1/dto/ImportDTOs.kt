@@ -10,6 +10,7 @@ import com.github.melancholic.fintrace.core.validation.ValidationConstants.MAX_I
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.MAX_NAME_LENGTH
 import jakarta.validation.Valid
 import jakarta.validation.constraints.*
+import org.hibernate.validator.constraints.CodePointLength
 import org.hibernate.validator.constraints.Length
 import java.math.BigDecimal
 import java.time.Instant
@@ -52,7 +53,7 @@ data class ImportAccountRequest(
     override val id: UUID,
     @Length(max = MAX_EXTERNAL_REF_LENGTH)
     val externalRef: String?,
-    @Length(max = MAX_NAME_LENGTH)
+    @CodePointLength(max = MAX_NAME_LENGTH)
     @NotBlank
     @Pattern(regexp = ACCOUNT_NAME_PATTERN)
     val name: String,
@@ -71,7 +72,7 @@ data class ImportCategoryRequest(
     override val id: UUID,
     @Length(max = MAX_EXTERNAL_REF_LENGTH)
     val externalRef: String?,
-    @Length(max = MAX_NAME_LENGTH)
+    @CodePointLength(max = MAX_NAME_LENGTH)
     @NotBlank
     @Pattern(regexp = CATEGORY_NAME_PATTERN)
     val name: String,

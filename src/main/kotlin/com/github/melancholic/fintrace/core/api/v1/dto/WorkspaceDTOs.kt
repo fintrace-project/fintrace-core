@@ -8,12 +8,12 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.PositiveOrZero
-import org.hibernate.validator.constraints.Length
+import org.hibernate.validator.constraints.CodePointLength
 import java.time.Instant
 import java.util.*
 
 data class CreateWorkspaceRequest(
-    @Length(max = MAX_NAME_LENGTH)
+    @CodePointLength(max = MAX_NAME_LENGTH)
     @NotBlank
     @Pattern(regexp = WORKSPACE_NAME_PATTERN)
     val workspaceName: String,
@@ -28,7 +28,7 @@ data class EditWorkspaceRequest(
     @PositiveOrZero
     val version: Long,
 
-    @Length(max = MAX_NAME_LENGTH)
+    @CodePointLength(max = MAX_NAME_LENGTH)
     @Pattern(regexp = WORKSPACE_NAME_PATTERN)
     val workspaceName: String?,
 

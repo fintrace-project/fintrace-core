@@ -11,12 +11,13 @@ import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.Pattern
+import org.hibernate.validator.constraints.CodePointLength
 import org.hibernate.validator.constraints.Length
 import java.time.Instant
 import java.util.*
 
 data class CreateCategoryRequest(
-    @Length(max = MAX_NAME_LENGTH)
+    @CodePointLength(max = MAX_NAME_LENGTH)
     @NotBlank
     @Pattern(regexp = CATEGORY_NAME_PATTERN)
     val name: String,
@@ -26,7 +27,7 @@ data class CreateCategoryRequest(
 )
 
 data class UpdateCategoryRequest(
-    @Length(max = MAX_NAME_LENGTH)
+    @CodePointLength(max = MAX_NAME_LENGTH)
     @NotBlank
     @Pattern(regexp = CATEGORY_NAME_PATTERN)
     val name: String,
@@ -43,7 +44,7 @@ data class CreateCategoryTreeRequest(
 
 data class CategoryTreeTopNodeRequest(
     val parentId: UUID,
-    @Length(max = MAX_NAME_LENGTH)
+    @CodePointLength(max = MAX_NAME_LENGTH)
     @NotBlank
     @Pattern(regexp = CATEGORY_NAME_PATTERN)
     val name: String,
@@ -54,7 +55,7 @@ data class CategoryTreeTopNodeRequest(
 )
 
 data class CategoryTreeNodeRequest(
-    @Length(max = MAX_NAME_LENGTH)
+    @CodePointLength(max = MAX_NAME_LENGTH)
     @NotBlank
     @Pattern(regexp = CATEGORY_NAME_PATTERN)
     val name: String,

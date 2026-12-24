@@ -536,7 +536,7 @@ class CategoryCommandIntegrationTest(
 
         val error = assertFailsWith<ValidationError> {
             facade.processCommand(
-                tree(node(expenseRoot().id, CategoryKind.EXPENSE, "Food", children = listOf(child("Cafe"), child("bad name!"))))
+                tree(node(expenseRoot().id, CategoryKind.EXPENSE, "Food", children = listOf(child("Cafe"), child("bad\u200Cname"))))
             )
         }
 

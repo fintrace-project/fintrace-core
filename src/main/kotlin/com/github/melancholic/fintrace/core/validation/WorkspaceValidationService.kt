@@ -33,8 +33,9 @@ class WorkspaceValidationServiceImpl : WorkspaceValidationService {
         if (name.isBlank()) {
             throw ValidationError("Workspace name must not be blank", "workspaceName")
         }
-        if (name.length > MAX_NAME_LENGTH) {
-            throw ValidationError("Workspace name must be at most $MAX_NAME_LENGTH characters, was ${name.length}", "workspaceName")
+        val length = name.codePointCount(0, name.length)
+        if (length > MAX_NAME_LENGTH) {
+            throw ValidationError("Workspace name must be at most $MAX_NAME_LENGTH characters, was $length", "workspaceName")
         }
         if (!NAME_REGEX.matches(name)) {
             throw ValidationError("Workspace name '$name' contains characters that are not permitted", "workspaceName")

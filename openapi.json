@@ -3252,7 +3252,7 @@
           },
           "workspaceName" : {
             "type" : [ "string", "null" ],
-            "pattern" : "[\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M} \\-_\\[\\]()',’\\&#@№]*"
+            "pattern" : "[^\\p{C}\\p{Z}\\p{M}](?:[^\\p{C}\\p{Z}]| )*"
           },
           "defaultCurrency" : {
             "type" : [ "string", "null" ],
@@ -3479,7 +3479,7 @@
           "name" : {
             "type" : "string",
             "minLength" : 1,
-            "pattern" : "[\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M} \\-_\\[\\]()',’\\&#@№]*"
+            "pattern" : "[^\\p{C}\\p{Z}\\p{M}](?:[^\\p{C}\\p{Z}]| )*"
           },
           "parentId" : {
             "type" : "string",
@@ -3550,7 +3550,7 @@
           "name" : {
             "type" : "string",
             "minLength" : 1,
-            "pattern" : "[\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M} \\-_\\[\\]()',’\\&#@№]*"
+            "pattern" : "[^\\p{C}\\p{Z}\\p{M}](?:[^\\p{C}\\p{Z}]| )*"
           },
           "icon" : {
             "type" : [ "string", "null" ]
@@ -3598,7 +3598,7 @@
           "workspaceName" : {
             "type" : "string",
             "minLength" : 1,
-            "pattern" : "[\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M} \\-_\\[\\]()',’\\&#@№]*"
+            "pattern" : "[^\\p{C}\\p{Z}\\p{M}](?:[^\\p{C}\\p{Z}]| )*"
           },
           "defaultCurrency" : {
             "type" : "string",
@@ -3668,7 +3668,7 @@
           "name" : {
             "type" : "string",
             "minLength" : 1,
-            "pattern" : "[\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M} \\-_\\[\\]()',’\\&#@№]*"
+            "pattern" : "[^\\p{C}\\p{Z}\\p{M}](?:[^\\p{C}\\p{Z}]| )*"
           },
           "currency" : {
             "type" : "string",
@@ -3728,7 +3728,7 @@
           "name" : {
             "type" : "string",
             "minLength" : 1,
-            "pattern" : "[\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M} \\-_\\[\\]()',’\\&#@№]*"
+            "pattern" : "[^\\p{C}\\p{Z}\\p{M}](?:[^\\p{C}\\p{Z}]| )*"
           },
           "kind" : {
             "$ref" : "#/components/schemas/CategoryKind"
@@ -4041,7 +4041,7 @@
           "name" : {
             "type" : "string",
             "minLength" : 1,
-            "pattern" : "[\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M} \\-_\\[\\]()',’\\&#@№]*"
+            "pattern" : "[^\\p{C}\\p{Z}\\p{M}](?:[^\\p{C}\\p{Z}]| )*"
           },
           "parentId" : {
             "type" : "string",
@@ -4059,7 +4059,7 @@
           "name" : {
             "type" : "string",
             "minLength" : 1,
-            "pattern" : "[\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M} \\-_\\[\\]()',’\\&#@№]*"
+            "pattern" : "[^\\p{C}\\p{Z}\\p{M}](?:[^\\p{C}\\p{Z}]| )*"
           },
           "icon" : {
             "type" : [ "string", "null" ]
@@ -4083,7 +4083,7 @@
           "name" : {
             "type" : "string",
             "minLength" : 1,
-            "pattern" : "[\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M} \\-_\\[\\]()',’\\&#@№]*"
+            "pattern" : "[^\\p{C}\\p{Z}\\p{M}](?:[^\\p{C}\\p{Z}]| )*"
           },
           "icon" : {
             "type" : [ "string", "null" ]
@@ -4143,7 +4143,7 @@
           "name" : {
             "type" : "string",
             "minLength" : 1,
-            "pattern" : "[\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M} \\-_\\[\\]()',’\\&#@№]*"
+            "pattern" : "[^\\p{C}\\p{Z}\\p{M}](?:[^\\p{C}\\p{Z}]| )*"
           },
           "currency" : {
             "type" : "string",

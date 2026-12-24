@@ -50,9 +50,10 @@ class AccountValidationServiceImpl(
         if (name.isNullOrBlank()) {
             throw ValidationError("Account name must not be blank", "name")
         }
-        if (name.length > MAX_NAME_LENGTH) {
+        val length = name.codePointCount(0, name.length)
+        if (length > MAX_NAME_LENGTH) {
             throw ValidationError(
-                "Account name must be at most $MAX_NAME_LENGTH characters, was ${name.length}",
+                "Account name must be at most $MAX_NAME_LENGTH characters, was $length",
                 "name",
             )
         }

@@ -71,12 +71,25 @@ class AccountCommandValidationServiceTest {
     }
 
     @Test
-    fun `rejects a name outside the permitted pattern`() {
-        val (_, validation) = service()
+    fun `accepts any visible text on create and revise`() {
+        val (_, validation) = service(known = setOf(WORKSPACE to ACCOUNT))
 
-        listOf("-leading", "semi;colon", "slash/name").forEach {
-            assertFailsWith<ValidationError>("expected '$it' to be rejected") {
+        (NameExamples.ACCEPTED + listOf("-leading", "semi;colon", "slash/name", NameExamples.LONGEST)).forEach {
+            validation.validate(CreateAccountCommand(workspaceId = WORKSPACE, name = it, currency = "EUR", icon = null))
+            validation.validate(ReviseAccountCommand(WORKSPACE, ACCOUNT, it, icon = null))
+        }
+    }
+
+    @Test
+    fun `rejects a refused or too long name on create and revise`() {
+        val (_, validation) = service(known = setOf(WORKSPACE to ACCOUNT))
+
+        (NameExamples.REFUSED + NameExamples.TOO_LONG).forEach {
+            assertFailsWith<ValidationError>("expected '$it' to be rejected on create") {
                 validation.validate(CreateAccountCommand(workspaceId = WORKSPACE, name = it, currency = "EUR", icon = null))
+            }
+            assertFailsWith<ValidationError>("expected '$it' to be rejected on revise") {
+                validation.validate(ReviseAccountCommand(WORKSPACE, ACCOUNT, it, icon = null))
             }
         }
     }

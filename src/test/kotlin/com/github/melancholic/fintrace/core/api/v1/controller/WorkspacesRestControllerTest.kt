@@ -4,6 +4,7 @@ import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
 import com.github.melancholic.fintrace.core.api.v1.dto.CreateWorkspaceRequest
 import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
+import com.github.melancholic.fintrace.core.validation.NameExamples
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -228,8 +229,29 @@ class WorkspacesRestControllerTest(
 
     @Test
     fun `rejects a name outside the permitted pattern`() {
-        mvc.perform(createRequest(body = """{"workspaceName":"bad name!","defaultCurrency":"EUR"}"""))
+        val id = createdId()
+
+        mvc.perform(createRequest(createBody(name = "bad\u200Cname")))
             .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("workspaceName"))
+        mvc.perform(editRequest(id, body = """{"version":0,"workspaceName":"bad\u200Cname"}"""))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("workspaceName"))
+    }
+
+    @Test
+    fun `takes a name of 60 code points and refuses one of 61, on create and edit`() {
+        val id = createdId(name = NameExamples.LONGEST)
+
+        mvc.perform(editRequest(id, body = """{"version":0,"workspaceName":"${NameExamples.LONGEST}"}"""))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.name").value(NameExamples.LONGEST))
+        mvc.perform(createRequest(createBody(name = NameExamples.TOO_LONG)))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("workspaceName"))
+        mvc.perform(editRequest(id, body = """{"version":1,"workspaceName":"${NameExamples.TOO_LONG}"}"""))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("workspaceName"))
     }
 
     @Test

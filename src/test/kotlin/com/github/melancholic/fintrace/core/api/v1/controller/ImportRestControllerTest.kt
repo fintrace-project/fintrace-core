@@ -4,6 +4,7 @@ import com.github.melancholic.fintrace.core.TestWorkspaces
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
 import com.github.melancholic.fintrace.core.dao.UsersDAO
 import com.github.melancholic.fintrace.core.service.WorkspaceService
+import com.github.melancholic.fintrace.core.validation.NameExamples
 import org.hamcrest.Matchers.endsWith
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -123,6 +124,33 @@ class ImportRestControllerTest(
     fun `an envelope without a payload is refused`() {
         mvc.perform(importing("""{"importerName": "mok", "importerVersion": "1.2.3"}"""))
             .andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `account and category names follow the shared rule up to 60 code points`() {
+        val payload = COMMAND_REFUSED_PAYLOAD
+            .replace("\"INCOME\"", "\"EXPENSE\"")
+            .replace("\"Cash\"", "\"${NameExamples.LONGEST}\"")
+            .replace("\"Food\"", "\"Dr. Smith\"")
+
+        mvc.perform(importing(payload))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.accounts").value(1))
+            .andExpect(jsonPath("$.categories").value(1))
+    }
+
+    @Test
+    fun `a refused or too long name is refused before the import starts`() {
+        listOf(NameExamples.TOO_LONG, "bad\u200Cname").forEach { name ->
+            mvc.perform(importing(VALID_PAYLOAD.replace("Мои деньги", name)))
+                .andExpect(status().isBadRequest)
+                .andExpect(jsonPath("$.errors[0].field").value("payload.accounts[0].name"))
+            mvc.perform(importing(COMMAND_REFUSED_PAYLOAD.replace("\"Food\"", "\"$name\"")))
+                .andExpect(status().isBadRequest)
+                .andExpect(jsonPath("$.errors[0].field").value("payload.categories[0].name"))
+        }
+
+        assertEquals(0, jdbc.sql("SELECT count(*) FROM t_import_jobs").query(Int::class.java).single())
     }
 
     private fun importing(body: String) = post(importPath)

@@ -34,11 +34,33 @@ class WorkspaceValidationServiceTest {
     }
 
     @Test
-    fun `rejects a name with characters outside the pattern`() {
-        listOf("-leading-dash", "semi;colon", "slash/name", "dot.name").forEach {
-            assertFailsWith<ValidationError>("expected '$it' to be rejected") {
+    fun `accepts any visible text on creation and edit`() {
+        (NameExamples.ACCEPTED + listOf("-leading-dash", "semi;colon", "slash/name", "dot.name", "[budget]")).forEach {
+            validation.validate(CreateWorkspaceRequest(it, "EUR"))
+            validation.validate(EditWorkspaceRequest(version = 0, workspaceName = it, defaultCurrency = null))
+        }
+    }
+
+    @Test
+    fun `rejects invisible and look-alike characters on creation and edit`() {
+        NameExamples.REFUSED.forEach {
+            assertFailsWith<ValidationError>("expected '$it' to be rejected on creation") {
                 validation.validate(CreateWorkspaceRequest(it, "EUR"))
             }
+            assertFailsWith<ValidationError>("expected '$it' to be rejected on edit") {
+                validation.validate(EditWorkspaceRequest(version = 0, workspaceName = it, defaultCurrency = null))
+            }
+        }
+    }
+
+    @Test
+    fun `counts the length in code points`() {
+        validation.validate(CreateWorkspaceRequest(NameExamples.LONGEST, "EUR"))
+        validation.validate(EditWorkspaceRequest(version = 0, workspaceName = NameExamples.LONGEST, defaultCurrency = null))
+
+        assertFailsWith<ValidationError> { validation.validate(CreateWorkspaceRequest(NameExamples.TOO_LONG, "EUR")) }
+        assertFailsWith<ValidationError> {
+            validation.validate(EditWorkspaceRequest(version = 0, workspaceName = NameExamples.TOO_LONG, defaultCurrency = null))
         }
     }
 
@@ -86,7 +108,7 @@ class WorkspaceValidationServiceTest {
     @Test
     fun `rejects an edit carrying an invalid name`() {
         assertFailsWith<ValidationError> {
-            validation.validate(EditWorkspaceRequest(version = 0, workspaceName = "bad/name", defaultCurrency = null))
+            validation.validate(EditWorkspaceRequest(version = 0, workspaceName = "bad\tname", defaultCurrency = null))
         }
     }
 
@@ -114,9 +136,9 @@ class WorkspaceValidationServiceTest {
     }
 
     @Test
-    fun `rejects a name that does not start with a letter or digit`() {
+    fun `rejects a name that starts with a space or a combining mark`() {
         // Otherwise a leading space is representable, and two names differ by something invisible.
-        listOf(" budget", "-budget", "[budget]", "́budget").forEach {
+        listOf(" budget", "\u0301budget").forEach {
             assertFailsWith<ValidationError>("expected '$it' to be refused") {
                 validation.validate(EditWorkspaceRequest(version = 0, workspaceName = it, defaultCurrency = null))
             }

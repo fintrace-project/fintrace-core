@@ -6,13 +6,14 @@ import com.github.melancholic.fintrace.core.validation.ValidationConstants.MAX_I
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.MAX_NAME_LENGTH
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
+import org.hibernate.validator.constraints.CodePointLength
 import org.hibernate.validator.constraints.Length
 import java.math.BigDecimal
 import java.time.Instant
 import java.util.*
 
 data class CreateAccountRequest(
-    @Length(max = MAX_NAME_LENGTH)
+    @CodePointLength(max = MAX_NAME_LENGTH)
     @NotBlank
     @Pattern(regexp = ACCOUNT_NAME_PATTERN)
     val name: String,
@@ -25,7 +26,7 @@ data class CreateAccountRequest(
 )
 
 data class UpdateAccountRequest(
-    @Length(max = MAX_NAME_LENGTH)
+    @CodePointLength(max = MAX_NAME_LENGTH)
     @NotBlank
     @Pattern(regexp = ACCOUNT_NAME_PATTERN)
     val name: String,

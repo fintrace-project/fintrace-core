@@ -6,6 +6,7 @@ import com.github.melancholic.fintrace.core.TestcontainersConfiguration
 import com.github.melancholic.fintrace.core.dao.UsersDAO
 import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
+import com.github.melancholic.fintrace.core.validation.NameExamples
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -181,8 +182,29 @@ class AccountsRestControllerTest(
 
     @Test
     fun `rejects a name outside the permitted pattern`() {
-        mvc.perform(createRequest("""{"name":"bad name!","currency":"EUR"}"""))
+        val id = createdId()
+
+        mvc.perform(createRequest(body(name = "bad\u200Cname")))
             .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("name"))
+        mvc.perform(renameRequest(id, "bad\u200Cname"))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("name"))
+    }
+
+    @Test
+    fun `takes a name of 60 code points and refuses one of 61, on create and rename`() {
+        val id = createdId(name = NameExamples.LONGEST)
+
+        mvc.perform(renameRequest(id, NameExamples.LONGEST))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.name").value(NameExamples.LONGEST))
+        mvc.perform(createRequest(body(name = NameExamples.TOO_LONG)))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("name"))
+        mvc.perform(renameRequest(id, NameExamples.TOO_LONG))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("name"))
     }
 
     @Test
@@ -284,6 +306,10 @@ class AccountsRestControllerTest(
         .with(csrf())
         .contentType(MediaType.APPLICATION_JSON)
         .content(body)
+
+    private fun renameRequest(id: UUID, name: String) = put("$accountsPath/$id").with(user(USER)).with(csrf())
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("""{"name":"$name"}""")
 
     private fun body(
         name: String = "account",
