@@ -123,6 +123,19 @@ class SchemaMigrationTest(
     }
 
     @Test
+    fun `the tables an import fills are re-analysed after 1% of their rows change`() {
+        val options = jdbc.sql(
+            "SELECT relname, array_to_string(reloptions, ',') FROM pg_class WHERE relname IN (:tables)"
+        ).param("tables", listOf("t_operations", "t_balance_anchors", "t_events"))
+            .query { rs, _ -> rs.getString(1) to rs.getString(2) }
+            .list().toMap()
+
+        listOf("t_operations", "t_balance_anchors", "t_events").forEach {
+            assertEquals("autovacuum_analyze_scale_factor=0.01", options[it], "$it's storage options")
+        }
+    }
+
+    @Test
     fun `an operation must name a kind and an account`() {
         // The M0 table described an operation with no account and no category — a shape that
         // never existed as a real fact. Nullable columns here would let it come back.
