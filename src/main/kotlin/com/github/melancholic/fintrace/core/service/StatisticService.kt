@@ -147,13 +147,13 @@ class StatisticServiceImpl(
         val rows = statisticDAO.getBalanceSeries(
             workspaceId,
             buckets,
-            to,
+            cappedToday(endDate, zone),
             accountIds,
             includeArchived,
         )
 
         // Change starts at the first activity day's closing balance, or before a requested `from`
-        val openingDay = if (startDate == null) from else buckets.firstStart.minusDays(1)
+        val openingDay = cappedToday(if (startDate == null) from else buckets.firstStart.minusDays(1), zone)
         val opening = SeriesOpening(
             openingDay,
             statisticDAO.getBalanceSeries(
@@ -202,12 +202,11 @@ class StatisticServiceImpl(
         }
 
         val splits = splitByBuckets(granularity, from, to)
-        val until = to.plusDays(1).atStartOfDay()
 
         val rows = statisticDAO.getCashflow(
             workspaceId,
             splits,
-            until,
+            cappedToday(endDate, zone).plusDays(1).atStartOfDay(),
             accountIds,
             includeArchived,
             includeTransfers,
@@ -219,7 +218,8 @@ class StatisticServiceImpl(
             from = splits.firstStart,
             to = splits.end,
             buckets = rows.toCashflowBuckets(granularity, to, targetCurrency, convert),
-            totals = rows.toCashflowTotals(splits.firstStart, until, targetCurrency, convert),
+            // The daily average divides by the whole period: up to today it would be zero days, or fewer, for one ahead
+            totals = rows.toCashflowTotals(splits.firstStart, to.plusDays(1).atStartOfDay(), targetCurrency, convert),
         )
     }
 
@@ -235,7 +235,7 @@ class StatisticServiceImpl(
         targetCurrency: String,
     ): CategoryTotals {
         val days =
-            categoryDays(workspaceId, currency, kind, startDate, endDate ?: timestampProvider.today(zone), accountIds, includeArchived)
+            categoryDays(workspaceId, zone, currency, kind, startDate, endDate, accountIds, includeArchived)
         return days.toTotals(kind, targetCurrency)
     }
 
@@ -252,7 +252,7 @@ class StatisticServiceImpl(
         targetCurrency: String,
     ): TopCategories {
         val days =
-            categoryDays(workspaceId, currency, kind, startDate, endDate ?: timestampProvider.today(zone), accountIds, includeArchived)
+            categoryDays(workspaceId, zone, currency, kind, startDate, endDate, accountIds, includeArchived)
         return days.toTotals(kind, targetCurrency)
             .toTop(limit, days.rows, targetCurrency, converterTo(targetCurrency))
     }
@@ -273,7 +273,7 @@ class StatisticServiceImpl(
             throw ValidationError("'from' $startDate is after 'to' $requestedTo", "from")
         }
 
-        val to = minOf(requestedTo, today)
+        val to = cappedToday(endDate, zone)
         if (startDate != null && startDate.isAfter(to)) {
             if (day != null) throw ValidationError("'day' $day is after today $today", "day")
             return Weekdays.empty(startDate, requestedTo)
@@ -300,13 +300,15 @@ class StatisticServiceImpl(
     // An empty period answers from = to and no rows, which folds to no category at all
     private fun categoryDays(
         workspaceId: UUID,
+        zone: ZoneId,
         currency: String?,
         kind: CategoryKind,
         startDate: LocalDate?,
-        to: LocalDate,
+        endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
     ): CategoryDays {
+        val to = endDate ?: timestampProvider.today(zone)
         val from = startDate
             ?: statisticDAO.firstOperationDate(workspaceId, accountIds, includeArchived, false, currency)
             ?: return CategoryDays(to, to, emptyList())
@@ -322,7 +324,7 @@ class StatisticServiceImpl(
             currency,
             kind,
             from.atStartOfDay(),
-            to.plusDays(1).atStartOfDay(),
+            cappedToday(endDate, zone).plusDays(1).atStartOfDay(),
             accountIds,
             includeArchived,
         )
@@ -385,6 +387,9 @@ class StatisticServiceImpl(
         val today = timestampProvider.today(RATES_ZONE)
         return { amount, date -> currencyConversionService.convertTo(amount, targetCurrency, minOf(date, today)) }
     }
+
+    private fun cappedToday(endDate: LocalDate?, zone: ZoneId): LocalDate =
+        minOf(endDate ?: timestampProvider.today(zone), timestampProvider.today(zone))
 
     private companion object {
         const val MAX_BUCKETS_LIMIT: Int = 2000

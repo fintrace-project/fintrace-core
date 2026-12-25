@@ -281,7 +281,7 @@
             }
           },
           "400" : {
-            "description" : "Malformed body, `occurredAt` in the future, an amount that is not positive, or both legs on one account",
+            "description" : "Malformed body, an amount that is not positive, or both legs on one account",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -466,7 +466,7 @@
             }
           },
           "400" : {
-            "description" : "Malformed body, or `occurredAt` in the future",
+            "description" : "Malformed body, or an amount that is not positive",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1034,7 +1034,7 @@
             }
           },
           "400" : {
-            "description" : "Malformed body, `occurredAt` in the future, an amount that is not positive, or both legs on one account",
+            "description" : "Malformed body, an amount that is not positive, or both legs on one account",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1108,7 +1108,7 @@
             }
           },
           "400" : {
-            "description" : "Malformed body, or `occurredAt` in the future",
+            "description" : "Malformed body, or an amount that is not positive",
             "content" : {
               "application/problem+json" : {
                 "schema" : {

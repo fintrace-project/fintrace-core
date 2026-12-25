@@ -8,7 +8,6 @@ import com.github.melancholic.fintrace.core.exception.ActionConflictException
 import com.github.melancholic.fintrace.core.exception.CoreErrorCode
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.exception.ValidationError
-import com.github.melancholic.fintrace.core.util.TimestampProvider
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
 import java.util.*
@@ -21,13 +20,11 @@ interface TransferValidationService {
 
 @Service
 class TransferValidationServiceImpl(
-    private val timestampProvider: TimestampProvider,
     private val accountDAO: AccountProjectionDAO,
     private val operationProjectionDAO: OperationProjectionDAO
 ) : TransferValidationService {
 
     override fun validate(command: CreateTransferCommand) {
-        checkOccurredAt(command)
         checkAmounts(command)
         checkAccounts(command)
         checkAccountOnCreate(command.workspaceId, command.sourceAccountId)
@@ -36,7 +33,6 @@ class TransferValidationServiceImpl(
 
     override fun validate(command: ReviseTransferCommand) {
         val (source, target) = currentLegs(command)
-        checkOccurredAt(command)
         checkAmounts(command)
         checkAccounts(command)
         checkAccountOnRevise(command.workspaceId, command.sourceAccountId, source.accountId)
@@ -45,12 +41,6 @@ class TransferValidationServiceImpl(
 
     override fun validate(command: CancelTransferCommand) {
         checkTransfer(command)
-    }
-
-    private fun checkOccurredAt(command: TemporalCommand<*>) {
-        if (command.occurredAt.toInstant().isAfter(timestampProvider.now())) {
-            throw ValidationError("A transfer cannot be dated in the future", "occurredAt")
-        }
     }
 
     private fun checkAccountOnCreate(workspaceId: UUID, accountId: UUID) {

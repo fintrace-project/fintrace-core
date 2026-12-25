@@ -7,7 +7,6 @@ import com.github.melancholic.fintrace.core.domain.command.*
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
 import com.github.melancholic.fintrace.core.exception.*
-import com.github.melancholic.fintrace.core.util.TimestampProvider
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
 import java.util.*
@@ -21,12 +20,10 @@ interface OperationValidationService {
 @Service
 class OperationValidationServiceImpl(
     private val projectionDAO: OperationProjectionDAO,
-    private val timestampProvider: TimestampProvider,
     private val accountDAO: AccountProjectionDAO,
     private val categoryDAO: CategoryProjectionDAO
 ) : OperationValidationService {
     override fun validate(command: CreateOperationCommand) {
-        checkOccurredAt(command)
         checkKind(command)
         checkAmount(command)
         checkAccountOnCreate(command)
@@ -35,7 +32,6 @@ class OperationValidationServiceImpl(
 
     override fun validate(command: ReviseOperationCommand) {
         val current = checkTransfer(command.workspaceId, command.operationId)
-        checkOccurredAt(command)
         checkKind(command)
         checkAmount(command)
         checkAccountOnRevise(command, current.accountId)
@@ -49,12 +45,6 @@ class OperationValidationServiceImpl(
     private fun checkKind(operation: OperationStateCommand<*>) {
         if (operation.kind == OperationKind.TRANSFER) {
             throw TransferOperationNotSupportedException()
-        }
-    }
-
-    private fun checkOccurredAt(command: TemporalCommand<*>) {
-        if (command.occurredAt.toInstant().isAfter(timestampProvider.now())) {
-            throw ValidationError("An operation cannot be dated in the future", "occurredAt")
         }
     }
 

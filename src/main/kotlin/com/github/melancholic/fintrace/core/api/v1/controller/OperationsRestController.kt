@@ -33,7 +33,7 @@ class OperationsRestController(
     @Operation(summary = "Record an operation")
     @ApiResponses(
         ApiResponse(responseCode = "201", description = "Created; `Location` points at it"),
-        ApiResponse(responseCode = "400", description = "Malformed body, or `occurredAt` in the future"),
+        ApiResponse(responseCode = "400", description = "Malformed body, or an amount that is not positive"),
     )
     @PostMapping
     fun createNewOperation(
@@ -82,7 +82,7 @@ class OperationsRestController(
     @Operation(summary = "Replace an operation")
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "Revised; body carries the new state"),
-        ApiResponse(responseCode = "400", description = "Malformed body, or `occurredAt` in the future"),
+        ApiResponse(responseCode = "400", description = "Malformed body, or an amount that is not positive"),
         ApiResponse(responseCode = "404", description = "No such operation in this workspace"),
         ApiResponse(
             responseCode = "409",

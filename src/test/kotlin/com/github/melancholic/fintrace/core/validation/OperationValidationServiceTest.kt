@@ -17,14 +17,10 @@ import com.github.melancholic.fintrace.core.exception.CoreErrorCode
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.exception.OperationNotSupported
 import com.github.melancholic.fintrace.core.exception.ValidationError
-import com.github.melancholic.fintrace.core.util.TimestampProvider
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.LocalDate
 import java.time.OffsetDateTime
-import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -192,10 +188,6 @@ class OperationValidationServiceTest {
         categorySystemCode: CategorySystemCode? = null,
     ) = dao to OperationValidationServiceImpl(
         dao,
-        object : TimestampProvider {
-            override fun now(): Instant = NOW_INSTANT
-            override fun today(zone: ZoneId): LocalDate = LocalDate.ofInstant(NOW_INSTANT, zone)
-        },
         FakeAccountDAO(knownAccounts, accountArchived),
         FakeCategoryDAO(knownCategories, categoryArchived, categoryKind, categorySystemCode),
     )
@@ -208,31 +200,10 @@ class OperationValidationServiceTest {
     }
 
     @Test
-    fun `accepts a creation dated exactly now`() {
+    fun `accepts a creation dated in the future`() {
         val (_, validation) = service()
 
-        // The boundary is worth pinning: "now" is not the future, and a client clock that
-        // agrees with the server to the second must not be rejected.
-        validation.validate(create(occurredAt = NOW))
-    }
-
-    @Test
-    fun `rejects a creation dated in the future`() {
-        val (_, validation) = service()
-
-        assertFailsWith<ValidationError> { validation.validate(create(occurredAt = NOW.plusSeconds(1))) }
-    }
-
-    @Test
-    fun `judges the future by the instant, whatever the offset's wall clock reads`() {
-        val (_, validation) = service()
-        val east = ZoneOffset.ofHours(14)
-
-        // Hours ahead on the wall clock, the same moment: not the future
-        validation.validate(create(occurredAt = NOW.withOffsetSameInstant(east)))
-        assertFailsWith<ValidationError> {
-            validation.validate(create(occurredAt = NOW.plusSeconds(1).withOffsetSameInstant(east)))
-        }
+        validation.validate(create(occurredAt = PLANNED_AT))
     }
 
     @Test
@@ -262,19 +233,19 @@ class OperationValidationServiceTest {
     }
 
     @Test
-    fun `rejects a revision dated in the future`() {
+    fun `accepts a revision dated in the future`() {
         val (_, validation) = service(known = setOf(WORKSPACE to OPERATION))
 
-        assertFailsWith<ValidationError> { validation.validate(revise(occurredAt = NOW.plusDays(1))) }
+        validation.validate(revise(occurredAt = PLANNED_AT))
     }
 
     @Test
-    fun `reports an unknown operation as missing rather than as a bad date`() {
+    fun `reports an unknown operation as missing rather than as a bad amount`() {
         val (_, validation) = service()
 
         // Both rules fail here. Existence wins, so a caller aiming at something they cannot see
         // learns nothing about it from the status.
-        assertFailsWith<NotFoundEntityException> { validation.validate(revise(occurredAt = NOW.plusDays(1))) }
+        assertFailsWith<NotFoundEntityException> { validation.validate(revise(amount = BigDecimal.ZERO)) }
     }
 
     @Test
@@ -317,9 +288,9 @@ class OperationValidationServiceTest {
     fun `refuses a transfer leg before it looks at anything else`() {
         val (_, validation) = service(known = setOf(WORKSPACE to OPERATION), transferId = TRANSFER)
 
-        // Both rules fail on this command. The leg guard has to win, or a client fixing the date
+        // Both rules fail on this command. The leg guard has to win, or a client fixing the amount
         // would be told the request is nearly right when the endpoint is simply the wrong one.
-        assertFailsWith<OperationNotSupported> { validation.validate(revise(occurredAt = NOW.plusDays(1))) }
+        assertFailsWith<OperationNotSupported> { validation.validate(revise(amount = BigDecimal.ZERO)) }
     }
 
     @Test
@@ -519,12 +490,13 @@ class OperationValidationServiceTest {
     private fun revise(
         workspaceId: UUID = WORKSPACE,
         occurredAt: OffsetDateTime = OCCURRED_AT,
+        amount: BigDecimal = AMOUNT,
         kind: OperationKind = OperationKind.EXPENSE,
     ) = ReviseOperationCommand(
         workspaceId = workspaceId,
         operationId = OPERATION,
         occurredAt = occurredAt,
-        amount = AMOUNT,
+        amount = amount,
         accountId = ACCOUNT,
         kind = kind,
         categoryId = CATEGORY,
@@ -537,8 +509,8 @@ class OperationValidationServiceTest {
         val WORKSPACE: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-000000000001")
         val OTHER_WORKSPACE: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-000000000002")
         val OPERATION: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-456789abcdef")
-        val NOW: OffsetDateTime = OffsetDateTime.parse("2026-03-16T09:00:00+01:00")
-        val NOW_INSTANT: Instant = NOW.toInstant()
+        val NOW_INSTANT: Instant = Instant.parse("2026-03-16T08:00:00Z")
+        val PLANNED_AT: OffsetDateTime = OffsetDateTime.parse("2099-01-01T00:00:00+01:00")
         val OCCURRED_AT: OffsetDateTime = OffsetDateTime.parse("2026-03-15T14:30:00+01:00")
         val ACCOUNT: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000aaaa")
         val CATEGORY: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-00000000bbbb")

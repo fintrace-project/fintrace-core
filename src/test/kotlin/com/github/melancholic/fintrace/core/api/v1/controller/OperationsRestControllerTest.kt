@@ -291,13 +291,14 @@ class OperationsRestControllerTest(
     }
 
     @Test
-    fun `rejects a revision dated in the future`() {
+    fun `accepts a revision dated in the future`() {
         val id = createdId()
 
         mvc.perform(reviseRequest(id, occurredAt = "2099-01-01T00:00:00+01:00"))
-            .andExpect(status().isBadRequest)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.occurredAt").value("2099-01-01T00:00:00+01:00"))
 
-        assertEquals(1, eventCount())
+        assertEquals(2, eventCount())
     }
 
     @Test

@@ -33,7 +33,7 @@ class TransfersRestController(
         ApiResponse(responseCode = "201", description = "Created; `Location` points at it"),
         ApiResponse(
             responseCode = "400",
-            description = "Malformed body, `occurredAt` in the future, an amount that is not positive, or both legs on one account"
+            description = "Malformed body, an amount that is not positive, or both legs on one account"
         ),
         ApiResponse(responseCode = "404", description = "No such account in this workspace"),
         ApiResponse(responseCode = "409", description = "An account is archived, or the workspace is"),
@@ -77,7 +77,7 @@ class TransfersRestController(
         ApiResponse(responseCode = "200", description = "Revised; body carries the new state"),
         ApiResponse(
             responseCode = "400",
-            description = "Malformed body, `occurredAt` in the future, an amount that is not positive, or both legs on one account"
+            description = "Malformed body, an amount that is not positive, or both legs on one account"
         ),
         ApiResponse(responseCode = "404", description = "No such transfer or account in this workspace"),
         ApiResponse(

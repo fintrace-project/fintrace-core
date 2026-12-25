@@ -335,12 +335,15 @@ class TransferCommandIntegrationTest(
     }
 
     @Test
-    fun `rejects a transfer dated in the future`() {
-        assertFailsWith<ValidationError> {
-            facade.processCommand(create(occurredAt = OffsetDateTime.now().plusDays(1)))
-        }
+    fun `accepts a transfer dated in the future, created or revised`() {
+        val planned = OffsetDateTime.parse("2099-01-01T00:00:00+01:00")
 
-        assertEquals(0, count("t_events"))
+        val created = facade.processCommand(create(occurredAt = planned))
+        assertEquals(listOf(planned, planned), legs().map { it.occurredAt })
+
+        facade.processCommand(revise(created.id, occurredAt = planned.plusDays(1)))
+        assertEquals(listOf(planned.plusDays(1), planned.plusDays(1)), legs().map { it.occurredAt })
+        assertEquals(2, count("t_events"))
     }
 
     @Test
