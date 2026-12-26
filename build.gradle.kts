@@ -112,6 +112,11 @@ tasks.build {
     dependsOn(generateOpenApi)
 }
 
+// Named because the test sources hold a second main, OpenApiSpecWriter's.
+tasks.bootTestRun {
+    mainClass = "com.github.melancholic.fintrace.core.TestFintraceCoreApplicationKt"
+}
+
 tasks.jar {
     enabled = false
 }

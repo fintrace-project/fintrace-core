@@ -8,9 +8,11 @@ Kotlin, Spring Boot 4, Java 25, PostgreSQL 18.
 
 ## Try it
 
-You need JDK 25 and Docker. In your IDE, run `main` in
-`src/test/kotlin/com/github/melancholic/fintrace/core/TestFintraceCoreApplication.kt`. It starts Core with
-its own PostgreSQL in a container.
+You need JDK 25 and Docker. PostgreSQL starts in a container by itself:
+
+```bash
+./gradlew bootTestRun
+```
 
 - Swagger UI: <http://localhost:8080/swagger-ui.html>
 - Health: <http://localhost:8080/actuator/health>
@@ -19,8 +21,8 @@ Without an identity provider, those pages work but every API call answers 401. T
 `FINTRACE_OAUTH2_ISSUER_URI` to an OpenID Connect issuer (fintrace uses Keycloak). Its tokens need
 `fintrace-core` in `aud` and the realm role `fintrace:user`; `/admin/**` needs `fintrace:admin`.
 
-Started this way, Core uses fixed test exchange rates, and its database is gone when it stops.
-`./gradlew bootRun` does not work, as it has no database.
+`bootTestRun` uses fixed test exchange rates, and its database is gone when it stops. `bootRun` does not
+work, as it has no database.
 
 ## Build and test
 
