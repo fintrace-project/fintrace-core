@@ -45,7 +45,7 @@ dependencies {
     implementation("io.github.oshai:kotlin-logging-jvm:8.0.4")
     implementation("tools.jackson.module:jackson-module-kotlin")
     // UUIDv7 — the JDK has no v7 factory, and ids must be generated here rather than by the database so that a full rebuild reproduces them exactly.
-    implementation("com.fasterxml.uuid:java-uuid-generator:5.1.0")
+    implementation("com.fasterxml.uuid:java-uuid-generator:5.2.0")
     implementation("org.mapstruct:mapstruct:$mapstructVersion")
     kapt("org.mapstruct:mapstruct-processor:$mapstructVersion")
     runtimeOnly("org.postgresql:postgresql")
