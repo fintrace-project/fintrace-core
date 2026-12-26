@@ -25,6 +25,7 @@ class TransferValidationServiceImpl(
 ) : TransferValidationService {
 
     override fun validate(command: CreateTransferCommand) {
+        checkIdIsFree(command)
         checkAmounts(command)
         checkAccounts(command)
         checkAccountOnCreate(command.workspaceId, command.sourceAccountId)
@@ -90,6 +91,13 @@ class TransferValidationServiceImpl(
     private fun checkAccounts(command: TransferStateCommand<*>) {
         if (command.sourceAccountId == command.targetAccountId) {
             throw ValidationError("A transfer's source and target accounts must differ", "target.accountId")
+        }
+    }
+
+    private fun checkIdIsFree(command: CreateTransferCommand) {
+        val id = command.id ?: return
+        if (operationProjectionDAO.existsTransferById(command.workspaceId, id)) {
+            throw ActionConflictException(CoreErrorCode.ID_TAKEN, "Couldn't create transfer '$id': that id is already taken")
         }
     }
 }

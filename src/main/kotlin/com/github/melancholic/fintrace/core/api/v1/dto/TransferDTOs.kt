@@ -1,5 +1,6 @@
 package com.github.melancholic.fintrace.core.api.v1.dto
 
+import com.github.melancholic.fintrace.core.validation.UUIDv7
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Positive
@@ -10,6 +11,8 @@ import java.time.OffsetDateTime
 import java.util.*
 
 data class CreateTransferRequest(
+    @UUIDv7
+    val transferId: UUID? = null,
     @NotNull
     val occurredAt: OffsetDateTime,
     @Valid

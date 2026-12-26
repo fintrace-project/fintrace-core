@@ -35,6 +35,7 @@ class CategoryValidationServiceImpl(
 ) : CategoryValidationService {
 
     override fun validate(createCommand: CreateCategoryCommand) {
+        checkIdIsFree(createCommand)
         checkName(createCommand.name)
         checkIcon(createCommand.icon)
 
@@ -191,6 +192,13 @@ class CategoryValidationServiceImpl(
             CoreErrorCode.CATEGORY_PARENT_REFUSED,
             "Can't nest a category under an $ROOT_OTHERS_CAT_NAME category",
         )
+
+    private fun checkIdIsFree(command: CreateCategoryCommand) {
+        val id = command.id ?: return
+        if (categoryDAO.getByIdAsOptional(command.workspaceId, id).isPresent) {
+            throw ActionConflictException(CoreErrorCode.ID_TAKEN, "Couldn't create category '$id': that id is already taken")
+        }
+    }
 
     private companion object {
         val NAME_REGEX = Regex(CATEGORY_NAME_PATTERN)

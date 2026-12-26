@@ -7,8 +7,12 @@ import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.OperationProjectionDAO
+import com.github.melancholic.fintrace.core.exception.ActionConflictException
+import com.github.melancholic.fintrace.core.exception.CoreErrorCode
+import com.github.melancholic.fintrace.core.util.UUIDv7Generator
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
@@ -139,6 +143,63 @@ class TransfersRestControllerTest(
     }
 
     @Test
+    fun `keeps the id the caller chose`() {
+        val transferId = UUIDv7Generator().nextUUID()
+
+        mvc.perform(createRequest(transferId = transferId))
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.id").value(transferId.toString()))
+
+        mvc.perform(get("$transfersPath/$transferId").with(user(USER))).andExpect(status().isOk)
+    }
+
+    @Test
+    fun `rejects a caller's id that is not a version 7 UUID`() {
+        mvc.perform(createRequest(transferId = UUID.randomUUID()))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+            .andExpect(jsonPath("$.errors[0].field").value("transferId"))
+
+        assertEquals(0, eventCount())
+    }
+
+    @Test
+    fun `answers a repeated create with ID_TAKEN and writes nothing`() {
+        val transferId = UUIDv7Generator().nextUUID()
+        mvc.perform(createRequest(transferId = transferId)).andExpect(status().isCreated)
+
+        mvc.perform(createRequest(transferId = transferId, sourceAmount = "99.0000"))
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.code").value("ID_TAKEN"))
+
+        assertEquals(1, eventCount())
+        assertEquals(2, legCount())
+        assertEquals(BigDecimal("-100.0000"), storedAmount(euroAccount))
+    }
+
+    @Test
+    fun `answers a repeat with ID_TAKEN even when an account was archived since`() {
+        val transferId = UUIDv7Generator().nextUUID()
+        mvc.perform(createRequest(transferId = transferId)).andExpect(status().isCreated)
+        jdbc.sql("UPDATE t_accounts SET archived = true WHERE id = :id").param("id", euroAccount).update()
+
+        mvc.perform(createRequest(transferId = transferId))
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.code").value("ID_TAKEN"))
+    }
+
+    @Test
+    fun `storage refuses a second pair of legs under one transfer id`() {
+        val transferId = UUID.randomUUID()
+        seedTransfer(transferId)
+
+        val error = assertThrows<ActionConflictException> { seedTransfer(transferId) }
+
+        assertEquals(CoreErrorCode.ID_TAKEN, error.code)
+        assertEquals(2, legCount())
+    }
+
+    @Test
     fun `rejects a business time without an offset`() {
         mvc.perform(createRequest(occurredAt = "2026-03-15T14:30:00")).andExpect(status().isBadRequest)
 
@@ -245,11 +306,12 @@ class TransfersRestControllerTest(
         targetAccountId: UUID = this.poundAccount,
         targetAmount: String = "85.0000",
         occurredAt: String = OCCURRED_AT,
+        transferId: UUID? = null,
     ) = post(transfersPath)
         .with(user(USER))
         .with(csrf())
         .contentType(MediaType.APPLICATION_JSON)
-        .content(body(sourceAccountId, sourceAmount, targetAccountId, targetAmount, occurredAt))
+        .content(body(sourceAccountId, sourceAmount, targetAccountId, targetAmount, occurredAt, transferId))
 
     private fun reviseRequest(
         transferId: UUID,
@@ -271,8 +333,10 @@ class TransfersRestControllerTest(
         targetAccountId: UUID = this.poundAccount,
         targetAmount: String = "85.0000",
         occurredAt: String = OCCURRED_AT,
+        transferId: UUID? = null,
     ) = """
-        {"occurredAt":"$occurredAt",
+        {${transferId?.let { "\"transferId\":\"$it\"," }.orEmpty()}
+         "occurredAt":"$occurredAt",
          "source":{"accountId":"$sourceAccountId","amount":"$sourceAmount"},
          "target":{"accountId":"$targetAccountId","amount":"$targetAmount"},
          "comment":"rent"}

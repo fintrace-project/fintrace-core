@@ -24,6 +24,7 @@ class OperationValidationServiceImpl(
     private val categoryDAO: CategoryProjectionDAO
 ) : OperationValidationService {
     override fun validate(command: CreateOperationCommand) {
+        checkIdIsFree(command)
         checkKind(command)
         checkAmount(command)
         checkAccountOnCreate(command)
@@ -40,6 +41,13 @@ class OperationValidationServiceImpl(
 
     override fun validate(command: CancelOperationCommand) {
         checkTransfer(command.workspaceId, command.operationId)
+    }
+
+    private fun checkIdIsFree(command: CreateOperationCommand) {
+        val id = command.id ?: return
+        if (projectionDAO.getByIdAsOptional(command.workspaceId, id).isPresent) {
+            throw ActionConflictException(CoreErrorCode.ID_TAKEN, "Couldn't create operation '$id': that id is already taken")
+        }
     }
 
     private fun checkKind(operation: OperationStateCommand<*>) {

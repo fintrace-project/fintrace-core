@@ -50,6 +50,7 @@ class CategoryFacadeImpl(
         return commandFacade.processCommand(
             CreateCategoryCommand.custom(
                 workspaceId = workspace.id,
+                id = request.id,
                 parentId = parent.id,
                 kind = parent.kind,
                 name = request.name,

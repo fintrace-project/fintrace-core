@@ -2,6 +2,7 @@ package com.github.melancholic.fintrace.core.api.v1.dto
 
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.entity.CategorySystemCode
+import com.github.melancholic.fintrace.core.validation.UUIDv7
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.CATEGORY_NAME_PATTERN
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.MAX_ICON_LENGTH
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.MAX_NAME_LENGTH
@@ -17,6 +18,8 @@ import java.time.Instant
 import java.util.*
 
 data class CreateCategoryRequest(
+    @UUIDv7
+    val id: UUID? = null,
     @CodePointLength(max = MAX_NAME_LENGTH)
     @NotBlank
     @Pattern(regexp = CATEGORY_NAME_PATTERN)

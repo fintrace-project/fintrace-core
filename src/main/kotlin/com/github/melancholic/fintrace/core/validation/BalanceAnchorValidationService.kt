@@ -23,6 +23,7 @@ class BalanceAnchorValidationServiceImpl(
     private val timestampProvider: TimestampProvider
 ) : BalanceAnchorValidationService {
     override fun validate(command: CreateBalanceAnchorCommand) {
+        checkIdIsFree(command)
         checkAccount(command)
         checkOccurredAt(command)
     }
@@ -58,6 +59,13 @@ class BalanceAnchorValidationServiceImpl(
         val account = accountDAO.getById(command.workspaceId, command.accountId)
         if (account.archived) {
             throw ActionConflictException(CoreErrorCode.ACCOUNT_ARCHIVED, "Couldn't manage balance anchor: account shouldn't be archived")
+        }
+    }
+
+    private fun checkIdIsFree(command: CreateBalanceAnchorCommand) {
+        val id = command.id ?: return
+        if (projectionDAO.exists(command.workspaceId, id)) {
+            throw ActionConflictException(CoreErrorCode.ID_TAKEN, "Couldn't create balance anchor '$id': that id is already taken")
         }
     }
 }

@@ -11,6 +11,7 @@ import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.entity.CategorySystemCode
 import com.github.melancholic.fintrace.core.domain.projection.CategoryProjection
 import com.github.melancholic.fintrace.core.exception.CoreErrorCode
+import com.github.melancholic.fintrace.core.util.UUIDv7Generator
 import com.github.melancholic.fintrace.core.util.getInstant
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -74,6 +75,51 @@ class OperationsRestControllerTest(
             .andExpect(jsonPath("$.amount").value(1234.5600))
             .andExpect(jsonPath("$.occurredAt").value(OCCURRED_AT))
             .andExpect(jsonPath("$.recordedAt").exists())
+    }
+
+    @Test
+    fun `keeps the id the caller chose`() {
+        val id = UUIDv7Generator().nextUUID()
+
+        mvc.perform(createRequest(id = id))
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.id").value(id.toString()))
+
+        mvc.perform(get("$operationsPath/$id").with(user(USER))).andExpect(status().isOk)
+    }
+
+    @Test
+    fun `rejects a caller's id that is not a version 7 UUID`() {
+        mvc.perform(createRequest(id = UUID.randomUUID()))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+            .andExpect(jsonPath("$.errors[0].field").value("id"))
+
+        assertEquals(0, eventCount())
+    }
+
+    @Test
+    fun `answers a repeated create with ID_TAKEN and writes nothing`() {
+        val id = UUIDv7Generator().nextUUID()
+        mvc.perform(createRequest(id = id)).andExpect(status().isCreated)
+
+        mvc.perform(createRequest(id = id, amount = "99.0000"))
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.code").value("ID_TAKEN"))
+
+        assertEquals(1, eventCount())
+        assertEquals(BigDecimal("-1234.5600"), storedAmount(id))
+    }
+
+    @Test
+    fun `answers a repeat with ID_TAKEN even when its account was archived since`() {
+        val id = UUIDv7Generator().nextUUID()
+        mvc.perform(createRequest(id = id)).andExpect(status().isCreated)
+        archive(accountId)
+
+        mvc.perform(createRequest(id = id))
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.code").value("ID_TAKEN"))
     }
 
     @Test
@@ -533,11 +579,15 @@ class OperationsRestControllerTest(
             .andExpect(status().isUnauthorized)
     }
 
-    private fun createRequest(amount: String = "1234.5600", occurredAt: String = OCCURRED_AT,) = post(operationsPath)
+    private fun createRequest(
+        amount: String = "1234.5600",
+        occurredAt: String = OCCURRED_AT,
+        id: UUID? = null,
+    ) = post(operationsPath)
         .with(user(USER))
         .with(csrf())
         .contentType(MediaType.APPLICATION_JSON)
-        .content(body(amount, occurredAt))
+        .content(body(amount, occurredAt, id))
 
     private fun reviseRequest(
         operationId: UUID,
@@ -598,9 +648,12 @@ class OperationsRestControllerTest(
         .query(BigDecimal::class.java).single()
 
     /** The request carries a magnitude plus a kind; the sign is Core's business (§4.13). */
-    private fun body(amount: String = "1234.5600", occurredAt: String = OCCURRED_AT) =
-        """
-		{"amount":"$amount","occurredAt":"$occurredAt","kind":"EXPENSE",
+    private fun body(
+        amount: String = "1234.5600",
+        occurredAt: String = OCCURRED_AT,
+        id: UUID? = null,
+    ) = """
+		{${id?.let { "\"id\":\"$it\"," }.orEmpty()}"amount":"$amount","occurredAt":"$occurredAt","kind":"EXPENSE",
 		 "accountId":"$accountId","categoryId":"$categoryId","comment":null}
 		"""
 

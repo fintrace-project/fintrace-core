@@ -1,6 +1,8 @@
 package com.github.melancholic.fintrace.core.validation
 
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
+import com.github.melancholic.fintrace.core.exception.ActionConflictException
+import com.github.melancholic.fintrace.core.exception.CoreErrorCode
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.exception.ValidationError
 import com.github.melancholic.fintrace.core.service.IconRegistry
@@ -18,6 +20,8 @@ interface AccountValidationService {
         includeArchived: Boolean,
         fieldName: String,
     )
+
+    fun checkIdIsFree(workspaceId: UUID, id: UUID?)
 
     fun checkName(name: String?)
     fun checkIcon(icon: String?)
@@ -43,6 +47,12 @@ class AccountValidationServiceImpl(
     ) {
         if (!accountDAO.allExists(workspaceId, accountIds, includeArchived)) {
             throw ValidationError("Not all accounts found (workspaceId='$workspaceId', accountIds=$accountIds)", fieldName)
+        }
+    }
+
+    override fun checkIdIsFree(workspaceId: UUID, id: UUID?) {
+        if (id != null && accountDAO.exists(workspaceId, id)) {
+            throw ActionConflictException(CoreErrorCode.ID_TAKEN, "Couldn't create account '$id': that id is already taken")
         }
     }
 

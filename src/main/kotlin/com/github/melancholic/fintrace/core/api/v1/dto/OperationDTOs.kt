@@ -1,6 +1,7 @@
 package com.github.melancholic.fintrace.core.api.v1.dto
 
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
+import com.github.melancholic.fintrace.core.validation.UUIDv7
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Positive
 import org.hibernate.validator.constraints.Length
@@ -10,6 +11,8 @@ import java.time.OffsetDateTime
 import java.util.*
 
 data class CreateOperationRequest(
+    @UUIDv7
+    val id: UUID? = null,
     @Positive
     @NotNull
     val amount: BigDecimal,

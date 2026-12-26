@@ -52,7 +52,16 @@ class TransferLoaderTest(
 
     @Test
     fun `refuses a transfer whose leg points elsewhere`() {
-        jdbc.sql("UPDATE t_operations SET counterpart_id = id WHERE transfer_id = :transferId AND amount > 0")
+        // Elsewhere on the same side: idx_t_operations_transfer_id_leg refuses two legs that both have id < counterpart_id
+        jdbc.sql(
+            """
+            UPDATE t_operations
+            SET counterpart_id = CASE WHEN id < counterpart_id THEN :highest ELSE :lowest END
+            WHERE transfer_id = :transferId AND amount > 0
+            """
+        )
+            .param("highest", UUID(-1, -1))
+            .param("lowest", UUID(0, 0))
             .param("transferId", transferId)
             .update()
 

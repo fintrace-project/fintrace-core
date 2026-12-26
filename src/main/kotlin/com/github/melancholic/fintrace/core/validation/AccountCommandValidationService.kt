@@ -7,9 +7,9 @@ import com.github.melancholic.fintrace.core.exception.ValidationError
 import org.springframework.stereotype.Service
 
 interface AccountCommandValidationService {
-    fun validate(account: CreateAccountCommand)
-    fun validate(account: ReviseAccountCommand)
-    fun validate(account: SetAccountArchivedCommand)
+    fun validate(command: CreateAccountCommand)
+    fun validate(command: ReviseAccountCommand)
+    fun validate(command: SetAccountArchivedCommand)
 }
 
 @Service
@@ -17,22 +17,23 @@ class AccountCommandValidationServiceImpl(
     private val accountValidationService: AccountValidationService
 ) : AccountCommandValidationService {
 
-    override fun validate(account: CreateAccountCommand) {
-        accountValidationService.checkName(account.name)
-        accountValidationService.checkIcon(account.icon)
-        CurrencyValidator.requireKnown(account.currency, "currency")
-        if (account.initialBalance != null && account.initialBalanceAt == null) {
+    override fun validate(command: CreateAccountCommand) {
+        accountValidationService.checkIdIsFree(command.workspaceId, command.id)
+        accountValidationService.checkName(command.name)
+        accountValidationService.checkIcon(command.icon)
+        CurrencyValidator.requireKnown(command.currency, "currency")
+        if (command.initialBalance != null && command.initialBalanceAt == null) {
             throw ValidationError("'initialBalanceAt' is required with 'initialBalance'", "initialBalanceAt")
         }
     }
 
-    override fun validate(account: ReviseAccountCommand) {
-        accountValidationService.checkExists(account.workspaceId, account.accountId)
-        accountValidationService.checkName(account.name)
-        accountValidationService.checkIcon(account.icon)
+    override fun validate(command: ReviseAccountCommand) {
+        accountValidationService.checkExists(command.workspaceId, command.accountId)
+        accountValidationService.checkName(command.name)
+        accountValidationService.checkIcon(command.icon)
     }
 
-    override fun validate(account: SetAccountArchivedCommand) {
-        accountValidationService.checkExists(account.workspaceId, account.accountId)
+    override fun validate(command: SetAccountArchivedCommand) {
+        accountValidationService.checkExists(command.workspaceId, command.accountId)
     }
 }

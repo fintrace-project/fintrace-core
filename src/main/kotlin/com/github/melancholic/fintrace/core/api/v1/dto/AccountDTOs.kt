@@ -1,5 +1,6 @@
 package com.github.melancholic.fintrace.core.api.v1.dto
 
+import com.github.melancholic.fintrace.core.validation.UUIDv7
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.ACCOUNT_NAME_PATTERN
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.CURRENCY_PATTERN
 import com.github.melancholic.fintrace.core.validation.ValidationConstants.MAX_ICON_LENGTH
@@ -13,6 +14,8 @@ import java.time.Instant
 import java.util.*
 
 data class CreateAccountRequest(
+    @UUIDv7
+    val id: UUID? = null,
     @CodePointLength(max = MAX_NAME_LENGTH)
     @NotBlank
     @Pattern(regexp = ACCOUNT_NAME_PATTERN)

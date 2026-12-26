@@ -43,6 +43,7 @@ class OperationsRestController(
         val projection: OperationProjection = commandFacade.processCommand(
             CreateOperationCommand(
                 workspaceId = workspaceId,
+                id = request.id,
                 occurredAt = request.occurredAt,
                 accountId = request.accountId,
                 amount = request.amount,

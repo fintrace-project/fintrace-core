@@ -6,6 +6,7 @@ import com.github.melancholic.fintrace.core.api.v1.dto.CreateWorkspaceRequest
 import com.github.melancholic.fintrace.core.dao.UsersDAO
 import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
 import com.github.melancholic.fintrace.core.facade.WorkspaceFacade
+import com.github.melancholic.fintrace.core.util.UUIDv7Generator
 import com.github.melancholic.fintrace.core.validation.NameExamples
 import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.hasItem
@@ -83,6 +84,23 @@ class CategoriesRestControllerTest(
             .andExpect(jsonPath("$.archived").value(false))
             .andExpect(jsonPath("$.systemCode").value(nullValue()))
             .andExpect(jsonPath("$.parentId").value(expenseRootId().toString()))
+    }
+
+    @Test
+    fun `keeps the caller's id and answers a repeat with ID_TAKEN even when the parent was archived since`() {
+        val id = UUIDv7Generator().nextUUID()
+        val food = createdId(parent = expenseRootId(), name = "Food")
+        mvc.perform(createRequest(parent = food, name = "Cafes", id = id))
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.id").value(id.toString()))
+        jdbc.sql("UPDATE t_categories SET archived = true WHERE id = :id").param("id", food).update()
+        val before = count()
+
+        mvc.perform(createRequest(parent = food, name = "Cafes", id = id))
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.code").value("ID_TAKEN"))
+
+        assertEquals(before, count())
     }
 
     @Test
@@ -433,10 +451,11 @@ class CategoriesRestControllerTest(
     private fun createRequest(
         parent: UUID,
         name: String,
-        icon: String? = null
+        icon: String? = null,
+        id: UUID? = null,
     ) = post(categoriesPath).with(user(USER)).with(csrf())
         .contentType(MediaType.APPLICATION_JSON)
-        .content(body(parent, name, icon))
+        .content(body(parent, name, icon, id))
 
     private fun reviseRequest(
         id: UUID,
@@ -461,12 +480,14 @@ class CategoriesRestControllerTest(
     private fun body(
         parent: UUID,
         name: String,
-        icon: String? = null
-    ) = if (icon == null) {
-        """{"name":"$name","parentId":"$parent"}"""
-    } else {
-        """{"name":"$name","parentId":"$parent","icon":"$icon"}"""
-    }
+        icon: String? = null,
+        id: UUID? = null,
+    ) = listOfNotNull(
+        id?.let { """"id":"$it"""" },
+        """"name":"$name"""",
+        """"parentId":"$parent"""",
+        icon?.let { """"icon":"$it"""" },
+    ).joinToString(",", "{", "}")
 
     private fun createdId(parent: UUID, name: String): UUID = idOf(
         mvc.perform(createRequest(parent, name)).andExpect(status().isCreated).andReturn().response.contentAsString

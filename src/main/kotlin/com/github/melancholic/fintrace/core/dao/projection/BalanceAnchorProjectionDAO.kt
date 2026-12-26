@@ -25,16 +25,18 @@ interface BalanceAnchorProjectionDAO : ProjectionDAO<BalanceAnchorProjection> {
     fun getById(
         workspaceId: UUID,
         accountId: UUID,
-        anchorId: UUID
+        anchorId: UUID,
     ): BalanceAnchorProjection
+
     fun isLast(requested: BalanceAnchorProjection): Boolean
     fun latestOccurredAt(workspaceId: UUID, accountId: UUID): Optional<Instant>
+    fun exists(workspaceId: UUID, anchorId: UUID): Boolean
 }
 
 @Repository
 class BalanceAnchorProjectionDAOImpl(
     private val jdbc: JdbcClient,
-    private val rowMapper: BalanceAnchorProjectionRowMapper
+    private val rowMapper: BalanceAnchorProjectionRowMapper,
 ) : BalanceAnchorProjectionDAO {
 
     override fun create(projection: BalanceAnchorProjection): UUID = try {
@@ -68,7 +70,7 @@ class BalanceAnchorProjectionDAOImpl(
     override fun getById(
         workspaceId: UUID,
         accountId: UUID,
-        anchorId: UUID
+        anchorId: UUID,
     ): BalanceAnchorProjection = jdbc.sql(SELECT_BY_WORKSPACE_ACCOUNT_ANCHOR)
         .param("workspaceId", workspaceId)
         .param("accountId", accountId)
@@ -76,7 +78,7 @@ class BalanceAnchorProjectionDAOImpl(
         .query(rowMapper).optional()
         .orElseThrow {
             NotFoundEntityException(
-                "Balance Anchor not found for account (workspaceId='$workspaceId', accountId='$accountId', anchorId='$anchorId')"
+                "Balance Anchor not found for account (workspaceId='$workspaceId', accountId='$accountId', anchorId='$anchorId')",
             )
         }
 
@@ -106,6 +108,12 @@ class BalanceAnchorProjectionDAOImpl(
             .param("ids", ids)
             .update()
     }
+
+    override fun exists(workspaceId: UUID, anchorId: UUID): Boolean = jdbc.sql(CHECK_EXISTS)
+        .param("id", anchorId)
+        .param("workspaceId", workspaceId)
+        .query(Boolean::class.java)
+        .single()
 
     companion object {
         const val TABLE_NAME = "t_balance_anchors"
@@ -154,6 +162,10 @@ class BalanceAnchorProjectionDAOImpl(
             DELETE from $TABLE_NAME WHERE workspace_id = :workspaceId
         """
 
-        const val DELETE_BY_IDS_AND_WORKSPACE = DELETE_BY_WORKSPACE + " AND id IN (:ids)"
+        const val DELETE_BY_IDS_AND_WORKSPACE = "$DELETE_BY_WORKSPACE AND id IN (:ids)"
+
+        const val CHECK_EXISTS = """
+            SELECT EXISTS(SELECT 1 FROM $TABLE_NAME WHERE workspace_id = :workspaceId AND id = :id)
+        """
     }
 }

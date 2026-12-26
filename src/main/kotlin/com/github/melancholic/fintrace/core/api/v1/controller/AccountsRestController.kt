@@ -59,6 +59,7 @@ class AccountsRestController(
         val projection: AccountProjection = commandFacade.processCommand(
             CreateAccountCommand(
                 workspaceId = workspaceId,
+                id = request.id,
                 name = request.name,
                 currency = request.currency,
                 icon = request.icon,

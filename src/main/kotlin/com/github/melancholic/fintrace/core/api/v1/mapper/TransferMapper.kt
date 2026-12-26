@@ -34,6 +34,7 @@ interface TransferMapper {
 
     fun toCommand(workspaceId: UUID, request: CreateTransferRequest) = CreateTransferCommand(
         workspaceId = workspaceId,
+        id = request.transferId,
         occurredAt = request.occurredAt,
         sourceAccountId = request.source.accountId,
         sourceAmount = request.source.amount,

@@ -6,6 +6,7 @@ import com.github.melancholic.fintrace.core.TestcontainersConfiguration
 import com.github.melancholic.fintrace.core.dao.UsersDAO
 import com.github.melancholic.fintrace.core.dao.WorkspaceDAO
 import com.github.melancholic.fintrace.core.dao.projection.AccountProjectionDAO
+import com.github.melancholic.fintrace.core.util.UUIDv7Generator
 import com.github.melancholic.fintrace.core.validation.NameExamples
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.BeforeEach
@@ -62,6 +63,20 @@ class AccountsRestControllerTest(
             .andExpect(jsonPath("$.icon").value("icon.finance.wallet"))
             .andExpect(jsonPath("$.archived").value(false))
             .andExpect(jsonPath("$.recordedAt").exists())
+    }
+
+    @Test
+    fun `keeps the caller's id and answers a repeat with ID_TAKEN`() {
+        val id = UUIDv7Generator().nextUUID()
+        mvc.perform(createRequest(body(name = "wallet", id = id)))
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.id").value(id.toString()))
+
+        mvc.perform(createRequest(body(name = "other", id = id)))
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.code").value("ID_TAKEN"))
+
+        assertEquals(1, count())
     }
 
     @Test
@@ -316,8 +331,10 @@ class AccountsRestControllerTest(
         currency: String = "EUR",
         icon: String? = null,
         initialBalance: String? = null,
+        id: UUID? = null,
     ): String {
         val fields = mutableListOf(""""name":"$name""" + '"', """"currency":"$currency""" + '"')
+        if (id != null) fields += """"id":"$id""" + '"'
         if (icon != null) fields += """"icon":"$icon""" + '"'
         if (initialBalance != null) fields += """"initialBalance":$initialBalance"""
         return fields.joinToString(",", "{", "}")

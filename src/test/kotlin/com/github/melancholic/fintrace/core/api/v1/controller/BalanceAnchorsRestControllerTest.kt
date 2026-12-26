@@ -10,6 +10,7 @@ import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
 import com.github.melancholic.fintrace.core.dao.projection.OperationProjectionDAO
 import com.github.melancholic.fintrace.core.domain.entity.OperationKind
 import com.github.melancholic.fintrace.core.domain.projection.OperationProjection
+import com.github.melancholic.fintrace.core.util.UUIDv7Generator
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -76,6 +77,21 @@ class BalanceAnchorsRestControllerTest(
             .andExpect(jsonPath("$.accountId").value(accountId.toString()))
             .andExpect(jsonPath("$.value").value(1500.0000))
             .andExpect(jsonPath("$.recordedAt").exists())
+    }
+
+    @Test
+    fun `keeps the caller's id and answers a repeat with ID_TAKEN even when the account was archived since`() {
+        val id = UUIDv7Generator().nextUUID()
+        mvc.perform(createRequest(id = id))
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.id").value(id.toString()))
+        archive(accountId)
+
+        mvc.perform(createRequest(id = id))
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.code").value("ID_TAKEN"))
+
+        assertEquals(1, count())
     }
 
     @Test
@@ -265,12 +281,12 @@ class BalanceAnchorsRestControllerTest(
         mvc.perform(get(anchorsPath)).andExpect(status().isUnauthorized)
     }
 
-    private fun createRequest(value: String = "100.0000") = post(anchorsPath)
+    private fun createRequest(value: String = "100.0000", id: UUID? = null) = post(anchorsPath)
         .param("timeZone", CALLER_ZONE.id)
         .with(user(USER))
         .with(csrf())
         .contentType(MediaType.APPLICATION_JSON)
-        .content(body(value))
+        .content(body(value, id))
 
     private fun createdId(value: String = "100.0000"): UUID = UUID.fromString(
         idOf(mvc.perform(createRequest(value)).andExpect(status().isCreated).andReturn().response.contentAsString)
@@ -293,7 +309,7 @@ class BalanceAnchorsRestControllerTest(
         )
     )
 
-    private fun body(value: String = "100.0000") = """{"value":"$value"}"""
+    private fun body(value: String = "100.0000", id: UUID? = null) = """{${id?.let { "\"id\":\"$it\"," }.orEmpty()}"value":"$value"}"""
 
     private fun idOf(json: String) = Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(json)!!.groupValues[1]
 

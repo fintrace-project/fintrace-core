@@ -3611,6 +3611,10 @@
       "CreateTransferRequest" : {
         "type" : "object",
         "properties" : {
+          "transferId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
           "occurredAt" : {
             "type" : "string",
             "format" : "date-time"
@@ -3630,6 +3634,10 @@
       "CreateOperationRequest" : {
         "type" : "object",
         "properties" : {
+          "id" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
           "amount" : {
             "type" : "number",
             "minimum" : 0
@@ -4038,6 +4046,10 @@
       "CreateCategoryRequest" : {
         "type" : "object",
         "properties" : {
+          "id" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
           "name" : {
             "type" : "string",
             "minLength" : 1,
@@ -4140,6 +4152,10 @@
       "CreateAccountRequest" : {
         "type" : "object",
         "properties" : {
+          "id" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
           "name" : {
             "type" : "string",
             "minLength" : 1,
@@ -4162,6 +4178,10 @@
       "CreateBalanceAnchorRequest" : {
         "type" : "object",
         "properties" : {
+          "id" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
           "value" : {
             "type" : "number"
           }

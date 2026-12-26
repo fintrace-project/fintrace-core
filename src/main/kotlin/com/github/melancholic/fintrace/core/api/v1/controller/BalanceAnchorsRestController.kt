@@ -51,6 +51,7 @@ class BalanceAnchorsRestController(
         val (projection, difference) = commandFacade.processCommand(
             CreateBalanceAnchorCommand(
                 workspaceId = workspaceId,
+                id = request.id,
                 accountId = accountId,
                 value = request.value,
                 occurredAt = timestampProvider.now().atZone(zone).toOffsetDateTime(),
