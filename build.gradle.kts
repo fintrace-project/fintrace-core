@@ -5,7 +5,7 @@ plugins {
     kotlin("plugin.spring") version "2.4.0"
     // MapStruct is an annotation processor with no KSP implementation, so kapt is the only route.
     kotlin("kapt") version "2.3.21"
-    id("org.springframework.boot") version "4.1.1"
+    id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
     id("com.diffplug.spotless") version "8.12.0"
     jacoco
