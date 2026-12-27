@@ -347,7 +347,7 @@ class OpenApiDocumentTest(
             mvc.perform(get("/v3/api-docs"))
                 .andExpect(jsonPath("$size.type").value(hasItem("integer")))
                 .andExpect(jsonPath("$size.minimum").value(hasItem(1)))
-                .andExpect(jsonPath("$size.maximum").value(hasItem(100)))
+                .andExpect(jsonPath("$size.maximum").value(hasItem(1000)))
                 .andExpect(jsonPath("$size.default").value(hasItem(50)))
                 .andExpect(jsonPath("$parameters[?(@.required == true && @.in == 'query')]").isEmpty)
             listOf("older", "newer", "at").forEach { cursor ->

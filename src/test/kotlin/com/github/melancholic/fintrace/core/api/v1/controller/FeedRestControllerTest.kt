@@ -357,14 +357,39 @@ class FeedRestControllerTest(
     }
 
     @Test
-    fun `size is between 1 and 100`() {
-        read("$workspaceFeed?size=1").andExpect(status().isOk)
-        read("$workspaceFeed?size=100").andExpect(status().isOk)
+    fun `size is between 1 and 1000 on both feeds`() {
+        listOf(workspaceFeed, accountFeed()).forEach { feed ->
+            read("$feed?size=1").andExpect(status().isOk)
+            read("$feed?size=1000").andExpect(status().isOk)
 
-        listOf(-5, 0, 101).forEach {
-            read("$workspaceFeed?size=$it")
-                .andExpect(status().isBadRequest)
-                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+            listOf(-5, 0, 1001).forEach {
+                read("$feed?size=$it")
+                    .andExpect(status().isBadRequest)
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                    .andExpect(jsonPath("$.errors[0].field").value("size"))
+            }
+        }
+    }
+
+    @Test
+    fun `both feeds answer 50 items when no size is asked for`() {
+        repeat(101) { operation(day(1), "-1.0000") }
+
+        read(workspaceFeed).andExpect(jsonPath("$.items.length()").value(50))
+        read(accountFeed()).andExpect(jsonPath("$.items.length()").value(50))
+    }
+
+    @Test
+    fun `a page of 1000 leaves the rest to the next`() {
+        repeat(1001) { operation(day(1), "-1.0000") }
+
+        listOf(workspaceFeed, accountFeed()).forEach { feed ->
+            val first = body("$feed?size=1000")
+            val second = body("$feed?size=1000&older=${older(first)}")
+
+            assertEquals(1000, days(first).size)
+            assertEquals(1, days(second).size)
+            assertNull(older(second))
         }
     }
 
