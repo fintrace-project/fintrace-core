@@ -10,6 +10,7 @@ import com.github.melancholic.fintrace.core.domain.command.SetAccountArchivedCom
 import com.github.melancholic.fintrace.core.domain.entity.FeedItemType
 import com.github.melancholic.fintrace.core.domain.entity.FeedRequest
 import com.github.melancholic.fintrace.core.domain.projection.AccountProjection
+import com.github.melancholic.fintrace.core.exception.ValidationError
 import com.github.melancholic.fintrace.core.facade.CommandFacade
 import com.github.melancholic.fintrace.core.facade.FeedFacade
 import com.github.melancholic.fintrace.core.facade.ProjectionFacade
@@ -27,6 +28,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.util.*
 
@@ -45,16 +47,20 @@ class AccountsRestController(
     @Operation(summary = "Create an account")
     @ApiResponses(
         ApiResponse(responseCode = "201", description = "Created; `Location` points at it"),
-        ApiResponse(responseCode = "400", description = "Malformed body, unknown currency, or a missing or unknown `timeZone`"),
+        ApiResponse(
+            responseCode = "400",
+            description = "Malformed body, unknown currency or `timeZone`, `initialBalance` with neither its time nor `timeZone`, " +
+                "or `initialBalanceAt` in the future or without `initialBalance`"
+        ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
         ApiResponse(responseCode = "409", description = "Workspace is archived"),
     )
     @PostMapping
     fun createNewAccount(
         @PathVariable("workspaceId") workspaceId: UUID,
-        @Parameter(description = "The caller's IANA time zone; an initial balance is dated now at its offset")
-        @RequestParam("timeZone") zone: ZoneId,
-        @Valid @RequestBody request: CreateAccountRequest
+        @Parameter(description = "The caller's IANA time zone; without `initialBalanceAt` an initial balance is dated now at its offset")
+        @RequestParam("timeZone", required = false) tz: ZoneId?,
+        @Valid @RequestBody request: CreateAccountRequest,
     ): ResponseEntity<AccountResponse> {
         val projection: AccountProjection = commandFacade.processCommand(
             CreateAccountCommand(
@@ -64,8 +70,9 @@ class AccountsRestController(
                 currency = request.currency,
                 icon = request.icon,
                 initialBalance = request.initialBalance,
-                initialBalanceAt = request.initialBalance?.let { timestampProvider.now().atZone(zone).toOffsetDateTime() },
-            )
+                initialBalanceAt = request.initialBalance?.let { resolveInitialBalance(request.initialBalanceAt, tz) }
+                    ?: request.initialBalanceAt,
+            ),
         )
 
         val location = MvcUriComponentsBuilder
@@ -79,6 +86,16 @@ class AccountsRestController(
             .body(mapper.toResponse(projection))
     }
 
+    private fun resolveInitialBalance(initialBalanceAt: OffsetDateTime?, timeZone: ZoneId?): OffsetDateTime {
+        if (initialBalanceAt != null) {
+            return initialBalanceAt
+        }
+        if (timeZone != null) {
+            return timestampProvider.now().atZone(timeZone).toOffsetDateTime()
+        }
+        throw ValidationError("Time zone must be set", "timeZone")
+    }
+
     @Operation(summary = "Fetch an account")
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "Found"),
@@ -87,7 +104,7 @@ class AccountsRestController(
     @GetMapping("/{accountId}")
     fun getAccount(
         @PathVariable("workspaceId") workspaceId: UUID,
-        @PathVariable("accountId") accountId: UUID
+        @PathVariable("accountId") accountId: UUID,
     ): ResponseEntity<AccountResponse> {
         val projection: AccountProjection = projectionFacade.getAccount(workspaceId, accountId)
         return ResponseEntity
@@ -102,7 +119,7 @@ class AccountsRestController(
     @GetMapping
     fun getAccount(
         @PathVariable("workspaceId") workspaceId: UUID,
-        @RequestParam(value = "includeArchived", required = false, defaultValue = "false") includeArchived: Boolean
+        @RequestParam(value = "includeArchived", required = false, defaultValue = "false") includeArchived: Boolean,
     ): ResponseEntity<ListResponse<AccountResponse>> {
         val projections: List<AccountProjection> = projectionFacade.getAllAccounts(workspaceId, includeArchived)
         return ResponseEntity
@@ -119,15 +136,15 @@ class AccountsRestController(
     fun reviseAccount(
         @PathVariable("workspaceId") workspaceId: UUID,
         @PathVariable("accountId") accountId: UUID,
-        @Valid @RequestBody request: UpdateAccountRequest
+        @Valid @RequestBody request: UpdateAccountRequest,
     ): ResponseEntity<AccountResponse> {
         val projection: AccountProjection = commandFacade.processCommand(
             ReviseAccountCommand(
                 workspaceId = workspaceId,
                 accountId = accountId,
                 name = request.name,
-                icon = request.icon
-            )
+                icon = request.icon,
+            ),
         )
 
         return ResponseEntity.ok(mapper.toResponse(projection))
@@ -147,8 +164,8 @@ class AccountsRestController(
             SetAccountArchivedCommand(
                 workspaceId = workspaceId,
                 accountId = accountId,
-                archived = true
-            )
+                archived = true,
+            ),
         )
         return ResponseEntity.ok(mapper.toResponse(projection))
     }
@@ -161,14 +178,14 @@ class AccountsRestController(
     @PostMapping("/{accountId}/restore")
     fun restoreAccount(
         @PathVariable("workspaceId") workspaceId: UUID,
-        @PathVariable("accountId") accountId: UUID
+        @PathVariable("accountId") accountId: UUID,
     ): ResponseEntity<AccountResponse> {
         val projection: AccountProjection = commandFacade.processCommand(
             SetAccountArchivedCommand(
                 workspaceId = workspaceId,
                 accountId = accountId,
-                archived = false
-            )
+                archived = false,
+            ),
         )
         return ResponseEntity.ok(mapper.toResponse(projection))
     }
@@ -178,7 +195,7 @@ class AccountsRestController(
         ApiResponse(responseCode = "200", description = "Newest first"),
         ApiResponse(
             responseCode = "400",
-            description = "Malformed cursor, more than one cursor, `size` out of range, or `from` not before `to`"
+            description = "Malformed cursor, more than one cursor, `size` out of range, or `from` not before `to`",
         ),
         ApiResponse(responseCode = "404", description = "No such account in this workspace"),
     )
@@ -187,7 +204,7 @@ class AccountsRestController(
         @PathVariable("workspaceId") workspaceId: UUID,
         @PathVariable("accountId") accountId: UUID,
         @Parameter(
-            schema = Schema(implementation = Int::class, minimum = "1", maximum = "${FeedServiceImpl.MAX_PAGE_SIZE}", defaultValue = "50")
+            schema = Schema(implementation = Int::class, minimum = "1", maximum = "${FeedServiceImpl.MAX_PAGE_SIZE}", defaultValue = "50"),
         )
         @RequestParam("size", defaultValue = "50", required = false) size: Int = 50,
         @Parameter(description = "Page after this cursor; at most one of `older`, `newer`, `at`")
@@ -212,8 +229,8 @@ class AccountsRestController(
                 at = at,
                 from = from,
                 to = to,
-                kinds = kinds
-            )
+                kinds = kinds,
+            ),
         )
 
         return ResponseEntity

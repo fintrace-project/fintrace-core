@@ -11,6 +11,7 @@ import org.hibernate.validator.constraints.CodePointLength
 import org.hibernate.validator.constraints.Length
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.util.*
 
 data class CreateAccountRequest(
@@ -25,7 +26,8 @@ data class CreateAccountRequest(
     val currency: String,
     @Length(max = MAX_ICON_LENGTH)
     val icon: String?,
-    val initialBalance: BigDecimal?
+    val initialBalance: BigDecimal?,
+    val initialBalanceAt: OffsetDateTime?,
 )
 
 data class UpdateAccountRequest(

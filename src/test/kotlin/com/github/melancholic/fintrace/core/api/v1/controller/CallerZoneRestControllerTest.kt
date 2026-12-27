@@ -20,6 +20,7 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.RequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
@@ -118,13 +119,79 @@ class CallerZoneRestControllerTest(
     }
 
     @Test
-    fun `an anchor without a zone is refused`() {
+    fun `an anchor with neither a time nor a zone is refused`() {
+        val accountId = createAccount("""{"name":"wallet","currency":"EUR"}""")
+
+        mvc.perform(posting("accounts/$accountId/balance-anchors", """{"value":"100.0000"}"""))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("timeZone"))
+    }
+
+    @Test
+    fun `an anchor keeps the time and the offset it was sent with, zone or no zone`() {
+        val accountId = createAccount("""{"name":"wallet","currency":"EUR"}""")
+        val path = "accounts/$accountId/balance-anchors"
+
+        mvc.perform(posting(path, """{"value":"100.0000","occurredAt":"2026-12-15T10:00:00+01:00"}"""))
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.occurredAt").value("2026-12-15T10:00:00+01:00"))
+        mvc.perform(posting("$path?timeZone=$TOKYO", """{"value":"90.0000","occurredAt":"2026-12-15T11:00:00+01:00"}"""))
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.occurredAt").value("2026-12-15T11:00:00+01:00"))
+    }
+
+    @Test
+    fun `an anchor sent with a future time is refused`() {
         val accountId = createAccount("""{"name":"wallet","currency":"EUR"}""")
 
         mvc.perform(
-            post("$workspacePath/accounts/$accountId/balance-anchors").with(user(USER)).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("""{"value":"100.0000"}""")
-        ).andExpect(status().isBadRequest)
+            posting("accounts/$accountId/balance-anchors", """{"value":"100.0000","occurredAt":"2026-12-15T21:30:01Z"}""")
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("occurredAt"))
+    }
+
+    @Test
+    fun `an anchor sent with a time before the newest one is refused`() {
+        val accountId = createAccount(DATED_ACCOUNT)
+
+        mvc.perform(
+            posting("accounts/$accountId/balance-anchors", """{"value":"90.0000","occurredAt":"2026-12-15T09:59:59+01:00"}""")
+        )
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.code").value("ANCHOR_ORDER"))
+    }
+
+    @Test
+    fun `an expense made after a balance still counts when the balance arrives later`() {
+        val accountId = createAccount("""{"name":"wallet","currency":"EUR"}""")
+        mvc.perform(
+            posting(
+                "operations",
+                """{"kind":"EXPENSE","amount":30,"accountId":"$accountId","occurredAt":"2026-12-15T11:00:00+01:00"}"""
+            )
+        ).andExpect(status().isCreated)
+
+        mvc.perform(
+            posting("accounts/$accountId/balance-anchors", """{"value":"100.0000","occurredAt":"2026-12-15T10:00:00+01:00"}""")
+        ).andExpect(status().isCreated)
+
+        mvc.perform(get("$workspacePath/statistics/balances/accounts?timeZone=$TOKYO").with(user(USER)))
+            .andExpect(jsonPath("$.balances[0].balance").value(70.0))
+    }
+
+    @Test
+    fun `a dated anchor sent again answers ID_TAKEN though a newer one was recorded since`() {
+        val accountId = createAccount("""{"name":"wallet","currency":"EUR"}""")
+        val path = "accounts/$accountId/balance-anchors"
+        val first = """{"id":"$ANCHOR","value":"100.0000","occurredAt":"2026-12-15T10:00:00+01:00"}"""
+        mvc.perform(posting(path, first)).andExpect(status().isCreated)
+        mvc.perform(posting(path, """{"value":"90.0000","occurredAt":"2026-12-15T11:00:00+01:00"}"""))
+            .andExpect(status().isCreated)
+
+        mvc.perform(posting(path, first))
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.code").value("ID_TAKEN"))
     }
 
     @Test
@@ -133,6 +200,50 @@ class CallerZoneRestControllerTest(
 
         mvc.perform(get("$workspacePath/accounts/$accountId/balance-anchors").with(user(USER)))
             .andExpect(jsonPath("$.items[0].occurredAt").value("2026-12-16T06:30:00+09:00"))
+    }
+
+    @Test
+    fun `an initial balance keeps the time and the offset it was sent with, zone or no zone`() {
+        listOf("accounts", "accounts?timeZone=$TOKYO").forEach { path ->
+            val accountId = idOf(posting(path, DATED_ACCOUNT))
+
+            mvc.perform(get("$workspacePath/accounts/$accountId/balance-anchors").with(user(USER)))
+                .andExpect(jsonPath("$.items[0].occurredAt").value("2026-12-15T10:00:00+01:00"))
+        }
+    }
+
+    @Test
+    fun `an initial balance with neither a time nor a zone is refused`() {
+        mvc.perform(posting("accounts", """{"name":"wallet","currency":"EUR","initialBalance":"100.0000"}"""))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("timeZone"))
+    }
+
+    @Test
+    fun `an account without an initial balance needs no zone`() {
+        val accountId = idOf(posting("accounts", """{"name":"wallet","currency":"EUR"}"""))
+
+        mvc.perform(get("$workspacePath/accounts/$accountId/balance-anchors").with(user(USER)))
+            .andExpect(jsonPath("$.items.length()").value(0))
+    }
+
+    @Test
+    fun `the time of an initial balance that was not sent is refused`() {
+        mvc.perform(posting("accounts", """{"name":"wallet","currency":"EUR","initialBalanceAt":"2026-12-15T10:00:00+01:00"}"""))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("initialBalance"))
+    }
+
+    @Test
+    fun `an initial balance sent with a future time is refused`() {
+        mvc.perform(
+            posting(
+                "accounts",
+                """{"name":"wallet","currency":"EUR","initialBalance":"100.0000","initialBalanceAt":"2026-12-15T21:30:01Z"}"""
+            )
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.errors[0].field").value("initialBalanceAt"))
     }
 
     @Test
@@ -163,13 +274,13 @@ class CallerZoneRestControllerTest(
             .andExpect(jsonPath("$.problems[0].aggregateType").value("ACCOUNT"))
     }
 
-    private fun createAccount(body: String): String = JsonPath.read(
-        mvc.perform(
-            post("$workspacePath/accounts?timeZone=$TOKYO").with(user(USER)).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content(body)
-        ).andExpect(status().isCreated).andReturn().response.contentAsString,
-        "$.id",
-    )
+    private fun createAccount(body: String): String = idOf(posting("accounts?timeZone=$TOKYO", body))
+
+    private fun idOf(create: RequestBuilder): String =
+        JsonPath.read(mvc.perform(create).andExpect(status().isCreated).andReturn().response.contentAsString, "$.id")
+
+    private fun posting(path: String, body: String) = post("$workspacePath/$path").with(user(USER)).with(csrf())
+        .contentType(MediaType.APPLICATION_JSON).content(body)
 
     private fun importing(payload: String) = post("$workspacePath/import").with(user(USER)).with(csrf())
         .contentType(MediaType.APPLICATION_JSON)
@@ -187,6 +298,8 @@ class CallerZoneRestControllerTest(
         val NOW: Instant = Instant.parse("2026-12-15T21:30:00Z")
         const val TOKYO = "Asia/Tokyo"
         const val NEW_YORK = "America/New_York"
+        const val DATED_ACCOUNT =
+            """{"name":"wallet","currency":"EUR","initialBalance":"100.0000","initialBalanceAt":"2026-12-15T10:00:00+01:00"}"""
         const val ACCOUNT = "01930000-0000-7000-8000-00000000cca1"
         const val ANCHOR = "01930000-0000-7000-8000-0000000000b1"
     }

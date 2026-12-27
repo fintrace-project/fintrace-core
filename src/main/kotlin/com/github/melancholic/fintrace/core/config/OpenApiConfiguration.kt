@@ -14,10 +14,12 @@ import io.swagger.v3.oas.models.media.*
 import io.swagger.v3.oas.models.security.*
 import org.springdoc.core.customizers.OpenApiCustomizer
 import org.springdoc.core.customizers.OperationCustomizer
+import org.springdoc.core.utils.SpringDocUtils
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.core.annotation.AnnotatedElementUtils
+import java.time.ZoneId
 import kotlin.reflect.full.primaryConstructor
 import io.swagger.v3.oas.models.responses.ApiResponse as ResponseModel
 
@@ -28,6 +30,8 @@ class OpenApiConfiguration(
 
     init {
         ModelResolver.enumsAsRef = true
+        // springdoc leaves an optional ZoneId parameter out, taking it for one Spring resolves by itself
+        SpringDocUtils.getConfig().removeRequestWrapperToIgnore(ZoneId::class.java)
     }
 
     @Bean

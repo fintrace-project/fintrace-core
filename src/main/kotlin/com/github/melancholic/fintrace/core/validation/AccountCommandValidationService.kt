@@ -4,6 +4,7 @@ import com.github.melancholic.fintrace.core.domain.command.CreateAccountCommand
 import com.github.melancholic.fintrace.core.domain.command.ReviseAccountCommand
 import com.github.melancholic.fintrace.core.domain.command.SetAccountArchivedCommand
 import com.github.melancholic.fintrace.core.exception.ValidationError
+import com.github.melancholic.fintrace.core.util.TimestampProvider
 import org.springframework.stereotype.Service
 
 interface AccountCommandValidationService {
@@ -14,7 +15,8 @@ interface AccountCommandValidationService {
 
 @Service
 class AccountCommandValidationServiceImpl(
-    private val accountValidationService: AccountValidationService
+    private val accountValidationService: AccountValidationService,
+    private val timestampProvider: TimestampProvider,
 ) : AccountCommandValidationService {
 
     override fun validate(command: CreateAccountCommand) {
@@ -24,6 +26,14 @@ class AccountCommandValidationServiceImpl(
         CurrencyValidator.requireKnown(command.currency, "currency")
         if (command.initialBalance != null && command.initialBalanceAt == null) {
             throw ValidationError("'initialBalanceAt' is required with 'initialBalance'", "initialBalanceAt")
+        }
+        if (command.initialBalanceAt != null) {
+            if (command.initialBalance == null) {
+                throw ValidationError("'initialBalance' is required with 'initialBalanceAt'", "initialBalance")
+            }
+            if (command.initialBalanceAt.toInstant().isAfter(timestampProvider.now())) {
+                throw ValidationError("'initialBalanceAt' cannot be dated in the future", "initialBalanceAt")
+            }
         }
     }
 

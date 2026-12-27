@@ -8,6 +8,7 @@ import com.github.melancholic.fintrace.core.config.ACCOUNT_BALANCE_ANCHORS_AREA_
 import com.github.melancholic.fintrace.core.domain.command.CancelBalanceAnchorCommand
 import com.github.melancholic.fintrace.core.domain.command.CreateBalanceAnchorCommand
 import com.github.melancholic.fintrace.core.domain.entity.BalanceAnchorContainer
+import com.github.melancholic.fintrace.core.exception.ValidationError
 import com.github.melancholic.fintrace.core.facade.CommandFacade
 import com.github.melancholic.fintrace.core.facade.ProjectionFacade
 import com.github.melancholic.fintrace.core.util.TimestampProvider
@@ -20,6 +21,7 @@ import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.util.*
 
@@ -36,16 +38,22 @@ class BalanceAnchorsRestController(
     @Operation(summary = "Record a balance anchor")
     @ApiResponses(
         ApiResponse(responseCode = "201", description = "Created; `Location` points at it"),
-        ApiResponse(responseCode = "400", description = "Malformed body, or a missing or unknown `timeZone`"),
+        ApiResponse(
+            responseCode = "400",
+            description = "Malformed body, `occurredAt` in the future, an unknown `timeZone`, or neither of the two sent"
+        ),
         ApiResponse(responseCode = "404", description = "No such account in this workspace"),
-        ApiResponse(responseCode = "409", description = "The account is archived, or the workspace is"),
+        ApiResponse(
+            responseCode = "409",
+            description = "The account is archived, or the workspace is; or `occurredAt` precedes the account's newest anchor"
+        ),
     )
     @PostMapping
     fun createNewBalanceAnchor(
         @PathVariable("workspaceId") workspaceId: UUID,
         @PathVariable("accountId") accountId: UUID,
-        @Parameter(description = "The caller's IANA time zone; the anchor is dated now at its offset")
-        @RequestParam("timeZone") zone: ZoneId,
+        @Parameter(description = "The caller's IANA time zone; without `occurredAt` the anchor is dated now at its offset")
+        @RequestParam("timeZone", required = false) tz: ZoneId?,
         @Valid @RequestBody request: CreateBalanceAnchorRequest
     ): ResponseEntity<BalanceAnchorResponse> {
         val (projection, difference) = commandFacade.processCommand(
@@ -54,7 +62,7 @@ class BalanceAnchorsRestController(
                 id = request.id,
                 accountId = accountId,
                 value = request.value,
-                occurredAt = timestampProvider.now().atZone(zone).toOffsetDateTime(),
+                occurredAt = resolveOccurredAt(request.occurredAt, tz),
             )
         )
 
@@ -67,6 +75,16 @@ class BalanceAnchorsRestController(
         return ResponseEntity
             .created(location)
             .body(mapper.toResponse(projection, difference))
+    }
+
+    private fun resolveOccurredAt(occurredAt: OffsetDateTime?, timeZone: ZoneId?): OffsetDateTime {
+        if (occurredAt != null) {
+            return occurredAt
+        }
+        if (timeZone != null) {
+            return timestampProvider.now().atZone(timeZone).toOffsetDateTime()
+        }
+        throw ValidationError("Time zone must be set", "timeZone")
     }
 
     @Operation(summary = "List an account's balance anchors")

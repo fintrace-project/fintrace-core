@@ -1668,8 +1668,8 @@
         }, {
           "name" : "timeZone",
           "in" : "query",
-          "description" : "The caller's IANA time zone; an initial balance is dated now at its offset",
-          "required" : true,
+          "description" : "The caller's IANA time zone; without `initialBalanceAt` an initial balance is dated now at its offset",
+          "required" : false,
           "schema" : {
             "type" : "string"
           }
@@ -1696,7 +1696,7 @@
             }
           },
           "400" : {
-            "description" : "Malformed body, unknown currency, or a missing or unknown `timeZone`",
+            "description" : "Malformed body, unknown currency or `timeZone`, `initialBalance` with neither its time nor `timeZone`, or `initialBalanceAt` in the future or without `initialBalance`",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1860,8 +1860,8 @@
         }, {
           "name" : "timeZone",
           "in" : "query",
-          "description" : "The caller's IANA time zone; the anchor is dated now at its offset",
-          "required" : true,
+          "description" : "The caller's IANA time zone; without `occurredAt` the anchor is dated now at its offset",
+          "required" : false,
           "schema" : {
             "type" : "string"
           }
@@ -1888,7 +1888,7 @@
             }
           },
           "400" : {
-            "description" : "Malformed body, or a missing or unknown `timeZone`",
+            "description" : "Malformed body, `occurredAt` in the future, an unknown `timeZone`, or neither of the two sent",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1908,7 +1908,7 @@
             }
           },
           "409" : {
-            "description" : "The account is archived, or the workspace is",
+            "description" : "The account is archived, or the workspace is; or `occurredAt` precedes the account's newest anchor",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4171,6 +4171,10 @@
           },
           "initialBalance" : {
             "type" : [ "number", "null" ]
+          },
+          "initialBalanceAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
           }
         },
         "required" : [ "currency", "name" ]
@@ -4184,6 +4188,10 @@
           },
           "value" : {
             "type" : "number"
+          },
+          "occurredAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
           }
         },
         "required" : [ "value" ]

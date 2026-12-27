@@ -9,8 +9,14 @@ import com.github.melancholic.fintrace.core.domain.projection.AccountProjection
 import com.github.melancholic.fintrace.core.exception.NotFoundEntityException
 import com.github.melancholic.fintrace.core.exception.ValidationError
 import com.github.melancholic.fintrace.core.service.DefaultIconRegistry
+import com.github.melancholic.fintrace.core.util.TimestampProvider
 import org.junit.jupiter.api.Test
+import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -52,7 +58,12 @@ class AccountCommandValidationServiceTest {
     }
 
     private fun service(known: Set<Pair<UUID, UUID>> = emptySet(), dao: FakeAccountDAO = FakeAccountDAO(known)) =
-        dao to AccountCommandValidationServiceImpl(AccountValidationServiceImpl(dao, ICONS))
+        dao to AccountCommandValidationServiceImpl(AccountValidationServiceImpl(dao, ICONS), FixedClock)
+
+    private object FixedClock : TimestampProvider {
+        override fun now(): Instant = NOW
+        override fun today(zone: ZoneId): LocalDate = LocalDate.ofInstant(NOW, zone)
+    }
 
     @Test
     fun `accepts a well-formed account`() {
@@ -143,6 +154,36 @@ class AccountCommandValidationServiceTest {
     }
 
     @Test
+    fun `accepts an initial balance dated up to now, whatever its offset`() {
+        val (_, validation) = service()
+
+        validation.validate(withInitialBalance(NOW.atOffset(ZoneOffset.UTC)))
+        validation.validate(withInitialBalance(NOW.atOffset(ZoneOffset.ofHours(9))))
+    }
+
+    @Test
+    fun `rejects an initial balance dated in the future`() {
+        val (_, validation) = service()
+
+        val error = assertFailsWith<ValidationError> {
+            validation.validate(withInitialBalance(NOW.plusSeconds(1).atOffset(ZoneOffset.ofHours(-5))))
+        }
+        assertEquals("initialBalanceAt", error.field)
+    }
+
+    @Test
+    fun `rejects an initial balance and its time one without the other`() {
+        val (_, validation) = service()
+
+        val undated = assertFailsWith<ValidationError> { validation.validate(withInitialBalance(at = null)) }
+        assertEquals("initialBalanceAt", undated.field)
+        val absent = assertFailsWith<ValidationError> {
+            validation.validate(withInitialBalance(NOW.atOffset(ZoneOffset.UTC), balance = null))
+        }
+        assertEquals("initialBalance", absent.field)
+    }
+
+    @Test
     fun `accepts a revision of an account that exists in the workspace`() {
         val (_, validation) = service(known = setOf(WORKSPACE to ACCOUNT))
 
@@ -188,7 +229,17 @@ class AccountCommandValidationServiceTest {
         }
     }
 
+    private fun withInitialBalance(at: OffsetDateTime?, balance: BigDecimal? = BigDecimal.TEN) = CreateAccountCommand(
+        workspaceId = WORKSPACE,
+        name = "cash",
+        currency = "EUR",
+        icon = null,
+        initialBalance = balance,
+        initialBalanceAt = at,
+    )
+
     private companion object {
+        val NOW: Instant = Instant.parse("2026-12-15T21:30:00Z")
         val WORKSPACE: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-000000000001")
         val OTHER_WORKSPACE: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-000000000002")
         val ACCOUNT: UUID = UUID.fromString("0199a1c2-3d4e-7f80-8123-4567890abcde")

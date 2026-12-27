@@ -9,7 +9,8 @@ import java.util.*
 data class CreateBalanceAnchorRequest(
     @UUIDv7
     val id: UUID? = null,
-    val value: BigDecimal
+    val value: BigDecimal,
+    val occurredAt: OffsetDateTime?,
 )
 
 data class BalanceAnchorResponse(
@@ -19,5 +20,5 @@ data class BalanceAnchorResponse(
     val value: BigDecimal,
     val difference: BigDecimal?,
     val occurredAt: OffsetDateTime,
-    val recordedAt: Instant
+    val recordedAt: Instant,
 )
