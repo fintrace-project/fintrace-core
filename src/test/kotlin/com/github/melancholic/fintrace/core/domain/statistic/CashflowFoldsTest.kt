@@ -298,6 +298,78 @@ class CashflowFoldsTest {
         assertEquals(listOf(ratio("USD", "0.6000")), totals.netRatio)
     }
 
+    @Test
+    fun `each bucket's net ratio divides its own figures, and one without income has none`() {
+        val rates = ratesOn("2026-01-10" to "2", "2026-02-10" to "2", "2026-03-31" to "2", "2026-04-10" to "2")
+        val buckets = listOf(
+            row("2026-01-01", "USD", income = "100", expense = "49", net = "51", operations = 2, day = "2026-01-10"),
+            row("2026-02-01", "USD", expense = "30", net = "-30", operations = 1, day = "2026-02-10"),
+            row("2026-03-01", "USD", day = null),
+            row("2026-04-01", "USD", income = "10", expense = "35", net = "-25", operations = 2, day = "2026-04-10"),
+        ).toCashflowBuckets(Granularity.MONTH, LocalDate.parse("2026-04-30"), "EUR", rates)
+
+        assertEquals(
+            listOf(listOf(ratio("USD", "0.5100")), emptyList(), emptyList(), listOf(ratio("USD", "-2.5000"))),
+            buckets.map { it.netRatio },
+        )
+        assertEquals(
+            listOf(BigDecimal("0.5100"), null, null, BigDecimal("-2.5000")),
+            buckets.map { it.convertedNetRatio },
+        )
+    }
+
+    @Test
+    fun `a bucket's net ratio leaves out a currency without income in that bucket`() {
+        val buckets = listOf(
+            row("2026-01-01", "EUR", income = "100", expense = "25", net = "75", operations = 2),
+            row("2026-01-01", "USD", expense = "10", net = "-10", operations = 1),
+            row("2026-02-01", "EUR", expense = "10", net = "-10", operations = 1),
+            row("2026-02-01", "USD", income = "50", expense = "10", net = "40", operations = 2),
+        ).toCashflowBuckets()
+
+        assertEquals(listOf(ratio("EUR", "0.7500")), buckets[0].netRatio)
+        assertEquals(listOf(ratio("USD", "0.8000")), buckets[1].netRatio)
+    }
+
+    @Test
+    fun `a bucket covering the whole period answers the totals' net ratios`() {
+        val rates = ratesOn("2026-01-10" to "2", "2026-01-20" to "3")
+        val rows = listOf(
+            row("2026-01-01", "USD", income = "100", expense = "10", net = "90", operations = 2, day = "2026-01-10"),
+            row("2026-01-01", "GBP", income = "100", expense = "50", net = "50", operations = 2, day = "2026-01-20"),
+        )
+
+        val bucket = rows.toCashflowBuckets(Granularity.MONTH, LocalDate.parse("2026-01-31"), "EUR", rates).single()
+        val totals = rows.toCashflowTotals(january().firstStart, until("2026-02-01"), "EUR", rates)
+
+        assertEquals(BigDecimal("0.6600"), bucket.convertedNetRatio)
+        assertEquals(totals.convertedNetRatio, bucket.convertedNetRatio)
+        assertEquals(totals.netRatio, bucket.netRatio)
+    }
+
+    @Test
+    fun `a day without a rate leaves only its own bucket without a converted net ratio`() {
+        val buckets = listOf(
+            row("2026-01-01", "USD", income = "100", net = "100", operations = 1, day = "2026-01-10"),
+            row("2026-01-01", "USD", expense = "40", net = "-40", operations = 1, day = "2026-01-20"),
+            row("2026-02-01", "USD", income = "100", expense = "40", net = "60", operations = 2, day = "2026-02-10"),
+        ).toCashflowBuckets(Granularity.MONTH, LocalDate.parse("2026-02-28"), "EUR", ratesOn("2026-01-10" to "2", "2026-02-10" to "2"))
+
+        assertNull(buckets[0].convertedNetRatio)
+        assertEquals(listOf(ratio("USD", "0.6000")), buckets[0].netRatio)
+        assertEquals(BigDecimal("0.6000"), buckets[1].convertedNetRatio)
+    }
+
+    @Test
+    fun `a bucket with no account in the selection has no net ratio`() {
+        val bucket = listOf(
+            CashflowRow(LocalDate.parse("2026-01-01"), null, null, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, 0),
+        ).toCashflowBuckets().single()
+
+        assertEquals(emptyList(), bucket.netRatio)
+        assertNull(bucket.convertedNetRatio)
+    }
+
     private val noRates: Converter = { amount, _ -> ConvertibleAmount(amount.currency, amount.total, null, null) }
 
     private fun ratesOn(vararg rates: Pair<String, String>): Converter {

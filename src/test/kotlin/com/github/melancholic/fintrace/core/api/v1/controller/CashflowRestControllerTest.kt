@@ -123,6 +123,22 @@ class CashflowRestControllerTest(
     }
 
     @Test
+    fun `answers each bucket's net ratios`() {
+        operation(wallet, "2026-01-10T09:00:00", "100.0000")
+        operation(wallet, "2026-01-20T09:00:00", "-31.0000")
+        operation(wallet, "2026-02-05T09:00:00", "-12.0000")
+
+        mvc.perform(getInCallerZone("$cashflowPath?granularity=MONTH&from=2026-01-01&to=2026-02-28").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.buckets[0].netRatio.length()").value(1))
+            .andExpect(jsonPath("$.buckets[0].netRatio[0].currency").value("EUR"))
+            .andExpect(jsonPath("$.buckets[0].netRatio[0].ratio").value(0.6900))
+            .andExpect(jsonPath("$.buckets[0].convertedNetRatio").value(0.6900))
+            .andExpect(jsonPath("$.buckets[1].netRatio.length()").value(0))
+            .andExpect(jsonPath("$.buckets[1].convertedNetRatio").value(null))
+    }
+
+    @Test
     fun `an omitted targetCurrency converts buckets and totals into the workspace default`() {
         operation(wallet, "2026-01-10T09:00:00", "100.0000")
 

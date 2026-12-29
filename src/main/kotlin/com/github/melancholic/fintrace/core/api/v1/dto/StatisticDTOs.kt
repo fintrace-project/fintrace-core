@@ -10,7 +10,7 @@ import java.util.*
 
 data class CurrencyAmountsResponse(
     val byCurrency: List<CurrencyAmountResponse>,
-    val converted: ConvertedAmountResponse?
+    val converted: ConvertedAmountResponse?,
 )
 
 data class CurrencyAmountResponse(
@@ -21,7 +21,7 @@ data class CurrencyAmountResponse(
     @field:JsonInclude(JsonInclude.Include.NON_NULL)
     val changeRatio: BigDecimal? = null,
     @field:JsonInclude(JsonInclude.Include.NON_NULL)
-    val ratio: BigDecimal? = null
+    val ratio: BigDecimal? = null,
 )
 
 data class ConvertedAmountResponse(
@@ -35,14 +35,14 @@ data class ConvertedAmountResponse(
     @field:JsonInclude(JsonInclude.Include.NON_NULL)
     val changeRatio: BigDecimal? = null,
     @field:JsonInclude(JsonInclude.Include.NON_NULL)
-    val ratio: BigDecimal? = null
+    val ratio: BigDecimal? = null,
 )
 
 data class ConvertedCurrencyResponse(
     val currency: String,
     val rate: BigDecimal?,
     val total: BigDecimal,
-    val share: BigDecimal?
+    val share: BigDecimal?,
 )
 
 data class BalancesByCurrenciesResponse(
@@ -61,7 +61,7 @@ data class BalancesSeriesResponse(
 
 data class BalancesSeriesBucketResponse(
     val start: LocalDate,
-    val balance: CurrencyAmountsResponse
+    val balance: CurrencyAmountsResponse,
 )
 
 data class CashflowResponse(
@@ -78,6 +78,8 @@ data class CashflowBucketResponse(
     val expense: CurrencyAmountsResponse,
     val net: CurrencyAmountsResponse,
     val count: List<CurrencyCountResponse>,
+    val netRatio: List<CurrencyRatioResponse>,
+    val convertedNetRatio: BigDecimal?,
 )
 
 data class CashflowTotalsResponse(

@@ -17,6 +17,8 @@ data class CashflowBucket(
     val expense: CurrencyAmounts,
     val net: CurrencyAmounts,
     val count: List<CurrencyCount>,
+    val netRatio: List<CurrencyRatio>,
+    val convertedNetRatio: BigDecimal?,
 )
 
 data class CashflowTotals(

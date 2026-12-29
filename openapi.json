@@ -4511,9 +4511,18 @@
             "items" : {
               "$ref" : "#/components/schemas/CurrencyCountResponse"
             }
+          },
+          "netRatio" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CurrencyRatioResponse"
+            }
+          },
+          "convertedNetRatio" : {
+            "type" : [ "number", "null" ]
           }
         },
-        "required" : [ "count", "expense", "income", "net", "start" ]
+        "required" : [ "count", "expense", "income", "net", "netRatio", "start" ]
       },
       "CashflowPerDayResponse" : {
         "type" : "object",

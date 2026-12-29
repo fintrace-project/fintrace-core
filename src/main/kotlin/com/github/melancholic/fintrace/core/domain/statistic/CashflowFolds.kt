@@ -13,17 +13,22 @@ fun List<CashflowRow>.toCashflowBuckets(
     granularity: Granularity,
     to: LocalDate,
     targetCurrency: String,
-    convert: Converter
+    convert: Converter,
 ): List<CashflowBucket> = groupBy { it.start }.map { (start, days) ->
     val lastDay = minOf(granularity.lastDate(start), to)
-    fun amounts(pick: (CashflowRow) -> BigDecimal) = days.sums(pick, lastDay, convert).toAmounts(targetCurrency)
+    fun sums(pick: (CashflowRow) -> BigDecimal) = days.sums(pick, lastDay, convert)
+
+    val income = sums(CashflowRow::income)
+    val net = sums(CashflowRow::net)
 
     CashflowBucket(
         start = start,
-        income = amounts(CashflowRow::income),
-        expense = amounts(CashflowRow::expense),
-        net = amounts(CashflowRow::net),
+        income = income.toAmounts(targetCurrency),
+        expense = sums(CashflowRow::expense).toAmounts(targetCurrency),
+        net = net.toAmounts(targetCurrency),
         count = days.counts(),
+        netRatio = days.ratio(part = CashflowRow::net, base = CashflowRow::income),
+        convertedNetRatio = net.convertedRatioTo(income),
     )
 }
 
@@ -31,21 +36,8 @@ fun List<CashflowRow>.toCashflowTotals(
     from: LocalDate,
     until: LocalDateTime,
     targetCurrency: String,
-    convert: Converter
+    convert: Converter,
 ): CashflowTotals {
-    val byCurrency = groupBy { it.currency }
-        .mapNotNull { (currency, rows) -> currency?.let { it to rows } }
-
-    fun ratio(part: (CashflowRow) -> BigDecimal, base: (CashflowRow) -> BigDecimal): List<CurrencyRatio> =
-        byCurrency.mapNotNull { (currency, rows) ->
-            val baseSum = rows.sumOf(base)
-            if (baseSum.signum() == 0) {
-                null
-            } else {
-                CurrencyRatio(currency, rows.sumOf(part).divideWithDefaultPrecision(baseSum))
-            }
-        }
-
     val days = BigDecimal.valueOf(ChronoUnit.DAYS.between(from, until.toLocalDate()))
 
     fun perDay(sums: List<ConvertibleAmount>) = CurrencyAmounts(
@@ -53,9 +45,9 @@ fun List<CashflowRow>.toCashflowTotals(
         sums.map {
             it.copy(
                 total = it.total.divide(days, MathContext.DECIMAL128),
-                converted = it.converted?.divide(days, MathContext.DECIMAL128)
+                converted = it.converted?.divide(days, MathContext.DECIMAL128),
             )
-        }.toConvertedAmount(targetCurrency)
+        }.toConvertedAmount(targetCurrency),
     )
 
     val lastDay = until.toLocalDate().minusDays(1)
@@ -79,7 +71,7 @@ fun List<CashflowRow>.toCashflowTotals(
 private fun List<CashflowRow>.sums(
     pick: (CashflowRow) -> BigDecimal,
     lastDay: LocalDate,
-    convert: Converter
+    convert: Converter,
 ) = convertedSums(CashflowRow::currency, pick, { it.day ?: lastDay }, convert)
 
 private fun List<CashflowRow>.counts() = groupBy { it.currency }
@@ -87,3 +79,17 @@ private fun List<CashflowRow>.counts() = groupBy { it.currency }
         currency
             ?.let { CurrencyCount(it, rows.sumOf { row -> row.operations }) }
     }
+
+private fun List<CashflowRow>.ratio(part: (CashflowRow) -> BigDecimal, base: (CashflowRow) -> BigDecimal): List<CurrencyRatio> {
+    val byCurrency = groupBy { it.currency }
+        .mapNotNull { (currency, rows) -> currency?.let { it to rows } }
+
+    return byCurrency.mapNotNull { (currency, rows) ->
+        val baseSum = rows.sumOf(base)
+        if (baseSum.signum() == 0) {
+            null
+        } else {
+            CurrencyRatio(currency, rows.sumOf(part).divideWithDefaultPrecision(baseSum))
+        }
+    }
+}
