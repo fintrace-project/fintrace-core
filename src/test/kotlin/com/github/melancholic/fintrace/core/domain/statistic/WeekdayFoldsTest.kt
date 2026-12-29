@@ -138,14 +138,22 @@ class WeekdayFoldsTest {
     }
 
     @Test
-    fun `a currency with no rate is left out of the converted ratio, which still answers`() {
+    fun `spending in a currency with no rate leaves no converted ratio, only the total`() {
         val weekdays = listOf(spent("2026-11-02", "EUR", "40"), spent("2026-11-02", "USD", "20"))
             .toWeekdays(from, to, null, "EUR", rates("EUR" to "1"))
 
         val monday = weekdays.row(MONDAY).average
         assertEquals(listOf("EUR"), monday.converted?.coveredCurrencies)
         assertEquals(BigDecimal("10.00"), monday.converted?.total)
-        assertEquals(BigDecimal("7.0000"), monday.converted?.ratio)
+        assertNull(monday.converted?.ratio)
+    }
+
+    @Test
+    fun `a currency with no rate and no spending leaves the converted ratio answered`() {
+        val weekdays = listOf(spent("2026-11-02", "EUR", "40"), quiet("USD"))
+            .toWeekdays(from, to, null, "EUR", rates("EUR" to "1"))
+
+        assertEquals(BigDecimal("7.0000"), weekdays.row(MONDAY).average.converted?.ratio)
     }
 
     @Test

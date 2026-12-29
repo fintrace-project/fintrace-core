@@ -78,10 +78,8 @@ internal fun List<ConvertibleAmount>.toAmounts(targetCurrency: String) =
     CurrencyAmounts(map { CurrencyAmount(it.currency, it.total) }, toConvertedAmount(targetCurrency))
 
 internal fun List<ConvertibleAmount>.convertedRatioTo(base: List<ConvertibleAmount>): BigDecimal? {
-    if (covered() != base.covered()) return null
+    if (leavesMoneyOut() || base.leavesMoneyOut()) return null
     return changeRatioOf(sumOf { it.converted ?: BigDecimal.ZERO }, base.sumOf { it.converted ?: BigDecimal.ZERO })
 }
 
-internal fun List<ConvertibleAmount>.covered() = filter { it.converted != null && it.rateDate != null }
-    .map { it.currency }
-    .toSet()
+private fun List<ConvertibleAmount>.leavesMoneyOut() = any { it.converted == null && it.total.signum() != 0 }

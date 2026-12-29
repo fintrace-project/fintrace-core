@@ -299,6 +299,33 @@ class CashflowFoldsTest {
     }
 
     @Test
+    fun `spending in a currency without any rate leaves no converted ratios`() {
+        val rows = listOf(
+            row("2026-01-01", "EUR", income = "100", net = "100", operations = 1, day = "2026-01-10"),
+            row("2026-01-01", "USD", expense = "40", net = "-40", operations = 1, day = "2026-01-20"),
+        )
+        val rates = ratesOn("2026-01-10" to "1")
+
+        val totals = rows.toCashflowTotals(january().firstStart, until("2026-02-01"), "EUR", rates)
+        val bucket = rows.toCashflowBuckets(Granularity.MONTH, LocalDate.parse("2026-01-31"), "EUR", rates).single()
+
+        assertNull(totals.convertedExpenseRatio)
+        assertNull(totals.convertedNetRatio)
+        assertNull(bucket.convertedNetRatio)
+    }
+
+    @Test
+    fun `a currency without a rate and without money leaves the converted ratios answered`() {
+        val totals = listOf(
+            row("2026-01-01", "EUR", income = "100", expense = "25", net = "75", operations = 2, day = "2026-01-10"),
+            row("2026-01-01", "USD", day = null),
+        ).toCashflowTotals(january().firstStart, until("2026-02-01"), "EUR", ratesOn("2026-01-10" to "1"))
+
+        assertEquals(BigDecimal("0.2500"), totals.convertedExpenseRatio)
+        assertEquals(BigDecimal("0.7500"), totals.convertedNetRatio)
+    }
+
+    @Test
     fun `each bucket's net ratio divides its own figures, and one without income has none`() {
         val rates = ratesOn("2026-01-10" to "2", "2026-02-10" to "2", "2026-03-31" to "2", "2026-04-10" to "2")
         val buckets = listOf(
