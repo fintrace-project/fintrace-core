@@ -1,0 +1,1 @@
+ALTER TABLE t_users ALTER COLUMN username TYPE varchar(255);

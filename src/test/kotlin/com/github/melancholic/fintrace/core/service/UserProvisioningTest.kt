@@ -1,6 +1,7 @@
 package com.github.melancholic.fintrace.core.service
 
 import com.github.melancholic.fintrace.core.TestcontainersConfiguration
+import com.github.melancholic.fintrace.core.domain.entity.UserClaims
 import com.github.melancholic.fintrace.core.exception.NotAuthenticatedException
 import com.github.melancholic.fintrace.core.security.IdentityProvider
 import org.junit.jupiter.api.AfterEach
@@ -91,6 +92,35 @@ class UserProvisioningTest(
 
         assertEquals(id, identityProvider.currentUserId(), "resolved, not created again")
         assertEquals(listOf("dave"), usernamesOf(subject))
+    }
+
+    @Test
+    fun `a 255-character preferred_username creates its user`() {
+        val subject = subject()
+        val username = "a".repeat(255)
+        SecurityContextHolder.getContext().authentication = JwtAuthenticationToken(
+            Jwt.withTokenValue("token").header("alg", "none").subject(subject).claim("preferred_username", username).build(),
+            listOf(SimpleGrantedAuthority("ROLE_USER")),
+        )
+
+        identityProvider.currentUserId()
+
+        assertEquals(listOf(username), usernamesOf(subject))
+    }
+
+    @Test
+    fun `a rename at the provider to a 255-character username is stored`() {
+        val subject = subject()
+        val id = userService.registerUser(subject, "erin")
+        val username = "e".repeat(255)
+
+        val merged = userService.mergeUser(
+            id,
+            UserClaims(sub = subject, username = username, email = null, emailVerified = null, givenName = null, familyName = null),
+        )
+
+        assertEquals(username, merged.username)
+        assertEquals(listOf(username), usernamesOf(subject))
     }
 
     @Test
