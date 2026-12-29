@@ -4586,6 +4586,12 @@
               "$ref" : "#/components/schemas/CurrencyCountResponse"
             }
           },
+          "convertedExpenseRatio" : {
+            "type" : [ "number", "null" ]
+          },
+          "convertedNetRatio" : {
+            "type" : [ "number", "null" ]
+          },
           "perDay" : {
             "$ref" : "#/components/schemas/CashflowPerDayResponse"
           }

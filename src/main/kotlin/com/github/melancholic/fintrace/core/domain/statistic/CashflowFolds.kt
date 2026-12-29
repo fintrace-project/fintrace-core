@@ -70,6 +70,8 @@ fun List<CashflowRow>.toCashflowTotals(
         net = net.toAmounts(targetCurrency),
         count = counts(),
         netRatio = ratio(part = CashflowRow::net, base = CashflowRow::income),
+        convertedExpenseRatio = expense.convertedRatioTo(income),
+        convertedNetRatio = net.convertedRatioTo(income),
         perDay = CashflowPerDay(income = perDay(income), expense = perDay(expense), net = perDay(net)),
     )
 }

@@ -104,15 +104,6 @@ private fun List<ConvertibleAmount>.withRatioTo(base: List<ConvertibleAmount>, t
     )
 }
 
-private fun List<ConvertibleAmount>.convertedRatioTo(base: List<ConvertibleAmount>): BigDecimal? {
-    if (covered() != base.covered()) return null
-    return changeRatioOf(sumOf { it.converted ?: BigDecimal.ZERO }, base.sumOf { it.converted ?: BigDecimal.ZERO })
-}
-
-private fun List<ConvertibleAmount>.covered() = filter { it.converted != null && it.rateDate != null }
-    .map { it.currency }
-    .toSet()
-
 private fun List<ConvertibleAmount>.dividedBy(days: Long): List<ConvertibleAmount> {
     val divisor = BigDecimal.valueOf(days)
     return map {

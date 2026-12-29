@@ -26,6 +26,8 @@ data class CashflowTotals(
     val net: CurrencyAmounts,
     val count: List<CurrencyCount>,
     val netRatio: List<CurrencyRatio>,
+    val convertedExpenseRatio: BigDecimal?,
+    val convertedNetRatio: BigDecimal?,
     val perDay: CashflowPerDay,
 ) {
     companion object {
@@ -36,6 +38,8 @@ data class CashflowTotals(
             net = CurrencyAmounts.EMPTY,
             count = emptyList(),
             netRatio = emptyList(),
+            convertedExpenseRatio = null,
+            convertedNetRatio = null,
             perDay = CashflowPerDay.EMPTY,
         )
     }

@@ -112,6 +112,17 @@ class CashflowRestControllerTest(
     }
 
     @Test
+    fun `answers the period's converted ratios`() {
+        operation(wallet, "2026-01-10T09:00:00", "100.0000")
+        operation(wallet, "2026-01-20T09:00:00", "-31.0000")
+
+        mvc.perform(getInCallerZone("$cashflowPath?granularity=MONTH&from=2026-01-01&to=2026-01-31").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.totals.convertedExpenseRatio").value(0.3100))
+            .andExpect(jsonPath("$.totals.convertedNetRatio").value(0.6900))
+    }
+
+    @Test
     fun `an omitted targetCurrency converts buckets and totals into the workspace default`() {
         operation(wallet, "2026-01-10T09:00:00", "100.0000")
 

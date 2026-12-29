@@ -87,6 +87,8 @@ data class CashflowTotalsResponse(
     val net: CurrencyAmountsResponse,
     val netRatio: List<CurrencyRatioResponse>,
     val count: List<CurrencyCountResponse>,
+    val convertedExpenseRatio: BigDecimal?,
+    val convertedNetRatio: BigDecimal?,
     val perDay: CashflowPerDayResponse,
 )
 

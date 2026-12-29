@@ -1,6 +1,7 @@
 package com.github.melancholic.fintrace.core.domain.statistic
 
 import com.github.melancholic.fintrace.core.util.MathUtils.RATE_PRECISION
+import com.github.melancholic.fintrace.core.util.MathUtils.changeRatioOf
 import com.github.melancholic.fintrace.core.util.MathUtils.roundToMinorUnits
 import com.github.melancholic.fintrace.core.util.MathUtils.sharesOf
 import java.math.BigDecimal
@@ -75,3 +76,12 @@ private fun List<DatedAmount>.sumConverted(currency: String, convert: Converter)
 
 internal fun List<ConvertibleAmount>.toAmounts(targetCurrency: String) =
     CurrencyAmounts(map { CurrencyAmount(it.currency, it.total) }, toConvertedAmount(targetCurrency))
+
+internal fun List<ConvertibleAmount>.convertedRatioTo(base: List<ConvertibleAmount>): BigDecimal? {
+    if (covered() != base.covered()) return null
+    return changeRatioOf(sumOf { it.converted ?: BigDecimal.ZERO }, base.sumOf { it.converted ?: BigDecimal.ZERO })
+}
+
+internal fun List<ConvertibleAmount>.covered() = filter { it.converted != null && it.rateDate != null }
+    .map { it.currency }
+    .toSet()

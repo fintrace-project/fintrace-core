@@ -231,6 +231,73 @@ class CashflowFoldsTest {
         assertNull(totals.perDay.income.converted)
     }
 
+    @Test
+    fun `converted ratios divide the converted totals, every currency at its own rate`() {
+        val rates = ratesOn("2026-01-10" to "2", "2026-01-20" to "3")
+        val totals = listOf(
+            row("2026-01-01", "USD", income = "100", net = "100", operations = 1, day = "2026-01-10"),
+            row("2026-01-01", "GBP", income = "100", expense = "50", net = "50", operations = 2, day = "2026-01-20"),
+        ).toCashflowTotals(january().firstStart, until("2026-02-01"), "EUR", rates)
+
+        assertEquals(BigDecimal("0.3000"), totals.convertedExpenseRatio)
+        assertEquals(BigDecimal("0.7000"), totals.convertedNetRatio)
+    }
+
+    @Test
+    fun `with one currency at one rate the converted ratios equal its own`() {
+        val totals = listOf(
+            row("2026-01-01", "USD", income = "90", expense = "30", net = "60", operations = 2, day = "2026-01-10"),
+        ).toCashflowTotals(january().firstStart, until("2026-02-01"), "EUR", ratesOn("2026-01-10" to "1.17"))
+
+        assertEquals(totals.expenseRatio.single().ratio, totals.convertedExpenseRatio)
+        assertEquals(totals.netRatio.single().ratio, totals.convertedNetRatio)
+    }
+
+    @Test
+    fun `converted ratios divide the unrounded sums`() {
+        val totals = listOf(
+            row("2026-01-01", "USD", income = "0.03", expense = "0.01", net = "0.02", operations = 2, day = "2026-01-10"),
+        ).toCashflowTotals(january().firstStart, until("2026-02-01"), "EUR", ratesOn("2026-01-10" to "0.5"))
+
+        assertEquals(BigDecimal("0.3333"), totals.convertedExpenseRatio)
+        assertEquals(BigDecimal("0.6667"), totals.convertedNetRatio)
+    }
+
+    @Test
+    fun `converted spending past the income answers an expense ratio above one and a negative net ratio`() {
+        val totals = listOf(
+            row("2026-01-01", "USD", income = "10", expense = "35", net = "-25", operations = 2, day = "2026-01-10"),
+        ).toCashflowTotals(january().firstStart, until("2026-02-01"), "EUR", ratesOn("2026-01-10" to "2"))
+
+        assertEquals(BigDecimal("3.5000"), totals.convertedExpenseRatio)
+        assertEquals(BigDecimal("-2.5000"), totals.convertedNetRatio)
+    }
+
+    @Test
+    fun `without income there are no converted ratios`() {
+        val totals = listOf(
+            row("2026-01-01", "USD", expense = "10", net = "-10", operations = 1, day = "2026-01-10"),
+        ).toCashflowTotals(january().firstStart, until("2026-02-01"), "EUR", ratesOn("2026-01-10" to "2"))
+
+        assertEquals(BigDecimal("20.00"), totals.expense.converted!!.total)
+        assertNull(totals.convertedExpenseRatio)
+        assertNull(totals.convertedNetRatio)
+    }
+
+    @Test
+    fun `a spending day without a rate leaves no converted ratios, only the currency's own`() {
+        val totals = listOf(
+            row("2026-01-01", "USD", income = "100", net = "100", operations = 1, day = "2026-01-10"),
+            row("2026-01-01", "USD", expense = "40", net = "-40", operations = 1, day = "2026-01-20"),
+        ).toCashflowTotals(january().firstStart, until("2026-02-01"), "EUR", ratesOn("2026-01-10" to "2"))
+
+        assertEquals(BigDecimal("200.00"), totals.income.converted!!.total)
+        assertNull(totals.convertedExpenseRatio)
+        assertNull(totals.convertedNetRatio)
+        assertEquals(listOf(ratio("USD", "0.4000")), totals.expenseRatio)
+        assertEquals(listOf(ratio("USD", "0.6000")), totals.netRatio)
+    }
+
     private val noRates: Converter = { amount, _ -> ConvertibleAmount(amount.currency, amount.total, null, null) }
 
     private fun ratesOn(vararg rates: Pair<String, String>): Converter {
