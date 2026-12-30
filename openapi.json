@@ -3321,7 +3321,7 @@
           },
           "amount" : {
             "type" : "number",
-            "minimum" : 0
+            "exclusiveMinimum" : 0
           }
         },
         "required" : [ "accountId", "amount" ]
@@ -3408,7 +3408,7 @@
         "properties" : {
           "amount" : {
             "type" : "number",
-            "minimum" : 0
+            "exclusiveMinimum" : 0
           },
           "occurredAt" : {
             "type" : "string",
@@ -3648,7 +3648,7 @@
           },
           "amount" : {
             "type" : "number",
-            "minimum" : 0
+            "exclusiveMinimum" : 0
           },
           "occurredAt" : {
             "type" : "string",
@@ -3820,7 +3820,7 @@
           },
           "amount" : {
             "type" : "number",
-            "minimum" : 0
+            "exclusiveMinimum" : 0
           },
           "kind" : {
             "$ref" : "#/components/schemas/OperationKind"
@@ -3889,7 +3889,7 @@
           },
           "amount" : {
             "type" : "number",
-            "minimum" : 0
+            "exclusiveMinimum" : 0
           }
         },
         "required" : [ "accountId", "amount" ]
@@ -4825,7 +4825,8 @@
           "cursor" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "cursor", "type" ]
       },
       "WorkspaceTransferFeedItemDTO" : {
         "type" : "object",
@@ -4914,7 +4915,8 @@
           "cursor" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "cursor", "type" ]
       },
       "AccountTransferFeedItemDTO" : {
         "type" : "object",
