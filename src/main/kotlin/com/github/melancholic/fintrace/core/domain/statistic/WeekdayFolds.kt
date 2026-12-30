@@ -90,20 +90,6 @@ private fun List<ConvertibleAmount>.rounded(targetCurrency: String) = CurrencyAm
     converted = toConvertedAmount(targetCurrency)
 )
 
-private fun List<ConvertibleAmount>.withRatioTo(base: List<ConvertibleAmount>, targetCurrency: String): CurrencyAmounts {
-    val baseOf = base.associateBy { it.currency }
-    return CurrencyAmounts(
-        byCurrency = map {
-            CurrencyAmount(
-                currency = it.currency,
-                total = it.total.setScale(4, RoundingMode.HALF_EVEN),
-                ratio = baseOf[it.currency]?.let { b -> changeRatioOf(it.total, b.total) }
-            )
-        },
-        converted = toConvertedAmount(targetCurrency)?.copy(ratio = convertedRatioTo(base))
-    )
-}
-
 private fun List<ConvertibleAmount>.dividedBy(days: Long): List<ConvertibleAmount> {
     val divisor = BigDecimal.valueOf(days)
     return map {

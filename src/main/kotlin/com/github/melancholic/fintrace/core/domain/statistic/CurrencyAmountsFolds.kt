@@ -5,6 +5,7 @@ import com.github.melancholic.fintrace.core.util.MathUtils.changeRatioOf
 import com.github.melancholic.fintrace.core.util.MathUtils.roundToMinorUnits
 import com.github.melancholic.fintrace.core.util.MathUtils.sharesOf
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 
 private data class CoveredAmount(
@@ -80,6 +81,20 @@ internal fun List<ConvertibleAmount>.toAmounts(targetCurrency: String) =
 internal fun List<ConvertibleAmount>.convertedRatioTo(base: List<ConvertibleAmount>): BigDecimal? {
     if (leavesMoneyOut() || base.leavesMoneyOut()) return null
     return changeRatioOf(sumOf { it.converted ?: BigDecimal.ZERO }, base.sumOf { it.converted ?: BigDecimal.ZERO })
+}
+
+internal fun List<ConvertibleAmount>.withRatioTo(base: List<ConvertibleAmount>, targetCurrency: String): CurrencyAmounts {
+    val baseOf = base.associateBy { it.currency }
+    return CurrencyAmounts(
+        byCurrency = map {
+            CurrencyAmount(
+                currency = it.currency,
+                total = it.total.setScale(4, RoundingMode.HALF_EVEN),
+                ratio = baseOf[it.currency]?.let { b -> changeRatioOf(it.total, b.total) }
+            )
+        },
+        converted = toConvertedAmount(targetCurrency)?.copy(ratio = convertedRatioTo(base))
+    )
 }
 
 private fun List<ConvertibleAmount>.leavesMoneyOut() = any { it.converted == null && it.total.signum() != 0 }

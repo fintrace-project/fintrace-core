@@ -19,7 +19,7 @@ class CategoryFoldsTest {
             category(FOOD, ROOT),
             category(GROCERIES, FOOD, "EUR", "200"),
             category(CAFES, FOOD, "EUR", "100"),
-        ).toCategoryTotals()
+        ).totalsWithoutRatios()
 
         assertEquals(
             listOf(
@@ -37,7 +37,7 @@ class CategoryFoldsTest {
         val totals = listOf(
             category(FOOD, null, "EUR", "50"),
             category(GROCERIES, FOOD, "EUR", "200"),
-        ).toCategoryTotals()
+        ).totalsWithoutRatios()
 
         assertEquals(
             listOf(
@@ -55,7 +55,7 @@ class CategoryFoldsTest {
             category(FOOD, ROOT),
             category(GROCERIES, FOOD),
             category(ORGANIC, GROCERIES, "EUR", "7"),
-        ).toCategoryTotals()
+        ).totalsWithoutRatios()
 
         assertEquals(List(4) { amounts("EUR" to "7") }, totals.map { it.total })
         assertEquals(listOf(amounts(), amounts(), amounts(), amounts("EUR" to "7")), totals.map { it.selfTotal })
@@ -69,7 +69,7 @@ class CategoryFoldsTest {
             category(GROCERIES, FOOD, "GBP", "4"),
             category(CAFES, FOOD, "USD", "3"),
             category(CAFES, FOOD, "EUR", "5"),
-        ).toCategoryTotals()
+        ).totalsWithoutRatios()
 
         assertEquals(
             listOf(
@@ -94,15 +94,15 @@ class CategoryFoldsTest {
             category(GROCERIES, FOOD, "EUR", "5"),
             category(TRANSPORT, ROOT),
             category(TAXI, TRANSPORT),
-        ).toCategoryTotals()
+        ).totalsWithoutRatios()
 
         assertEquals(listOf(ROOT, FOOD, GROCERIES), totals.map { it.categoryId })
     }
 
     @Test
     fun `a tree with no amount anywhere answers nothing`() {
-        assertEquals(emptyList(), listOf(category(ROOT, null), category(FOOD, ROOT)).toCategoryTotals())
-        assertEquals(emptyList(), emptyList<CategoryTotalRow>().toCategoryTotals())
+        assertEquals(emptyList(), listOf(category(ROOT, null), category(FOOD, ROOT)).totalsWithoutRatios())
+        assertEquals(emptyList(), emptyList<CategoryTotalRow>().totalsWithoutRatios())
     }
 
     @Test
@@ -114,7 +114,7 @@ class CategoryFoldsTest {
             category(TRANSPORT, ROOT, "EUR", "6"),
             category(TAXI, TRANSPORT, "EUR", "1"),
             category(CAFES, ROOT, "EUR", "2"),
-        ).toCategoryTotals()
+        ).totalsWithoutRatios()
 
         val ranked = totals.childrenRanked(ROOT)
 
@@ -131,7 +131,7 @@ class CategoryFoldsTest {
             category(ROOT, null),
             category(high, ROOT, "EUR", "4"),
             category(low, ROOT, "EUR", "4"),
-        ).toCategoryTotals()
+        ).totalsWithoutRatios()
 
         val ranked = totals.childrenRanked(ROOT)
 
@@ -163,7 +163,7 @@ class CategoryFoldsTest {
             category(FOOD, null, "EUR", "5", day = "2026-01-10"),
             category(GROCERIES, FOOD, "EUR", "10", day = "2026-01-10"),
             category(GROCERIES, FOOD, "EUR", "2.5", day = "2026-01-20"),
-        ).toCategoryTotals()
+        ).totalsWithoutRatios()
 
         assertEquals(
             listOf(
@@ -204,6 +204,92 @@ class CategoryFoldsTest {
         assertEquals(BigDecimal("20.00"), totals.getValue(GROCERIES).total.converted!!.total)
         assertNull(totals.getValue(CAFES).total.converted)
         assertNull(totals.getValue(FOOD).total.converted)
+    }
+
+    @Test
+    fun `a category's ratio is its share of its parent, its own entries' their share of itself`() {
+        val totals = listOf(
+            category(ROOT, null),
+            category(FOOD, ROOT, "EUR", "50"),
+            category(GROCERIES, FOOD, "EUR", "200"),
+            category(TRANSPORT, ROOT, "EUR", "750"),
+        ).toCategoryTotals("EUR", noRates).associateBy { it.categoryId }
+
+        assertEquals(mapOf("EUR" to null), totals.getValue(ROOT).total.ratios())
+        assertEquals(mapOf("EUR" to "0.2500"), totals.getValue(FOOD).total.ratios())
+        assertEquals(mapOf("EUR" to "0.7500"), totals.getValue(TRANSPORT).total.ratios())
+        // Of Food's 250, not of the root's 1000: with Food's own 0.2 they make the whole
+        assertEquals(mapOf("EUR" to "0.8000"), totals.getValue(GROCERIES).total.ratios())
+        assertEquals(mapOf("EUR" to "0.2000"), totals.getValue(FOOD).selfTotal.ratios())
+        assertEquals(mapOf("EUR" to "1.0000"), totals.getValue(GROCERIES).selfTotal.ratios())
+    }
+
+    @Test
+    fun `each currency's ratio is over the parent's total in that currency`() {
+        val totals = listOf(
+            category(FOOD, null),
+            category(GROCERIES, FOOD, "EUR", "10"),
+            category(GROCERIES, FOOD, "USD", "1"),
+            category(CAFES, FOOD, "EUR", "20"),
+        ).toCategoryTotals("EUR", noRates).associateBy { it.categoryId }
+
+        assertEquals(mapOf("EUR" to "0.3333", "USD" to "1.0000"), totals.getValue(GROCERIES).total.ratios())
+        assertEquals(mapOf("EUR" to "0.6667"), totals.getValue(CAFES).total.ratios())
+    }
+
+    @Test
+    fun `the converted ratio is over every currency, from figures not yet rounded`() {
+        val rates = byCurrency("EUR" to "1", "USD" to "0.005")
+        val totals = listOf(
+            category(FOOD, null, "EUR", "0.01"),
+            category(GROCERIES, FOOD, "USD", "1"),
+        ).toCategoryTotals("EUR", rates).associateBy { it.categoryId }
+
+        // 0.005 of 0.015; rounded to cents first, it would be 0 of 0.01
+        assertEquals(BigDecimal("0.3333"), totals.getValue(GROCERIES).total.converted!!.ratio)
+        assertEquals(BigDecimal("0.6667"), totals.getValue(FOOD).selfTotal.converted!!.ratio)
+        assertNull(totals.getValue(FOOD).total.converted!!.ratio)
+    }
+
+    @Test
+    fun `money without a rate in the category or its parent hides the converted ratio alone`() {
+        val rates = byCurrency("EUR" to "1")
+        val totals = listOf(
+            category(ROOT, null),
+            category(FOOD, ROOT, "EUR", "30"),
+            category(GROCERIES, FOOD, "EUR", "10"),
+            category(GROCERIES, FOOD, "USD", "5"),
+            category(CAFES, FOOD, "EUR", "10"),
+        ).toCategoryTotals("EUR", rates).associateBy { it.categoryId }
+
+        val groceries = totals.getValue(GROCERIES).total
+        assertEquals(BigDecimal("10.00"), groceries.converted!!.total)
+        assertNull(groceries.converted!!.ratio)
+        assertEquals(mapOf("EUR" to "0.2000", "USD" to "1.0000"), groceries.ratios())
+
+        // Every euro of Cafes converts, but not its parent's dollars
+        val cafes = totals.getValue(CAFES).total
+        assertNull(cafes.converted!!.ratio)
+        assertEquals(mapOf("EUR" to "0.2000"), cafes.ratios())
+    }
+
+    @Test
+    fun `top's rows carry their share of the branch, its total and other none`() {
+        val top = top(
+            limit = 1,
+            byCurrency("EUR" to "1"),
+            category(ROOT, null),
+            category(FOOD, ROOT, "EUR", "75"),
+            category(CAFES, ROOT, "EUR", "25"),
+        )
+
+        val food = top.rows.single().total
+        assertEquals(mapOf("EUR" to "0.7500"), food.ratios())
+        assertEquals(BigDecimal("0.7500"), food.converted!!.ratio)
+        assertEquals(mapOf("EUR" to null), top.total.ratios())
+        assertNull(top.total.converted!!.ratio)
+        assertEquals(mapOf("EUR" to null), top.other.ratios())
+        assertNull(top.other.converted!!.ratio)
     }
 
     @Test
@@ -325,7 +411,12 @@ class CategoryFoldsTest {
         }
     }
 
-    private fun List<CategoryTotalRow>.toCategoryTotals() = toCategoryTotals("EUR", noRates)
+    private fun List<CategoryTotalRow>.totalsWithoutRatios() = toCategoryTotals("EUR", noRates)
+        .map { it.copy(total = it.total.withoutRatios(), selfTotal = it.selfTotal.withoutRatios()) }
+
+    private fun CurrencyAmounts.withoutRatios() = copy(byCurrency = byCurrency.map { it.copy(ratio = null) })
+
+    private fun CurrencyAmounts.ratios() = byCurrency.associate { it.currency to it.ratio?.toPlainString() }
 
     private fun category(
         id: UUID,
