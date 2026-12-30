@@ -22,6 +22,7 @@ sealed interface StatisticService {
         workspaceId: UUID,
         asOf: LocalDate,
         includeArchived: Boolean,
+        since: LocalDate?,
     ): List<AccountBalance>
 
     fun getBalancesByCurrencies(
@@ -105,7 +106,11 @@ class StatisticServiceImpl(
         workspaceId: UUID,
         asOf: LocalDate,
         includeArchived: Boolean,
-    ): List<AccountBalance> = balanceDAO.getBalancesByAccounts(workspaceId, asOf, includeArchived)
+        since: LocalDate?,
+    ): List<AccountBalance> {
+        requireBefore(since, asOf)
+        return balanceDAO.getBalancesByAccounts(workspaceId, asOf, includeArchived, since)
+    }
 
     override fun getBalancesByCurrencies(
         workspaceId: UUID,
@@ -114,9 +119,7 @@ class StatisticServiceImpl(
         targetCurrency: String,
         since: LocalDate?,
     ): CurrencyAmounts {
-        if (since != null && since.isAfter(asOf)) {
-            throw ValidationError("'since' $since is after 'asOf' $asOf", "since")
-        }
+        requireBefore(since, asOf)
         return balanceDAO.getBalancesByCurrencies(workspaceId, asOf, includeArchived, since)
             .toCurrencyAmounts(targetCurrency, asOf, since, converterTo(targetCurrency))
     }
@@ -390,6 +393,12 @@ class StatisticServiceImpl(
 
     private fun cappedToday(endDate: LocalDate?, zone: ZoneId): LocalDate =
         minOf(endDate ?: timestampProvider.today(zone), timestampProvider.today(zone))
+
+    private fun requireBefore(since: LocalDate?, asOf: LocalDate) {
+        if (since != null && since.isAfter(asOf)) {
+            throw ValidationError("'since' $since is after 'asOf' $asOf", "since")
+        }
+    }
 
     private companion object {
         const val MAX_BUCKETS_LIMIT: Int = 2000

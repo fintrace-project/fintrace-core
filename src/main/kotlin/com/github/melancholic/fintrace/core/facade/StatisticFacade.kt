@@ -19,7 +19,8 @@ sealed interface StatisticFacade : RestFacade {
     fun getBalancesByAccounts(
         workspaceId: UUID,
         asOf: LocalDate,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        since: LocalDate?,
     ): List<AccountBalance>
 
     fun getBalancesByCurrencies(
@@ -27,7 +28,7 @@ sealed interface StatisticFacade : RestFacade {
         asOf: LocalDate,
         includeArchived: Boolean,
         targetCurrency: String?,
-        since: LocalDate?
+        since: LocalDate?,
     ): CurrencyAmounts
 
     fun getBalancesSeries(
@@ -38,7 +39,7 @@ sealed interface StatisticFacade : RestFacade {
         endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        targetCurrency: String?
+        targetCurrency: String?,
     ): BalancesSeries
 
     fun getCashflow(
@@ -50,7 +51,7 @@ sealed interface StatisticFacade : RestFacade {
         accountIds: Set<UUID>,
         includeArchived: Boolean,
         includeTransfers: Boolean,
-        targetCurrency: String?
+        targetCurrency: String?,
     ): Cashflow
 
     fun getCategoryTotals(
@@ -62,7 +63,7 @@ sealed interface StatisticFacade : RestFacade {
         endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        targetCurrency: String?
+        targetCurrency: String?,
     ): CategoryTotals
 
     fun getTopCategories(
@@ -75,7 +76,7 @@ sealed interface StatisticFacade : RestFacade {
         endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        targetCurrency: String?
+        targetCurrency: String?,
     ): TopCategories
 
     fun getWeekdays(
@@ -86,7 +87,7 @@ sealed interface StatisticFacade : RestFacade {
         accountIds: Set<UUID>,
         includeArchived: Boolean,
         targetCurrency: String?,
-        day: LocalDate?
+        day: LocalDate?,
     ): Weekdays
 }
 
@@ -96,16 +97,17 @@ class StatisticFacadeImpl(
     private val workspaceService: WorkspaceService,
     private val identityProvider: IdentityProvider,
     private val statisticService: StatisticService,
-    private val accountValidationService: AccountValidationService
+    private val accountValidationService: AccountValidationService,
 ) : StatisticFacade {
 
     override fun getBalancesByAccounts(
         workspaceId: UUID,
         asOf: LocalDate,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        since: LocalDate?,
     ): List<AccountBalance> {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
-        return statisticService.getBalancesByAccounts(workspace.id, asOf, includeArchived)
+        return statisticService.getBalancesByAccounts(workspace.id, asOf, includeArchived, since)
     }
 
     override fun getBalancesByCurrencies(
@@ -113,7 +115,7 @@ class StatisticFacadeImpl(
         asOf: LocalDate,
         includeArchived: Boolean,
         targetCurrency: String?,
-        since: LocalDate?
+        since: LocalDate?,
     ): CurrencyAmounts {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
         val target = resolveTarget(targetCurrency, workspace)
@@ -128,7 +130,7 @@ class StatisticFacadeImpl(
         endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        targetCurrency: String?
+        targetCurrency: String?,
     ): BalancesSeries {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
         val target = resolveTarget(targetCurrency, workspace)
@@ -143,7 +145,7 @@ class StatisticFacadeImpl(
             endDate,
             accountIds,
             includeArchived,
-            target
+            target,
         )
     }
 
@@ -156,7 +158,7 @@ class StatisticFacadeImpl(
         accountIds: Set<UUID>,
         includeArchived: Boolean,
         includeTransfers: Boolean,
-        targetCurrency: String?
+        targetCurrency: String?,
     ): Cashflow {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
         val target = resolveTarget(targetCurrency, workspace)
@@ -172,7 +174,7 @@ class StatisticFacadeImpl(
             accountIds,
             includeArchived,
             includeTransfers,
-            target
+            target,
         )
     }
 
@@ -185,7 +187,7 @@ class StatisticFacadeImpl(
         endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        targetCurrency: String?
+        targetCurrency: String?,
     ): CategoryTotals {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
         val target = resolveTarget(targetCurrency, workspace)
@@ -205,7 +207,7 @@ class StatisticFacadeImpl(
             endDate,
             accountIds,
             includeArchived,
-            target
+            target,
         )
     }
 
@@ -219,7 +221,7 @@ class StatisticFacadeImpl(
         endDate: LocalDate?,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        targetCurrency: String?
+        targetCurrency: String?,
     ): TopCategories {
         validateLimit(limit)
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
@@ -241,7 +243,7 @@ class StatisticFacadeImpl(
             endDate,
             accountIds,
             includeArchived,
-            target
+            target,
         )
     }
 
@@ -253,7 +255,7 @@ class StatisticFacadeImpl(
         accountIds: Set<UUID>,
         includeArchived: Boolean,
         targetCurrency: String?,
-        day: LocalDate?
+        day: LocalDate?,
     ): Weekdays {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
         val target = resolveTarget(targetCurrency, workspace)
@@ -269,7 +271,7 @@ class StatisticFacadeImpl(
             accountIds,
             includeArchived,
             target,
-            day
+            day,
         )
     }
 

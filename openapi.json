@@ -2678,6 +2678,14 @@
             "format" : "date"
           }
         }, {
+          "name" : "since",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
           "name" : "includeArchived",
           "in" : "query",
           "required" : false,
@@ -2698,7 +2706,7 @@
             }
           },
           "400" : {
-            "description" : "Malformed `asOf` or `includeArchived`, or a missing or unknown `timeZone`",
+            "description" : "Malformed `asOf`, `since` or `includeArchived`, `since` after `asOf`, or a missing or unknown `timeZone`",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4699,6 +4707,9 @@
           },
           "balance" : {
             "type" : "number"
+          },
+          "change" : {
+            "type" : [ "number", "null" ]
           }
         },
         "required" : [ "accountId", "balance", "currency" ]

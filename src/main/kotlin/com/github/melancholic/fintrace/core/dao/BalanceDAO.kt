@@ -13,28 +13,31 @@ import java.time.ZoneOffset
 import java.util.*
 
 interface BalanceDAO {
+
     fun getBalanceOf(
         workspaceId: UUID,
         accountId: UUID,
-        asOf: LocalDate
+        asOf: LocalDate,
     ): BigDecimal
+
     fun getBalanceOf(
         workspaceId: UUID,
         accountId: UUID,
-        before: Instant
+        before: Instant,
     ): BigDecimal
 
     fun getBalancesByAccounts(
         workspaceId: UUID,
         asOf: LocalDate,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        since: LocalDate? = null,
     ): List<AccountBalance>
 
     fun getBalancesByCurrencies(
         workspaceId: UUID,
         asOf: LocalDate,
         includeArchived: Boolean,
-        since: LocalDate? = null
+        since: LocalDate? = null,
     ): List<CurrencyBalance>
 
     fun getUnexplainedDifference(workspaceId: UUID, anchorId: UUID): BigDecimal?
@@ -49,7 +52,7 @@ class BalanceDAOImpl(
     override fun getBalanceOf(
         workspaceId: UUID,
         accountId: UUID,
-        asOf: LocalDate
+        asOf: LocalDate,
     ): BigDecimal = jdbc.sql(CALL_BALANCE_AT_END_OF_FUNC)
         .param("workspaceId", workspaceId)
         .param("accountId", accountId)
@@ -60,7 +63,7 @@ class BalanceDAOImpl(
     override fun getBalanceOf(
         workspaceId: UUID,
         accountId: UUID,
-        before: Instant
+        before: Instant,
     ): BigDecimal = jdbc.sql(CALL_BALANCE_OF_FUNC)
         .param("workspaceId", workspaceId)
         .param("accountId", accountId)
@@ -89,11 +92,13 @@ class BalanceDAOImpl(
     override fun getBalancesByAccounts(
         workspaceId: UUID,
         asOf: LocalDate,
-        includeArchived: Boolean
+        includeArchived: Boolean,
+        since: LocalDate?,
     ): List<AccountBalance> = jdbc.sql(CALL_BALANCE_OF_MULTI_ACCOUNT_FUNC)
         .param("workspaceId", workspaceId)
         .param("day", asOf)
         .param("includeArchived", includeArchived)
+        .param("dayBeforeSince", since?.minusDays(1), Types.DATE)
         .query(AccountBalance::class.java)
         .list() as List<AccountBalance>
 
@@ -101,7 +106,7 @@ class BalanceDAOImpl(
         workspaceId: UUID,
         asOf: LocalDate,
         includeArchived: Boolean,
-        since: LocalDate?
+        since: LocalDate?,
     ): List<CurrencyBalance> = jdbc.sql(CALL_BALANCE_OF_MULTI_CURRENCY_FUNC)
         .param("workspaceId", workspaceId)
         .param("day", asOf)
@@ -120,7 +125,12 @@ class BalanceDAOImpl(
         """
 
         const val CALL_BALANCE_OF_MULTI_ACCOUNT_FUNC = """
-            SELECT a.id AS account_id, a.currency, fn_balance_at_end_of(a.workspace_id, a.id, :day) AS balance
+            SELECT a.id AS account_id,
+                   a.currency,
+                   fn_balance_at_end_of(a.workspace_id, a.id, :day) AS balance,
+                   CASE WHEN CAST(:dayBeforeSince AS date) IS NOT NULL
+                       THEN fn_balance_at_end_of(a.workspace_id, a.id, :day)
+                           - fn_balance_at_end_of(a.workspace_id, a.id, :dayBeforeSince) END AS change
             FROM t_accounts a
             WHERE a.workspace_id = :workspaceId
               AND (:includeArchived OR NOT a.archived)

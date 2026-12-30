@@ -7,7 +7,8 @@ import java.util.*
 data class AccountBalanceResponse(
     val accountId: UUID,
     val currency: String,
-    val balance: BigDecimal
+    val balance: BigDecimal,
+    val change: BigDecimal? = null,
 )
 
 data class BalancesByAccountsResponse(

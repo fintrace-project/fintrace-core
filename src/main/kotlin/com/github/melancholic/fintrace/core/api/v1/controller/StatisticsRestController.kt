@@ -40,7 +40,10 @@ class StatisticsRestController(
             responseCode = "200",
             description = "One row per account, in its own currency, as of the end of `asOf`",
         ),
-        ApiResponse(responseCode = "400", description = "Malformed `asOf` or `includeArchived`, or a missing or unknown `timeZone`"),
+        ApiResponse(
+            responseCode = "400",
+            description = "Malformed `asOf`, `since` or `includeArchived`, `since` after `asOf`, or a missing or unknown `timeZone`",
+        ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
     @GetMapping("/balances/accounts")
@@ -48,11 +51,12 @@ class StatisticsRestController(
         @PathVariable("workspaceId") workspaceId: UUID,
         @Parameter(description = ZONE_DESCRIPTION) @RequestParam("timeZone") zone: ZoneId,
         @RequestParam("asOf", required = false) asOfRequested: LocalDate?,
+        @RequestParam("since", required = false) since: LocalDate?,
         @RequestParam(value = "includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
     ): ResponseEntity<BalancesByAccountsResponse> {
         val asOf = asOfRequested ?: timestampProvider.today(zone)
         val balancesList: List<AccountBalance> =
-            statisticFacade.getBalancesByAccounts(workspaceId, asOf, includeArchived)
+            statisticFacade.getBalancesByAccounts(workspaceId, asOf, includeArchived, since)
         return ResponseEntity
             .ok(
                 BalancesByAccountsResponse(

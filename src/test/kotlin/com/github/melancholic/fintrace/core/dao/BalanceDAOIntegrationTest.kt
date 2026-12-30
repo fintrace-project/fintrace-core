@@ -268,6 +268,85 @@ class BalanceDAOIntegrationTest(
         )
     }
 
+    // ------------------------------------------------------------------ every account, since a date
+
+    @Test
+    fun `an account has no change without since`() {
+        operation(MARCH_01, "-300.0000")
+
+        assertNull(balanceDAO.getBalancesByAccounts(workspaceId, LocalDate.of(2026, 3, 31), true).single().change)
+    }
+
+    @Test
+    fun `an account's change is measured from the balance as the since day begins`() {
+        operation(LocalDateTime.parse("2026-03-14T23:59:59"), "-300.0000")
+        operation(LocalDateTime.parse("2026-03-15T00:00:00"), "-20.0000")
+        operation(MARCH_20, "-50.0000")
+
+        assertEquals(BigDecimal("-70.0000"), changesSinceMarch15().getValue(accountId))
+    }
+
+    @Test
+    fun `an untouched account changed by zero`() {
+        operation(MARCH_01, "-300.0000")
+
+        assertEquals(BigDecimal("0.0000"), changesSinceMarch15().getValue(accountId))
+    }
+
+    @Test
+    fun `a recorded balance counts in the change with the difference it corrected`() {
+        operation(MARCH_01, "-300.0000")
+        anchor(MARCH_20, "1000.0000")
+
+        assertEquals(BigDecimal("1300.0000"), changesSinceMarch15().getValue(accountId))
+    }
+
+    @Test
+    fun `an account opened after since changed by its whole balance`() {
+        val savings = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "savings", currency = "GBP")
+        anchor(MARCH_20, "80.0000", account = savings)
+
+        assertEquals(BigDecimal("80.0000"), changesSinceMarch15().getValue(savings))
+    }
+
+    @Test
+    fun `a transfer moves both accounts' change`() {
+        val savings = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "savings", currency = "EUR")
+        operationDAO.create(leg(MARCH_20, BigDecimal("-120.0000")))
+        operationDAO.create(leg(MARCH_20, BigDecimal("120.0000"), account = savings))
+
+        assertEquals(
+            mapOf(accountId to BigDecimal("-120.0000"), savings to BigDecimal("120.0000")),
+            changesSinceMarch15(),
+        )
+    }
+
+    @Test
+    fun `an archived account keeps its change`() {
+        operation(MARCH_20, "-50.0000")
+        jdbc.sql("UPDATE t_accounts SET archived = true WHERE id = :id").param("id", accountId).update()
+
+        assertEquals(BigDecimal("-50.0000"), changesSinceMarch15().getValue(accountId))
+    }
+
+    @Test
+    fun `the accounts' changes add up to their currency's`() {
+        val card = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "card", currency = "EUR")
+        operation(MARCH_01, "-300.0000")
+        anchor(MARCH_10, "75.5000", account = card)
+        operation(MARCH_20, "-50.0000")
+        anchor(MARCH_20, "100.0000", account = card)
+
+        val currency = balanceDAO.getBalancesByCurrencies(
+            workspaceId,
+            LocalDate.of(2026, 3, 31),
+            true,
+            since = LocalDate.of(2026, 3, 15),
+        ).single()
+
+        assertEquals(currency.total - currency.startTotal!!, changesSinceMarch15().values.reduce(BigDecimal::add))
+    }
+
     // ------------------------------------------------------------------ totals per currency
 
     @Test
@@ -550,6 +629,10 @@ class BalanceDAOIntegrationTest(
 
     private fun balanceOf(before: LocalDateTime) = balanceDAO.getBalanceOf(workspaceId, accountId, before.atServerOffset().toInstant())
 
+    private fun changesSinceMarch15(): Map<UUID, BigDecimal> = balanceDAO
+        .getBalancesByAccounts(workspaceId, LocalDate.of(2026, 3, 31), true, since = LocalDate.of(2026, 3, 15))
+        .associate { it.accountId to it.change!! }
+
     private fun operation(occurredAt: LocalDateTime, amount: String): UUID = operationDAO.create(
         OperationProjection(
             id = UUID.randomUUID(),
@@ -567,12 +650,16 @@ class BalanceDAOIntegrationTest(
         )
     )
 
-    private fun leg(occurredAt: LocalDateTime, amount: BigDecimal) = OperationProjection(
+    private fun leg(
+        occurredAt: LocalDateTime,
+        amount: BigDecimal,
+        account: UUID = accountId,
+    ) = OperationProjection(
         id = UUID.randomUUID(),
         workspaceId = workspaceId,
         amount = amount,
         kind = OperationKind.TRANSFER,
-        accountId = accountId,
+        accountId = account,
         categoryId = null,
         transferId = UUID.randomUUID(),
         counterpartId = UUID.randomUUID(),

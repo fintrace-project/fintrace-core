@@ -162,6 +162,43 @@ class StatisticsRestControllerTest(
         mvc.perform(getInCallerZone(balancesPath)).andExpect(status().isUnauthorized)
     }
 
+    @Test
+    fun `since adds each account's change`() {
+        anchor(MARCH_01, "200.0000")
+        operation(MARCH_20, "-50.0000")
+
+        mvc.perform(getInCallerZone("$balancesPath?asOf=2026-03-31&since=2026-03-15").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.balances[0].balance").value(150.0))
+            .andExpect(jsonPath("$.balances[0].change").value(-50.0))
+    }
+
+    @Test
+    fun `without since an account has no change in the response`() {
+        anchor(MARCH_01, "200.0000")
+
+        mvc.perform(getInCallerZone("$balancesPath?asOf=2026-03-31").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.balances[0].change").doesNotExist())
+    }
+
+    @Test
+    fun `account balances take since on the asOf day, and refuse it after`() {
+        operation(MARCH_15, "-20.0000")
+
+        mvc.perform(getInCallerZone("$balancesPath?asOf=2026-03-15&since=2026-03-15").with(user(USER)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.balances[0].change").value(-20.0))
+        mvc.perform(getInCallerZone("$balancesPath?asOf=2026-03-15&since=2026-03-16").with(user(USER)))
+            .andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `rejects a malformed since on account balances`() {
+        mvc.perform(getInCallerZone("$balancesPath?since=not-a-date").with(user(USER)))
+            .andExpect(status().isBadRequest)
+    }
+
     // ------------------------------------------------------------------ GET /balances/currencies (3.3)
 
     @Test
