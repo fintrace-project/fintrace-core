@@ -44,7 +44,7 @@ dependencies {
     implementation("com.github.ben-manes.caffeine:caffeine:3.3.1")
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
-    implementation("io.github.oshai:kotlin-logging-jvm:8.0.4")
+    implementation("io.github.oshai:kotlin-logging-jvm:8.0.7")
     implementation("tools.jackson.module:jackson-module-kotlin")
     // UUIDv7 — the JDK has no v7 factory, and ids must be generated here rather than by the database so that a full rebuild reproduces them exactly.
     implementation("com.fasterxml.uuid:java-uuid-generator:5.2.1")
