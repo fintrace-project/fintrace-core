@@ -15,7 +15,7 @@ plugins {
 
 group = "com.github.melancholic"
 
-val mapstructVersion = "1.6.3"
+val mapstructVersion = "1.7.0"
 
 java {
     toolchain {
