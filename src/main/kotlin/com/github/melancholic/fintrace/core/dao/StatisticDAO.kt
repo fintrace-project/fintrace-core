@@ -15,7 +15,7 @@ interface StatisticDAO {
     fun firstActivityDate(
         workspaceId: UUID,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
     ): LocalDate?
 
     fun firstOperationDate(
@@ -23,7 +23,7 @@ interface StatisticDAO {
         accountIds: Set<UUID>,
         includeArchived: Boolean,
         includeTransfers: Boolean,
-        currency: String? = null
+        currency: String? = null,
     ): LocalDate?
 
     fun getBalanceSeries(
@@ -31,7 +31,7 @@ interface StatisticDAO {
         buckets: StatisticBuckets,
         to: LocalDate,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
     ): List<BalanceSeriesRow>
 
     fun getCashflow(
@@ -40,7 +40,7 @@ interface StatisticDAO {
         until: LocalDateTime,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        includeTransfers: Boolean
+        includeTransfers: Boolean,
     ): List<CashflowRow>
 
     fun getCategoryTotals(
@@ -50,7 +50,7 @@ interface StatisticDAO {
         from: LocalDateTime,
         until: LocalDateTime,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
     ): List<CategoryTotalRow>
 
     fun getUsedCurrencies(): Set<String>
@@ -64,7 +64,7 @@ class StatisticDAOImpl(
     override fun firstActivityDate(
         workspaceId: UUID,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
     ): LocalDate? = jdbc.sql(SELECT_FIRST_ACTIVITY_DATE)
         .param("workspaceId", workspaceId)
         .param("accountIds", accountIds.takeIf { it.isNotEmpty() }?.toTypedArray())
@@ -78,7 +78,7 @@ class StatisticDAOImpl(
         accountIds: Set<UUID>,
         includeArchived: Boolean,
         includeTransfers: Boolean,
-        currency: String?
+        currency: String?,
     ): LocalDate? = jdbc.sql(SELECT_FIRST_OPERATION_DATE)
         .param("workspaceId", workspaceId)
         .param("accountIds", accountIds.takeIf { it.isNotEmpty() }?.toTypedArray())
@@ -94,7 +94,7 @@ class StatisticDAOImpl(
         buckets: StatisticBuckets,
         to: LocalDate,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
     ): List<BalanceSeriesRow> {
         val builder = jdbc.sql(SELECT_BALANCE_SERIES)
             .param("workspaceId", workspaceId)
@@ -110,7 +110,7 @@ class StatisticDAOImpl(
                 BalanceSeriesRow(
                     rs.getObject("bucket_start", LocalDate::class.java),
                     rs.getString("currency"),
-                    rs.getBigDecimal("total")
+                    rs.getBigDecimal("total"),
                 )
             }.list()
     }
@@ -121,7 +121,7 @@ class StatisticDAOImpl(
         until: LocalDateTime,
         accountIds: Set<UUID>,
         includeArchived: Boolean,
-        includeTransfers: Boolean
+        includeTransfers: Boolean,
     ): List<CashflowRow> {
         val builder = jdbc.sql(SELECT_BALANCE_CASHFLOW)
             .param("workspaceId", workspaceId)
@@ -142,7 +142,7 @@ class StatisticDAOImpl(
                     rs.getBigDecimal("income"),
                     rs.getBigDecimal("expense"),
                     rs.getBigDecimal("net"),
-                    rs.getLong("operations")
+                    rs.getLong("operations"),
                 )
             }.list()
     }
@@ -154,7 +154,7 @@ class StatisticDAOImpl(
         from: LocalDateTime,
         until: LocalDateTime,
         accountIds: Set<UUID>,
-        includeArchived: Boolean
+        includeArchived: Boolean,
     ): List<CategoryTotalRow> {
         val builder = jdbc.sql(SELECT_CATEGORY_TOTALS)
             .param("workspaceId", workspaceId)
@@ -172,7 +172,7 @@ class StatisticDAOImpl(
                     parentId = rs.getObject("parent_id", UUID::class.java),
                     currency = rs.getString("currency"),
                     selfTotal = rs.getBigDecimal("self_total"),
-                    day = rs.getObject("day", LocalDate::class.java)
+                    day = rs.getObject("day", LocalDate::class.java),
                 )
             }.list()
     }
