@@ -47,6 +47,13 @@ class CoreRestControllerErrorHandlerTest(
     }
 
     @Test
+    fun `an unknown route is ROUTE_NOT_FOUND`() {
+        mvc.perform(get("/api/v1/nowhere").with(user(USER)))
+            .andExpect(status().isNotFound)
+            .problem("ROUTE_NOT_FOUND")
+    }
+
+    @Test
     fun `a conflict names its reason`() {
         val id = createdId()
 

@@ -60,7 +60,7 @@ class CoreRestControllerErrorHandler : ResponseEntityExceptionHandler() {
 
     private fun springCodeOf(ex: Exception, statusCode: HttpStatusCode) = when {
         ex is MethodArgumentNotValidException -> CoreErrorCode.VALIDATION_FAILED
-        ex is NoResourceFoundException -> CoreErrorCode.NOT_FOUND
+        ex is NoResourceFoundException -> CoreErrorCode.ROUTE_NOT_FOUND
         statusCode.is5xxServerError -> CoreErrorCode.INTERNAL
         else -> CoreErrorCode.MALFORMED_REQUEST
     }
