@@ -28,10 +28,10 @@ import kotlin.test.assertTrue
 @Import(TestcontainersConfiguration::class)
 @SpringBootTest
 @AutoConfigureMockMvc
-class RestControllerErrorHandlerTest(
+class CoreRestControllerErrorHandlerTest(
     @Autowired private val mvc: MockMvc,
     @Autowired private val jdbc: JdbcClient,
-    @Autowired private val handler: RestControllerErrorHandler,
+    @Autowired private val handler: CoreRestControllerErrorHandler,
 ) {
 
     @BeforeEach

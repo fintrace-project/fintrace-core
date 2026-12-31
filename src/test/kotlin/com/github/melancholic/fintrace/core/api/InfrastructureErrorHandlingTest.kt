@@ -11,7 +11,7 @@ import kotlin.test.assertNotEquals
 
 class InfrastructureErrorHandlingTest {
 
-    private val handler = RestControllerErrorHandler()
+    private val handler = CoreRestControllerErrorHandler()
 
     @Test
     fun `the rate provider unavailable is 503`() {

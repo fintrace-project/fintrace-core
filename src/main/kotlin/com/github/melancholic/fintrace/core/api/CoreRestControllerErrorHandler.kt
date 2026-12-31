@@ -12,7 +12,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException
 
 @RestControllerAdvice
-class RestControllerErrorHandler : ResponseEntityExceptionHandler() {
+class CoreRestControllerErrorHandler : ResponseEntityExceptionHandler() {
 
     @ExceptionHandler(FintraceCoreException::class)
     fun handleCoreException(e: FintraceCoreException): ProblemDetail {
