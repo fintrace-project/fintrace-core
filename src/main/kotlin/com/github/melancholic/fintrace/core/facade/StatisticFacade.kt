@@ -8,6 +8,7 @@ import com.github.melancholic.fintrace.core.security.IdentityProvider
 import com.github.melancholic.fintrace.core.service.StatisticService
 import com.github.melancholic.fintrace.core.service.WorkspaceService
 import com.github.melancholic.fintrace.core.validation.AccountValidationService
+import com.github.melancholic.fintrace.core.validation.CategoryValidationService
 import com.github.melancholic.fintrace.core.validation.CurrencyValidator
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -52,6 +53,7 @@ sealed interface StatisticFacade : RestFacade {
         includeArchived: Boolean,
         includeTransfers: Boolean,
         targetCurrency: String?,
+        categoryIds: Set<UUID>,
     ): Cashflow
 
     fun getCategoryTotals(
@@ -98,6 +100,7 @@ class StatisticFacadeImpl(
     private val identityProvider: IdentityProvider,
     private val statisticService: StatisticService,
     private val accountValidationService: AccountValidationService,
+    private val categoryValidationService: CategoryValidationService,
 ) : StatisticFacade {
 
     override fun getBalancesByAccounts(
@@ -159,11 +162,15 @@ class StatisticFacadeImpl(
         includeArchived: Boolean,
         includeTransfers: Boolean,
         targetCurrency: String?,
+        categoryIds: Set<UUID>,
     ): Cashflow {
         val workspace = workspaceService.requireReadable(identityProvider.currentUserId(), workspaceId)
         val target = resolveTarget(targetCurrency, workspace)
         if (accountIds.isNotEmpty()) {
             accountValidationService.checkExists(workspace.id, accountIds, true, "accountIds")
+        }
+        if (categoryIds.isNotEmpty()) {
+            categoryValidationService.checkExists(workspace.id, categoryIds, "categoryIds")
         }
         return statisticService.getCashflow(
             workspace.id,
@@ -175,6 +182,7 @@ class StatisticFacadeImpl(
             includeArchived,
             includeTransfers,
             target,
+            categoryIds,
         )
     }
 

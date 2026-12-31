@@ -282,6 +282,42 @@ class CashflowDAOIntegrationTest(
     }
 
     @Test
+    fun `a filter keeps only the named categories, a quiet currency still in its bucket`() {
+        val sibling = TestWorkspaces.seedCategory(categoryDAO, workspaceId, name = "sibling")
+        val other = TestWorkspaces.seedCategory(categoryDAO, workspaceId, name = "other")
+        TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "savings", currency = "GBP")
+        operation(wallet, "2026-01-10T09:00:00", "-1.0000")
+        operation(wallet, "2026-01-10T10:00:00", "-2.0000", category = sibling)
+        operation(wallet, "2026-01-10T11:00:00", "-4.0000", category = other)
+
+        assertEquals(
+            listOf(
+                row("2026-01-01", "EUR", "0.0000", "3.0000", "-3.0000", 2),
+                row("2026-01-01", "GBP", "0.0000", "0.0000", "0.0000", 0),
+            ),
+            cashflow(Granularity.MONTH, "2026-01-01", "2026-01-31", categoryIds = setOf(categoryId, sibling)),
+        )
+    }
+
+    @Test
+    fun `a category filter leaves transfers out even when they are asked for`() {
+        operation(wallet, "2026-01-10T09:00:00", "-1.0000")
+        transfer(wallet, "2026-01-10T10:00:00", "-40.0000")
+
+        assertEquals(
+            listOf(row("2026-01-01", "EUR", "0.0000", "1.0000", "-1.0000", 1)),
+            cashflow(
+                Granularity.MONTH,
+                "2026-01-01",
+                "2026-01-31",
+                accountIds = setOf(wallet),
+                includeTransfers = true,
+                categoryIds = setOf(categoryId),
+            ),
+        )
+    }
+
+    @Test
     fun `a selection with no accounts still answers every bucket, its currency null`() {
         archive(wallet)
 
@@ -357,7 +393,8 @@ class CashflowDAOIntegrationTest(
         accountIds: Set<UUID> = emptySet(),
         includeArchived: Boolean = true,
         includeTransfers: Boolean = false,
-    ): List<CashflowRow> = days(granularity, from, to, accountIds, includeArchived, includeTransfers)
+        categoryIds: Set<UUID> = emptySet(),
+    ): List<CashflowRow> = days(granularity, from, to, accountIds, includeArchived, includeTransfers, categoryIds)
         .groupBy { it.start to it.currency }
         .map { (key, days) ->
             CashflowRow(
@@ -378,6 +415,7 @@ class CashflowDAOIntegrationTest(
         accountIds: Set<UUID> = emptySet(),
         includeArchived: Boolean = true,
         includeTransfers: Boolean = false,
+        categoryIds: Set<UUID> = emptySet(),
     ): List<CashflowRow> {
         val buckets = StatisticBuckets.splitByBuckets(granularity, LocalDate.parse(from), LocalDate.parse(to))
         return statisticDAO.getCashflow(
@@ -387,6 +425,7 @@ class CashflowDAOIntegrationTest(
             accountIds,
             includeArchived,
             includeTransfers,
+            categoryIds,
         )
     }
 

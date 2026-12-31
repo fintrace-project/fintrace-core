@@ -173,6 +173,7 @@ class LocalDayIntegrationTest(
         emptySet(),
         true,
         false,
+        emptySet(),
     )
 
     private fun operation(occurredAt: String, amount: String): UUID = operationDAO.create(

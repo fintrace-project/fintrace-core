@@ -24,6 +24,7 @@ interface StatisticDAO {
         includeArchived: Boolean,
         includeTransfers: Boolean,
         currency: String? = null,
+        categoryIds: Set<UUID> = emptySet(),
     ): LocalDate?
 
     fun getBalanceSeries(
@@ -41,6 +42,7 @@ interface StatisticDAO {
         accountIds: Set<UUID>,
         includeArchived: Boolean,
         includeTransfers: Boolean,
+        categoryIds: Set<UUID>,
     ): List<CashflowRow>
 
     fun getCategoryTotals(
@@ -79,12 +81,14 @@ class StatisticDAOImpl(
         includeArchived: Boolean,
         includeTransfers: Boolean,
         currency: String?,
+        categoryIds: Set<UUID>,
     ): LocalDate? = jdbc.sql(SELECT_FIRST_OPERATION_DATE)
         .param("workspaceId", workspaceId)
         .param("accountIds", accountIds.takeIf { it.isNotEmpty() }?.toTypedArray())
         .param("includeArchived", includeArchived)
         .param("includeTransfers", includeTransfers)
         .param("currency", currency)
+        .param("categoryIds", categoryIds.takeIf { it.isNotEmpty() }?.toTypedArray())
         .query(LocalDate::class.java)
         .optional()
         .orElse(null)
@@ -122,6 +126,7 @@ class StatisticDAOImpl(
         accountIds: Set<UUID>,
         includeArchived: Boolean,
         includeTransfers: Boolean,
+        categoryIds: Set<UUID>,
     ): List<CashflowRow> {
         val builder = jdbc.sql(SELECT_BALANCE_CASHFLOW)
             .param("workspaceId", workspaceId)
@@ -132,7 +137,7 @@ class StatisticDAOImpl(
             .param("accountIds", accountIds.takeIf { it.isNotEmpty() }?.toTypedArray())
             .param("includeArchived", includeArchived)
             .param("includeTransfers", includeTransfers)
-
+            .param("categoryIds", categoryIds.takeIf { it.isNotEmpty() }?.toTypedArray())
         return builder
             .query { rs, _ ->
                 CashflowRow(
@@ -209,6 +214,7 @@ class StatisticDAOImpl(
               AND (:includeArchived OR NOT a.archived)
               AND (:includeTransfers OR o.kind <> 'TRANSFER')
               AND (CAST(:accountIds AS uuid[]) IS NULL OR a.id = ANY (CAST(:accountIds AS uuid[])))
+              AND (CAST(:categoryIds AS uuid[]) IS NULL OR o.category_id = ANY (CAST(:categoryIds AS uuid[])))
               AND (CAST(:currency AS char(3)) IS NULL OR a.currency = CAST(:currency AS char(3)))
         """
 
@@ -235,7 +241,8 @@ class StatisticDAOImpl(
                 :until,
                 CAST(:accountIds AS uuid[]),
                 :includeArchived,
-                :includeTransfers
+                :includeTransfers,
+                CAST(:categoryIds AS uuid[])
             )
         """
 

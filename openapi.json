@@ -2402,6 +2402,18 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "name" : "categoryIds",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "uniqueItems" : true
+          }
         } ],
         "responses" : {
           "200" : {
@@ -2415,7 +2427,7 @@
             }
           },
           "400" : {
-            "description" : "Missing or unknown `granularity` or `timeZone`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, or an `accountIds` not in this workspace",
+            "description" : "Missing or unknown `granularity` or `timeZone`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, or an `accountIds` or `categoryIds` not in this workspace",
             "content" : {
               "application/problem+json" : {
                 "schema" : {

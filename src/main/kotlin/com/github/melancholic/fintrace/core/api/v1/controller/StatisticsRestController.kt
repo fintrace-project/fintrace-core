@@ -147,7 +147,7 @@ class StatisticsRestController(
         ApiResponse(
             responseCode = "400",
             description = "Missing or unknown `granularity` or `timeZone`, more than 2,000 buckets, `from` after `to`, " +
-                "an unknown `targetCurrency`, or an `accountIds` not in this workspace",
+                "an unknown `targetCurrency`, or an `accountIds` or `categoryIds` not in this workspace",
         ),
         ApiResponse(responseCode = "404", description = "No such workspace for this caller"),
     )
@@ -162,6 +162,7 @@ class StatisticsRestController(
         @RequestParam("includeArchived", required = false, defaultValue = "true") includeArchived: Boolean,
         @RequestParam("includeTransfers", required = false, defaultValue = "false") includeTransfers: Boolean,
         @RequestParam("targetCurrency", required = false) targetCurrency: String?,
+        @RequestParam("categoryIds", required = false) categoryIds: Set<UUID> = emptySet(),
     ): ResponseEntity<CashflowResponse> {
         val result = statisticFacade.getCashflow(
             workspaceId,
@@ -173,6 +174,7 @@ class StatisticsRestController(
             includeArchived,
             includeTransfers,
             targetCurrency,
+            categoryIds,
         )
         return ResponseEntity.ok(cashflowMapper.toResponse(result))
     }

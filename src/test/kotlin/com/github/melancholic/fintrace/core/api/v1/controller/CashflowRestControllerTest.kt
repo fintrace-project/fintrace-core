@@ -51,6 +51,7 @@ class CashflowRestControllerTest(
     private lateinit var categoryId: UUID
 
     private val cashflowPath get() = "/api/v1/workspaces/$workspaceId/statistics/cashflow"
+    private val january10 get() = "$cashflowPath?granularity=DAY&from=2026-01-10&to=2026-01-10"
 
     @BeforeEach
     fun clean() {
@@ -237,6 +238,67 @@ class CashflowRestControllerTest(
     }
 
     @Test
+    fun `categoryIds count the whole subtree, archived subcategories included, in buckets and totals`() {
+        val child = TestWorkspaces.seedCategory(categoryDAO, workspaceId, name = "child", parentId = categoryId)
+        val archived = TestWorkspaces.seedCategory(categoryDAO, workspaceId, name = "gone", parentId = child, archived = true)
+        val sibling = TestWorkspaces.seedCategory(categoryDAO, workspaceId, name = "sibling")
+        operation(wallet, "2026-01-10T09:00:00", "-1.0000")
+        operation(wallet, "2026-01-10T10:00:00", "-2.0000", child)
+        operation(wallet, "2026-01-10T11:00:00", "-4.0000", archived)
+        operation(wallet, "2026-01-10T12:00:00", "-8.0000", sibling)
+
+        mapOf("$categoryId" to 7.0, "$child" to 6.0, "$child,$sibling" to 14.0).forEach { (ids, spent) ->
+            mvc.perform(getInCallerZone("$january10&categoryIds=$ids").with(user(USER)))
+                .andExpect(status().isOk)
+                .andExpect(jsonPath("$.buckets[0].expense.byCurrency[0].total").value(spent))
+                .andExpect(jsonPath("$.buckets[0].expense.converted.total").value(spent))
+                .andExpect(jsonPath("$.totals.expense.byCurrency[0].total").value(spent))
+        }
+    }
+
+    @Test
+    fun `accountIds and categoryIds narrow together, and a category leaves transfers out`() {
+        val savings = TestWorkspaces.seedAccount(accountDAO, workspaceId, name = "savings", currency = "EUR")
+        val sibling = TestWorkspaces.seedCategory(categoryDAO, workspaceId, name = "sibling")
+        operation(wallet, "2026-01-10T09:00:00", "-1.0000")
+        operation(wallet, "2026-01-10T10:00:00", "-2.0000", sibling)
+        operation(savings, "2026-01-10T11:00:00", "-4.0000")
+        transfer(wallet, "2026-01-10T12:00:00", "-8.0000")
+
+        mvc.perform(
+            getInCallerZone("$january10&accountIds=$wallet&categoryIds=$categoryId&includeTransfers=true").with(user(USER))
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.totals.expense.byCurrency[0].total").value(1.0))
+            .andExpect(jsonPath("$.totals.count[0].count").value(1))
+    }
+
+    @Test
+    fun `without from it starts at the picked categories' first operation`() {
+        val sibling = TestWorkspaces.seedCategory(categoryDAO, workspaceId, name = "sibling")
+        operation(wallet, "2026-01-10T09:00:00", "-1.0000")
+        operation(wallet, "2026-03-10T09:00:00", "-2.0000", sibling)
+
+        mvc.perform(
+            getInCallerZone("$cashflowPath?granularity=MONTH&to=2026-04-30&categoryIds=$sibling").with(user(USER))
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.from").value("2026-03-01"))
+    }
+
+    @Test
+    fun `refuses a category that is not this workspace's`() {
+        val elsewhere = TestWorkspaces.create(workspaceDAO, usersDAO, name = "other-workspace")
+        val foreign = TestWorkspaces.seedCategory(categoryDAO, elsewhere)
+
+        listOf(foreign, UUID.randomUUID()).forEach { id ->
+            mvc.perform(getInCallerZone("$january10&categoryIds=$id").with(user(USER)))
+                .andExpect(status().isBadRequest)
+                .andExpect(jsonPath("$.errors[0].field").value("categoryIds"))
+        }
+    }
+
+    @Test
     fun `refuses from after to`() {
         mvc.perform(getInCallerZone("$cashflowPath?granularity=MONTH&from=2026-03-01&to=2026-01-01").with(user(USER)))
             .andExpect(status().isBadRequest)
@@ -272,7 +334,8 @@ class CashflowRestControllerTest(
     private fun operation(
         account: UUID,
         occurredAt: String,
-        amount: String
+        amount: String,
+        category: UUID = categoryId,
     ) = operationDAO.create(
         OperationProjection(
             id = UUID.randomUUID(),
@@ -280,7 +343,7 @@ class CashflowRestControllerTest(
             amount = BigDecimal(amount),
             kind = if (amount.startsWith("-")) OperationKind.EXPENSE else OperationKind.INCOME,
             accountId = account,
-            categoryId = categoryId,
+            categoryId = category,
             transferId = null,
             counterpartId = null,
             comment = null,

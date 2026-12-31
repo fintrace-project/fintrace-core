@@ -2,6 +2,7 @@ package com.github.melancholic.fintrace.core.service
 
 import com.github.melancholic.fintrace.core.dao.BalanceDAO
 import com.github.melancholic.fintrace.core.dao.StatisticDAO
+import com.github.melancholic.fintrace.core.dao.projection.CategoryProjectionDAO
 import com.github.melancholic.fintrace.core.domain.entity.CategoryKind
 import com.github.melancholic.fintrace.core.domain.entity.CategoryTotalRow
 import com.github.melancholic.fintrace.core.domain.statistic.*
@@ -54,6 +55,7 @@ sealed interface StatisticService {
         includeArchived: Boolean,
         includeTransfers: Boolean,
         targetCurrency: String,
+        categoryIds: Set<UUID>,
     ): Cashflow
 
     fun getCategoryTotals(
@@ -100,6 +102,7 @@ class StatisticServiceImpl(
     private val statisticDAO: StatisticDAO,
     private val timestampProvider: TimestampProvider,
     private val currencyConversionService: CurrencyConversionService,
+    private val categoryDAO: CategoryProjectionDAO,
 ) : StatisticService {
 
     override fun getBalancesByAccounts(
@@ -189,13 +192,21 @@ class StatisticServiceImpl(
         includeArchived: Boolean,
         includeTransfers: Boolean,
         targetCurrency: String,
+        categoryIds: Set<UUID>,
     ): Cashflow {
         if (includeTransfers && accountIds.size != 1) {
             throw ValidationError("'includeTransfers' needs exactly one account in 'accountIds'", "includeTransfers")
         }
+        val subtrees = categoryIds.flatMap { categoryDAO.findSubtreeIds(workspaceId, it) }.toSet()
         val to = endDate ?: timestampProvider.today(zone)
         val from = startDate
-            ?: statisticDAO.firstOperationDate(workspaceId, accountIds, includeArchived, includeTransfers)
+            ?: statisticDAO.firstOperationDate(
+                workspaceId,
+                accountIds,
+                includeArchived,
+                includeTransfers,
+                categoryIds = subtrees,
+            )
             ?: return emptyCashflow(granularity, to)
         if (from.isAfter(to)) {
             if (startDate != null) {
@@ -213,6 +224,7 @@ class StatisticServiceImpl(
             accountIds,
             includeArchived,
             includeTransfers,
+            subtrees,
         )
         val convert = converterTo(targetCurrency)
 
@@ -296,6 +308,7 @@ class StatisticServiceImpl(
             accountIds,
             includeArchived,
             false,
+            emptySet(),
         )
         return rows.toWeekdays(from, to, day, targetCurrency, converterTo(targetCurrency))
     }

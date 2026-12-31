@@ -1,6 +1,8 @@
 -- One row per (bucket, currency, day), so each day converts at its own rate (M3 D6); a quiet bucket answers one zero
--- row. Every operation counts on its own local day. p_include_transfers counts transfer legs by their sign.
+-- row. Every operation counts on its own local day. p_include_transfers counts transfer legs by their sign; a
+-- category filter leaves them out, a leg having no category.
 DROP FUNCTION IF EXISTS fn_cashflow_series(uuid, timestamp, timestamp, text, timestamp, uuid[], boolean);
+DROP FUNCTION IF EXISTS fn_cashflow_series(uuid, timestamp, timestamp, text, timestamp, uuid[], boolean, boolean);
 CREATE
 OR REPLACE FUNCTION fn_cashflow_series(
     p_workspace_id uuid,
@@ -10,7 +12,8 @@ OR REPLACE FUNCTION fn_cashflow_series(
     p_until timestamp,              -- the requested `to` + 1 day
     p_account_ids uuid[],           -- NULL for all accounts
     p_include_archived boolean,
-    p_include_transfers boolean
+    p_include_transfers boolean,
+    p_category_ids uuid[] DEFAULT NULL -- NULL for all categories; the caller resolves the subtrees
 ) RETURNS TABLE (bucket_start date, day date, currency char(3), income numeric(19, 4), expense numeric(19, 4),
                  net numeric(19, 4), operations bigint)
     LANGUAGE sql
@@ -42,6 +45,7 @@ WITH accounts AS (SELECT id, currency
                FROM operations o
                         JOIN accounts a ON a.id = o.account_id
                WHERE (p_include_transfers OR o.kind <> 'TRANSFER')
+                 AND (p_category_ids IS NULL OR o.category_id = ANY (p_category_ids))
                  AND o.local_at >= p_first_start
                  AND o.local_at < p_until
                GROUP BY 1, 2, 3)
